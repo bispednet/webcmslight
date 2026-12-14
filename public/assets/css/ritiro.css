@@ -57,6 +57,8 @@
 }
 .wt-conditions h2 { display: flex; gap: .8rem; font-size: 1.3rem; padding-top: .13rem; }
 .wt-conditions h2 span {
+    flex-shrink: 0;
+    white-space: nowrap;
     font-size: .79rem;
     font-family: monospace;
     font-weight: normal;
@@ -73,7 +75,7 @@
     .wt-conditions h2 { margin-bottom: .65rem; }
 }
 @media print {
-    @page { margin: 15mm; }
+    @page { size: A4 portrait; margin: 11mm 13mm; }
     body > :not(main) { display: none !important; }
     html, body, body main, .workshop-terms {
         color-scheme: light;
@@ -87,14 +89,17 @@
         padding: 0 !important;
         max-width: none !important;
         font-size: 10pt;
-        line-height: 1.35;
+        line-height: 1.25;
     }
-    .workshop-terms h1 { font-size: 20pt; margin: .5rem 0; }
-    .wt-contact { margin: .6rem 0; }
+    .workshop-terms h1 { font-size: 18pt; margin: .3rem 0; }
+    .wt-lead { max-width: none; font-size: 10pt; }
+    .wt-contact { margin: .4rem 0; }
     .wt-contact a { color: #111 !important; background: none !important; border: 0; padding: 0; box-shadow: none; }
     .wt-steps, .wt-conditions section, .wt-foot { break-inside: avoid; }
-    .wt-steps li { padding: .7rem; }
-    .wt-steps strong, .wt-conditions h2 { font-size: 11pt; }
-    .wt-conditions section { padding: .7rem 0; grid-template-columns: 26% 1fr; column-gap: 1rem; }
-    .wt-notice, .wt-foot { margin: .65rem 0; }
+    .wt-steps li { padding: .5rem; }
+    .wt-steps strong, .wt-conditions h2 { font-size: 10.5pt; margin-bottom: .25rem; }
+    .wt-conditions h2 { gap: .45rem; }
+    .wt-conditions section { padding: .47rem 0; grid-template-columns: 24% 1fr; column-gap: .8rem; }
+    .wt-notice, .wt-foot { margin: .5rem 0; }
+    .wt-foot { padding-top: .45rem; font-size: 9.5pt; }
 }

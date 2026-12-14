@@ -35,7 +35,7 @@ $terms = $isEnglish ? [
     ['Assistenza dopo il ritiro', 'Se il problema si ripresenta, indicaci il numero di scheda e descrivi il difetto. Verificheremo insieme l’intervento e i ricambi utilizzati. Restano salvi tutti i diritti previsti dalla legge, comprese le tutele inderogabili del consumatore.'],
 ];
 ?>
-<link rel="stylesheet" href="/assets/css/ritiro.css">
+<link rel="stylesheet" href="/assets/css/ritiro.css?v=20261214-2">
 <article class="workshop-terms">
     <p class="section-label"><?= $isEnglish ? 'Piombino workshop' : 'Laboratorio di Piombino' ?></p>
     <h1><?= $escape($title) ?></h1>
