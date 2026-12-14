@@ -303,6 +303,11 @@ final class PageController extends Controller
         ]);
     }
 
+    public function workshopTerms(): void
+    {
+        $this->view('public/ritiro');
+    }
+
     public function withdrawal(): void
     {
         $settings = $this->content->getSettings();
@@ -379,6 +384,8 @@ final class PageController extends Controller
             ['loc' => '/contatti',      'priority' => '0.7',  'freq' => 'monthly'],
             ['loc' => '/faq',           'priority' => '0.6',  'freq' => 'monthly'],
             ['loc' => '/legal',         'priority' => '0.3',  'freq' => 'yearly'],
+            ['loc' => '/ritiro',        'priority' => '0.5',  'freq' => 'yearly'],
+            ['loc' => '/en/ritiro',     'priority' => '0.5',  'freq' => 'yearly'],
             ['loc' => '/recesso',       'priority' => '0.3',  'freq' => 'yearly'],
         ];
 

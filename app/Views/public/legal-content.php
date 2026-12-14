@@ -48,6 +48,8 @@ $titolare = '<strong style="color:var(--c-txt)">' . htmlspecialchars($legalName,
         </p>
     </div>
 
+    <a class="btn-outline" href="/ritiro">Assistenza e ritiro</a>
+
     <div class="info-card max-w-4xl" id="recesso-online" data-animate>
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>

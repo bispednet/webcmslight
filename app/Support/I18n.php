@@ -42,6 +42,7 @@ final class I18n
             '/register' => '/en/register',
             '/login' => '/en/login',
             '/legal' => '/en/legal',
+            '/ritiro' => '/en/ritiro',
             '/dove' => '/en/find-us',
             '/blog' => '/en/blog',
             '/faq' => '/en/faq',
@@ -68,6 +69,7 @@ final class I18n
     {
         return [
             '<html lang="it">' => '<html lang="en">',
+            'Assistenza e ritiro' => 'Repairs and collection',
             'Home | Bisped Piombino | Computer, smartphone, gaming e assistenza tecnica' => 'Home | Bisped Piombino | Computers, smartphones, gaming and technical support',
             'Bisped Piombino | Computer, smartphone, gaming e assistenza tecnica' => 'Bisped Piombino | Computers, smartphones, gaming and technical support',
             'Sostenibilita' => 'Sustainability',

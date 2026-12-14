@@ -105,6 +105,16 @@ $router->get('/products/{slug}', [PageController::class, 'product']);
 $router->get('/it/prodotti/{slug}', [PageController::class, 'product']);
 $router->get('/en/products/{slug}', [PageController::class, 'product']);
 $router->get('/legal', [PageController::class, 'legal']);
+$router->get('/ritiro', [PageController::class, 'workshopTerms']);
+$router->get('/en/ritiro', [PageController::class, 'workshopTerms']);
+foreach (['/ritiro/', '/assisterms', '/assisterms/'] as $alias) {
+    $router->get($alias, static function (): void {
+        header('Location: /ritiro', true, 301);
+    });
+}
+$router->get('/en/ritiro/', static function (): void {
+    header('Location: /en/ritiro', true, 301);
+});
 $router->get('/recesso', [PageController::class, 'withdrawal']);
 $router->post('/recesso', [ContactController::class, 'withdrawal']);
 $router->get('/faq', [PageController::class, 'faq']);
