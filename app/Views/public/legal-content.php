@@ -8,7 +8,7 @@ $company = $config['company'] ?? [];
 
 $legalName = $company['legal_name'] ?? 'bisp&d s.r.l.';
 $address   = $company['address']    ?? 'Piazza della Costituzione, 68 - 57025 Piombino (LI) Italia';
-$vat       = $company['vat_id']     ?? 'IT0156025048';
+$vat       = $companyVat;
 $rea       = $company['rea']        ?? 'LI-138175';
 $pec       = $company['pec']        ?? 'bisped@pec.it';
 $email     = $settings['contact_email'] ?? 'negozio@bisped.net';

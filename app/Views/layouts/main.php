@@ -84,6 +84,11 @@ $hrefEn = $assetUrl($pathEn);
 
 // ── JSON-LD: negozio locale (solo home, SEO locale) ─────────────────────────
 $company = $config['company'] ?? [];
+// Le installazioni precedenti possono avere una partita IVA incompleta.
+$companyVat = strtoupper(trim((string)($company['vat_id'] ?? '')));
+if (!preg_match('/^(?:IT)?[0-9]{11}$/D', $companyVat)) {
+    $companyVat = 'IT01560250498';
+}
 $jsonLd = null;
 if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
     $jsonLd = json_encode([
@@ -101,7 +106,7 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
             'postalCode'      => '57025',
             'addressCountry'  => 'IT',
         ],
-        'vatID'       => $company['vat_id'] ?? null,
+        'vatID'       => $companyVat,
         'priceRange'  => '€€',
         'areaServed'  => 'Piombino e Val di Cornia',
     ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
@@ -225,11 +230,13 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
         'navigation' => $headerNavigation,
     ]); ?>
     <main class="container mx-auto max-w-7xl px-4 lg:px-6 pt-20 pb-16 space-y-16">
-        <?php View::renderPartial($contentTemplate, ($contentData ?? []) + ['isEnglish' => $isEnglish]); ?>
+        <?php View::renderPartial($contentTemplate, ($contentData ?? []) + ['isEnglish' => $isEnglish, 'companyVat' => $companyVat]); ?>
     </main>
     <?php View::renderPartial('partials/footer', [
         'siteLogo' => $siteLogoPath,
         'navigation' => $footerNavigation,
+        'companyVat' => $companyVat,
+        'isEnglish' => $isEnglish,
     ]); ?>
 
     <?php View::renderPartial('partials/ai-concierge-widget'); ?>

@@ -242,7 +242,7 @@ return [
         'legal_name' => 'bisp&d s.r.l.',
         'phone' => '0565 31136',
         'address' => 'Piazza della Costituzione, 68 - 57025 Piombino LI Italia',
-        'vat_id' => 'IT0156025048',
+        'vat_id' => 'IT01560250498',
         'rea' => 'LI-138175',
         'sdi' => 'M5UXCR1',
         'pec' => 'bisped@pec.it',

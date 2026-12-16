@@ -94,7 +94,7 @@ if ($siteLogoUrl === '') {
     <div class="border-t" style="border-color:var(--c-border)">
         <div class="container mx-auto max-w-7xl px-4 lg:px-6 py-5 flex flex-col sm:flex-row justify-between items-center gap-3">
             <p class="text-xs text-muted text-center sm:text-left">
-                &copy; <?= date('Y') ?> bisp&amp;d s.r.l. — P.IVA IT0156025048 — REA LI-138175 — Capitale sociale 100.000€ i.v. — Tutti i diritti riservati.<br class="sm:hidden">
+                &copy; <?= date('Y') ?> bisp&amp;d s.r.l. — <?= $isEnglish ? 'VAT ID' : 'P. IVA' ?> <?= htmlspecialchars($companyVat, ENT_QUOTES, 'UTF-8') ?> — REA LI-138175 — Capitale sociale 100.000€ i.v. — Tutti i diritti riservati.<br class="sm:hidden">
                 <span class="hidden sm:inline"> · </span>Computer, telefonia, connettività, energia e assistenza tecnica a Piombino (LI).
             </p>
             <div class="flex items-center gap-3">
