@@ -379,6 +379,8 @@ final class PageController extends Controller
             ['loc' => '/blog',          'priority' => '0.8',  'freq' => 'weekly'],
             ['loc' => '/servizi',       'priority' => '0.8',  'freq' => 'monthly'],
             ['loc' => '/teleassistenza','priority' => '0.8',  'freq' => 'monthly'],
+            ['loc' => '/aiuto',         'priority' => '0.9',  'freq' => 'monthly'],
+            ['loc' => '/en/help',       'priority' => '0.9',  'freq' => 'monthly'],
             ['loc' => '/azienda',       'priority' => '0.6',  'freq' => 'monthly'],
             ['loc' => '/dove',          'priority' => '0.7',  'freq' => 'monthly'],
             ['loc' => '/contatti',      'priority' => '0.7',  'freq' => 'monthly'],

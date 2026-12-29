@@ -31,6 +31,8 @@ final class I18n
             return $url;
         }
         $map = [
+            '/aiuto' => '/en/help',
+            '/invita' => '/en/invite',
             '/teleassistenza' => '/en/remote-support',
             '/sostenibilita' => '/en/sustainability',
             '/appuntamenti' => '/en/appointments',
@@ -252,6 +254,7 @@ final class I18n
             'Non trovi risposta?' => 'Cannot find an answer?',
             'Scrivici direttamente: ti risponderemo nel più breve tempo possibile.' => 'Write to us directly: we will reply as soon as possible.',
             'immediata.' => 'right away.',
+            'Aiuto PC · Birdesk Lite' => 'PC help · Birdesk Lite',
             'WhatsApp immediato' => 'WhatsApp now',
             'Cosa risolviamo da remoto' => 'What we solve remotely',
             'Tariffe orientative' => 'Indicative pricing',
@@ -303,7 +306,7 @@ final class I18n
             'Problemi con il PC, lo smartphone o la rete? I nostri tecnici si collegano da remoto e risolvono in tempo reale — senza che tu debba uscire di casa.' => 'Problems with your PC, smartphone or network? Our technicians connect remotely and solve them in real time, without you having to leave home.',
             'Scrivi via WhatsApp, chiama o compila il form qui sotto. Descrivi il problema in 2 righe.' => 'Write on WhatsApp, call us or fill in the form below. Describe the issue in two lines.',
             'Ci colleghiamo' => 'We connect',
-            'Ti inviamo un link per avviare la sessione remota con AnyDesk o Quick Assist. Nessuna installazione permanente.' => 'We send you a link to start a remote session with AnyDesk or Quick Assist. No permanent installation.',
+            'Premi Aiuto PC e apri Birdesk Lite sul computer Windows da assistere.' => 'Click PC help and open Birdesk Lite on the Windows computer that needs help.',
             'Problema risolto' => 'Problem solved',
             'Il tecnico lavora sul tuo schermo in tempo reale. Vedi tutto quello che fa. Al termine ti spieghiamo cosa è successo.' => 'The technician works on your screen in real time. You can see every action. At the end, we explain what happened.',
             'Rimozione completa, scansione profonda, ripristino sistema.' => 'Complete removal, deep scan and system recovery.',
@@ -381,8 +384,8 @@ final class I18n
             'Contatti diretti' => 'Direct contacts',
             'Cosa ci serve da te' => 'What we need from you',
             'PC acceso e connesso a Internet' => 'PC switched on and connected to the Internet',
-            'AnyDesk o Quick Assist (ti guidiamo a scaricarlo)' => 'AnyDesk or Quick Assist (we will guide you through the download)',
-            'Codice a 9 cifre da comunicarci' => 'The 9-digit code to share with us',
+            'Birdesk Lite aperto sul PC Windows' => 'Birdesk Lite open on the Windows PC',
+            'ID e password monouso da leggere solo al tecnico che hai chiamato' => 'ID and one-time password to read only to the technician you called',
             'Nessun altro uso del PC durante la sessione' => 'No other PC use during the session',
 
             // ── Servizi: label e sezione AI ─────────────────────────────────

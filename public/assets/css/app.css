@@ -424,6 +424,34 @@ html[data-theme="light"] .tech-grid {
 html:not([data-theme="light"]) .site-header { --_bg-r:10; --_bg-g:10; --_bg-b:15; }
 html[data-theme="light"] .site-header { --_bg-r:244; --_bg-g:244; --_bg-b:246; }
 
+.site-header .quick-help {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: var(--bisped-red);
+    color: #fff;
+    border-radius: 6px;
+    min-height: 40px;
+    padding: 8px 16px;
+    font: 800 15px/1.2 'Montserrat', sans-serif;
+    white-space: nowrap;
+    text-decoration: none;
+}
+.site-header .quick-help:hover { background: var(--bisped-red-h); }
+.site-header .quick-help:focus-visible { outline: 3px solid var(--c-acc); outline-offset: 3px; }
+@media (max-width: 1279px) {
+    .site-header .header-row { gap: 8px; }
+    .site-header .header-contact { display: none; }
+    .site-header .header-row nav a, .site-header .header-row nav button { padding-inline: 7px; }
+    .site-header .header-row .header-util-btn { padding-inline: 8px; }
+}
+@media (max-width: 560px) {
+    /* The menu also contains language, account and theme controls. */
+    .site-header .mobile-tools .header-util-btn { display: none; }
+    .site-header .quick-help { padding-inline: 12px; }
+    .site-header .header-row img { max-width: 32vw; height: auto; }
+}
 /* ─── Header utility buttons ────────────────────────────────────────────────── */
 .header-util-btn {
     display: inline-flex;

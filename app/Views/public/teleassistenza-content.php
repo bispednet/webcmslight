@@ -23,7 +23,8 @@ $errorMsg   = Flash::pull('contact_error');
             Problemi con il PC, lo smartphone o la rete? I nostri tecnici si collegano da remoto e risolvono in tempo reale — senza che tu debba uscire di casa.
         </p>
         <div class="mt-6 flex flex-wrap gap-4">
-            <a href="https://wa.me/393346582116?text=Ciao+bisp%26d%2C+ho+bisogno+di+teleassistenza" target="_blank" rel="noopener" class="btn-primary">
+            <a href="/aiuto" class="btn-primary">Aiuto PC · Birdesk Lite</a>
+            <a href="https://wa.me/393346582116?text=Ciao+bisp%26d%2C+ho+bisogno+di+teleassistenza" target="_blank" rel="noopener" class="btn-outline">
                 WhatsApp immediato
             </a>
             <a href="tel:+39056531136" class="btn-outline">Chiama: 0565 31136</a>
@@ -42,7 +43,7 @@ $errorMsg   = Flash::pull('contact_error');
             <div class="service-card">
                 <div class="text-3xl font-black mb-3" style="color:var(--bisped-red)">02</div>
                 <h3 class="font-display font-black mb-2" style="color:var(--c-acc)">Ci colleghiamo</h3>
-                <p class="text-sm" style="color:var(--c-muted)">Ti inviamo un link per avviare la sessione remota con AnyDesk o Quick Assist. Nessuna installazione permanente.</p>
+                <p class="text-sm" style="color:var(--c-muted)">Premi Aiuto PC e apri Birdesk Lite sul computer Windows da assistere.</p>
             </div>
             <div class="service-card">
                 <div class="text-3xl font-black mb-3" style="color:var(--bisped-red)">03</div>
@@ -210,8 +211,8 @@ $errorMsg   = Flash::pull('contact_error');
                     <h3 class="font-display font-black mb-2" style="color:var(--c-acc)">Cosa ci serve da te</h3>
                     <ul class="text-sm space-y-1" style="color:var(--c-muted)">
                         <li>✓ PC acceso e connesso a Internet</li>
-                        <li>✓ AnyDesk o Quick Assist (ti guidiamo a scaricarlo)</li>
-                        <li>✓ Codice a 9 cifre da comunicarci</li>
+                        <li>✓ Birdesk Lite aperto sul PC Windows</li>
+                        <li>✓ ID e password monouso da leggere solo al tecnico che hai chiamato</li>
                         <li>✓ Nessun altro uso del PC durante la sessione</li>
                     </ul>
                 </div>

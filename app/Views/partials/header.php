@@ -38,6 +38,9 @@ if (empty($primaryItems)) $primaryItems = $defaultPrimary;
 $moreItems  = $navMap['header_more'] ?? $defaultMore;
 if (empty($moreItems)) $moreItems = $defaultMore;
 
+if (!in_array('/contatti', array_column(array_merge($primaryItems, $moreItems), 'url'), true)) {
+    $moreItems[] = ['label' => 'Contatti', 'url' => '/contatti', 'is_external' => false];
+}
 $mobileItems = array_merge($primaryItems, $moreItems);
 
 $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
@@ -131,7 +134,7 @@ $linkAttrs = static function (array $item): string {
 
 <header class="site-header fixed top-0 left-0 right-0 z-50 transition-all">
     <div class="container mx-auto max-w-7xl px-4 lg:px-6">
-        <div class="flex h-16 items-center justify-between gap-4">
+        <div class="header-row flex h-16 items-center justify-between gap-4">
 
             <!-- Logo -->
             <a href="/" class="flex items-center flex-shrink-0"
@@ -208,12 +211,13 @@ $linkAttrs = static function (array $item): string {
                     <?= htmlspecialchars($accountLabel, ENT_QUOTES, 'UTF-8') ?>
                 </a>
 
-                <!-- CTA -->
-                <a href="/contatti" class="btn-primary btn-sm">Contattaci</a>
+                <a href="/contatti" class="header-util-btn header-contact">Contattaci</a>
+                <a href="/aiuto" class="quick-help"><?= $isEnglish ? 'PC help' : 'Aiuto PC' ?></a>
             </div>
 
             <!-- Mobile utilities -->
-            <div class="lg:hidden flex items-center gap-1">
+            <div class="lg:hidden flex items-center gap-1 mobile-tools">
+                <a href="/aiuto" class="quick-help"><?= $isEnglish ? 'PC help' : 'Aiuto PC' ?></a>
                 <a href="<?= htmlspecialchars($isEnglish ? $italianUrl : $localized('en'), ENT_QUOTES, 'UTF-8') ?>"
                    class="header-util-btn px-2" aria-label="<?= $isEnglish ? 'Italiano' : 'English' ?>">
                     <?= $isEnglish ? 'IT' : 'EN' ?>

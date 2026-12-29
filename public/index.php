@@ -20,6 +20,16 @@ if (PHP_SAPI !== 'cli') {
     // Nota: il sito parte sempre in italiano (target Piombino). L'inglese si
     // raggiunge solo via /en esplicito o dal toggle lingua, mai per auto-redirect.
 }
+// The assistance link must also work if the shop database is unavailable.
+if (in_array(rtrim($requestPath, '/'), ['/aiuto', '/en/help', '/invita', '/en/invite'], true)) {
+    $requestPath = rtrim($requestPath, '/');
+    if (($_GET['lang'] ?? '') === 'en' && in_array($requestPath, ['/aiuto', '/invita'], true)) {
+        header('Location: ' . ($requestPath === '/aiuto' ? '/en/help' : '/en/invite'), true, 302);
+        exit;
+    }
+    require dirname(__DIR__) . '/app/Views/public/aiuto.php';
+    exit;
+}
 if ($requestPath === '/health/db') {
     require __DIR__ . '/health-db.php';
     exit;

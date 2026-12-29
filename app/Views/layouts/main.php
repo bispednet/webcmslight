@@ -206,7 +206,7 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
             }
         };
     </script>
-    <link rel="stylesheet" href="/assets/css/app.css?v=20260622-seo-analytics">
+    <link rel="stylesheet" href="/assets/css/app.css?v=aiuto-pc-1">
     <link rel="stylesheet" href="/assets/css/ai-concierge.css?v=20260604-mobile-fix">
     <script type="module" src="/assets/js/animate.js" defer></script>
     <?php if ($isAdmin && $adminCsrf): ?>
