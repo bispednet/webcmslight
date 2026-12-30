@@ -1,43 +1,41 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // ── Animate on scroll ────────────────────────────────────────────────────
-    const animated = document.querySelectorAll('[data-animate]');
-    if ('IntersectionObserver' in window) {
+    // Do not hide above-the-fold content or depend on a JS bundle to reveal it.
+    if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         const obs = new IntersectionObserver(entries => {
-            entries.forEach(e => {
-                if (e.isIntersecting) {
-                    const delay = parseInt(e.target.getAttribute('data-animate-delay') || '0', 10);
-                    setTimeout(() => e.target.classList.add('animate-visible'), delay);
-                    obs.unobserve(e.target);
-                }
+            entries.forEach(({target, isIntersecting}) => {
+                if (!isIntersecting) return;
+                target.style.animationDelay = (Number(target.dataset.animateDelay) || 0) + 'ms';
+                target.classList.add('animate-visible');
+                obs.unobserve(target);
             });
-        }, { threshold: 0.08 });
-        animated.forEach(el => obs.observe(el));
-    } else {
-        animated.forEach(el => el.classList.add('animate-visible'));
+        });
+        document.querySelectorAll('[data-animate]').forEach(el => {
+            if (el.getBoundingClientRect().top >= window.innerHeight) obs.observe(el);
+        });
     }
 
-    // ── Mobile nav toggle ────────────────────────────────────────────────────
-    const mobileBtn = document.querySelector('[data-toggle-mobile-nav]');
-    const mobileNav = document.querySelector('[data-mobile-nav]');
-    if (mobileBtn && mobileNav) {
-        mobileBtn.addEventListener('click', () => mobileNav.classList.toggle('hidden'));
-    }
-    document.addEventListener('click', e => {
-        if (mobileNav && !mobileNav.classList.contains('hidden')) {
-            if (!mobileBtn?.contains(e.target) && !mobileNav.contains(e.target)) {
-                mobileNav.classList.add('hidden');
-            }
+    function disclosure(button, panel) {
+        if (!button || !panel) return;
+        function set(open) {
+            button.setAttribute('aria-expanded', String(open));
+            panel.classList.toggle('hidden', !open);
         }
-    });
-
-    // ── Dropdown ────────────────────────────────────────────────────────────
+        button.addEventListener('click', () => set(panel.classList.contains('hidden')));
+        function closeOutside(event) {
+            if (!panel.contains(event.target) && !button.contains(event.target)) set(false);
+        }
+        document.addEventListener('click', closeOutside);
+        document.addEventListener('focusin', closeOutside);
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !panel.classList.contains('hidden')) {
+                set(false);
+                button.focus();
+            }
+        });
+    }
+    disclosure(document.querySelector('[data-toggle-mobile-nav]'), document.querySelector('[data-mobile-nav]'));
     document.querySelectorAll('[data-dropdown]').forEach(dd => {
-        const toggle = dd.querySelector('[data-dropdown-toggle]');
-        const panel  = dd.querySelector('[data-dropdown-panel]');
-        if (!toggle || !panel) return;
-        toggle.addEventListener('click', e => { e.stopPropagation(); panel.classList.toggle('hidden'); });
-        panel.addEventListener('click', e => e.stopPropagation());
-        document.addEventListener('click', () => panel.classList.add('hidden'));
+        disclosure(dd.querySelector('[data-dropdown-toggle]'), dd.querySelector('[data-dropdown-panel]'));
     });
 
     // ── Theme toggle ─────────────────────────────────────────────────────────
@@ -46,12 +44,13 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('#icon-moon').forEach(el => el.classList.toggle('hidden', theme === 'dark'));
     }
 
+    applyThemeIcons(document.documentElement.dataset.theme);
     document.querySelectorAll('[data-theme-toggle]').forEach(btn => {
         btn.addEventListener('click', () => {
             const cur  = document.documentElement.dataset.theme;
             const next = cur === 'light' ? 'dark' : 'light';
             document.documentElement.dataset.theme = next;
-            localStorage.setItem('bisped-theme', next);
+            try { localStorage.setItem('bisped-theme', next); } catch { /* Page only */ }
             applyThemeIcons(next);
         });
     });

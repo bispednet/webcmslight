@@ -17,6 +17,8 @@ if (!function_exists('bisped_product_category_label')) {
 }
 
 $slug       = (string)($product['slug'] ?? '');
+$productEn = \App\Support\I18n::currentLocale() === 'en';
+$productPrefix = $productEn ? '/en' : '';
 $name       = (string)($product['name'] ?? '');
 $category   = trim((string)($product['category'] ?? '')) ?: 'Catalogo';
 $categoryLabel = bisped_product_category_label($category);
@@ -36,7 +38,7 @@ $contentHtml = str_replace(
 
 // Price
 $regularPrice = $product['price']      ?? null;
-$salePrice    = $product['sale_price'] ?? null;
+$salePrice    = (float)($product['sale_price'] ?? 0) ?: null;
 $isConfigurablePc = !empty($pcConfigurator);
 $displayPrice = $isConfigurablePc ? (($pcConfigurator['valid'] ?? false) ? ($pcConfigurator['total'] ?? null) : null) : ($salePrice ?: $regularPrice);
 $isSale = !$isConfigurablePc && $salePrice && $regularPrice && (float)$salePrice < (float)$regularPrice;
@@ -46,7 +48,7 @@ $oldFormatted   = $isSale ? number_format((float)$regularPrice, 2, ',', '.') : n
 $paymentMethod = (string)($product['payment_method'] ?? 'none');
 $isPaymentProduct = (int)($product['is_payment_product'] ?? 0) === 1;
 $isCheckoutEnabled = $isPaymentProduct && in_array($paymentMethod, ['paypal', 'crypto'], true)
-    && \App\Services\Catalog\CatalogSaleGuard::reason($product, (array)config('catalog', [])) === null;
+    && !empty($product['catalog_available']) && !$isConfigurablePc && !str_starts_with($sku, 'BISBUILD-');
 $paymentAmount = $displayPrice ? number_format((float)$displayPrice, 2, '.', '') : null;
 $deliveryMethod = (string)($product['delivery_method'] ?? 'pickup');
 if (!in_array($deliveryMethod, ['shipping', 'pickup', 'both'], true)) {
@@ -71,7 +73,7 @@ $checkoutDomId = 'checkout-' . (int)($product['id'] ?? 0);
 // Stock
 $rawStock = strtolower(trim((string)($product['stock_status'] ?? '')));
 $stockQty = (int)($product['stock_qty'] ?? 0);
-if (in_array($rawStock, ['instock', 'in-stock', 'disponibile', '1'], true)) {
+if (\App\Services\Catalog\CatalogSaleGuard::hasStock($product)) {
     $stockClass = 'badge-stock--in';
     $stockLabel = $stockQty > 0
         ? 'Disponibile · ' . $stockQty . ' pz online'
@@ -194,20 +196,24 @@ window.BISPED_TRACKING_CONTEXT.product = <?= json_encode([
 
         <!-- CTA buttons -->
         <div class="mt-5 flex flex-col sm:flex-row gap-3">
-            <a href="/contatti?prodotto=<?= urlencode($name) ?>&sku=<?= urlencode($sku) ?>"
+            <a href="<?= $productEn ? '/en/contact' : '/contatti' ?>?prodotto=<?= urlencode($name) ?>&amp;sku=<?= urlencode($sku) ?>"
+               <?= $isConfigurablePc ? 'data-pc-quote' : '' ?>
                class="btn-primary" style="justify-content:center">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"/>
                 </svg>
-                Richiedi disponibilità / preventivo
+                <?= $productEn ? 'Ask for availability / quote' : 'Richiedi disponibilità / preventivo' ?>
             </a>
             <a href="tel:+39056531136" class="btn-outline" style="justify-content:center">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 6Z"/>
                 </svg>
-                Chiama il negozio
+                <?= $productEn ? 'Call the shop' : 'Chiama il negozio' ?>
             </a>
         </div>
+        <?php if ($isConfigurablePc): ?>
+            <p class="text-sm mt-2" role="status" data-pc-quote-status></p>
+        <?php endif; ?>
 
         <?php if ($isCheckoutEnabled && $paymentAmount !== null): ?>
             <section id="<?= htmlspecialchars($checkoutDomId, ENT_QUOTES, 'UTF-8') ?>"
@@ -338,6 +344,7 @@ window.BISPED_TRACKING_CONTEXT.product = <?= json_encode([
                                         setStatus('Creo ordine sicuro PayPal...', false);
                                         try {
                                             const data = await postJson('/payments/paypal/orders/' + encodeURIComponent(slug), {
+                                                request_id: <?= json_encode(bin2hex(random_bytes(16))) ?>,
                                                 delivery_method: selectedDelivery(),
                                                 expected_amount: <?= json_encode($paymentAmount) ?>
                                             });
@@ -352,7 +359,11 @@ window.BISPED_TRACKING_CONTEXT.product = <?= json_encode([
                                         try {
                                             const orderId = data.orderID || data.orderId;
                                             const capture = await postJson('/payments/paypal/orders/' + encodeURIComponent(orderId) + '/capture', {});
-                                            setStatus('Pagamento completato. Codice ordine: ' + capture.public_id, false);
+                                            if (capture.status === 'COMPLETED') {
+                                                setStatus('Pagamento completato. Codice ordine: ' + capture.public_id, false);
+                                            } else {
+                                                setStatus('Pagamento in verifica. Non ripetere il pagamento. Contatta il negozio con il codice ' + capture.public_id, true);
+                                            }
                                         } catch (error) {
                                             setStatus(describeError(error, 'PayPal ha approvato il pagamento, ma la conferma server non e riuscita. Contatta il negozio prima di riprovare.'), true);
                                         }
@@ -414,7 +425,11 @@ window.BISPED_TRACKING_CONTEXT.product = <?= json_encode([
                                 const response = await fetch('/payments/crypto/orders/' + encodeURIComponent(slug), {
                                     method: 'POST',
                                     headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken},
-                                    body: JSON.stringify({delivery_method: deliverySelect ? deliverySelect.value : <?= json_encode($deliveryMethod === 'shipping' ? 'shipping' : 'pickup') ?>})
+                                    body: JSON.stringify({
+                                        delivery_method: deliverySelect ? deliverySelect.value : <?= json_encode($deliveryMethod === 'shipping' ? 'shipping' : 'pickup') ?>,
+                                        expected_amount: <?= json_encode($paymentAmount) ?>,
+                                        request_id: <?= json_encode(bin2hex(random_bytes(16))) ?>
+                                    })
                                 });
                                 const data = await response.json();
                                 if (data && typeof data.csrf === 'string' && data.csrf !== '') {
@@ -596,6 +611,13 @@ window.BISPED_TRACKING_CONTEXT.product = <?= json_encode([
                 const root = document.currentScript.previousElementSibling;
                 if (!root || !root.classList.contains('pc-configurator')) return;
                 const endpoint = root.dataset.endpoint;
+                const quoteLink = document.querySelector('[data-pc-quote]');
+                const quoteMessage = document.querySelector('[data-pc-quote-status]');
+                const quoteEndpoint = <?= json_encode($productPrefix . '/products/' . rawurlencode($slug) . '/quote', JSON_HEX_TAG) ?>;
+                let quoteToken = <?= json_encode(\App\Services\Security\Csrf::token()) ?>;
+                let confirmedSelection = null;
+                let submittingQuote = false;
+                const isEnglish = <?= json_encode($productEn) ?>;
                 const total = root.querySelector('.pc-configurator__total');
                 const watt = root.querySelector('.pc-configurator__watt');
                 const status = root.querySelector('.pc-configurator__status');
@@ -936,10 +958,19 @@ window.BISPED_TRACKING_CONTEXT.product = <?= json_encode([
 
                 function refresh() {
                     const sequence = ++requestSequence;
+                    confirmedSelection = null;
+                    quoteMessage.textContent = '';
                     status.textContent = 'Aggiorno compatibilita...';
                     fetch(endpoint + '?' + collect().toString(), {headers: {'Accept': 'application/json'}})
                         .then(response => response.json())
-                        .then(data => { if (sequence !== requestSequence) return; if (!data.ok) throw new Error('configurator'); render(data); })
+                        .then(data => {
+                            if (sequence !== requestSequence) return;
+                            if (!data.ok) throw new Error('configurator');
+                            render(data);
+                            if (data.valid && data.stock && data.stock.available && data.total > 0) {
+                                confirmedSelection = {selected: data.selected, quantities: data.quantities, total: data.total};
+                            }
+                        })
                         .catch(() => { if (sequence === requestSequence) status.textContent = 'Configuratore non disponibile in questo momento.'; });
                 }
 
@@ -1022,6 +1053,38 @@ window.BISPED_TRACKING_CONTEXT.product = <?= json_encode([
                     });
                 }
 
+                quoteLink.addEventListener('click', async event => {
+                    event.preventDefault();
+                    if (submittingQuote) return;
+                    if (!confirmedSelection) {
+                        quoteMessage.textContent = isEnglish ? 'Please wait for a valid, available configuration.' : 'Attendi una configurazione valida e disponibile.';
+                        return;
+                    }
+                    const sequence = requestSequence;
+                    submittingQuote = true;
+                    quoteMessage.textContent = isEnglish ? 'Saving your selection…' : 'Salvo la configurazione…';
+                    try {
+                        const response = await fetch(quoteEndpoint, {
+                            method: 'POST',
+                            body: new URLSearchParams({csrf_token: quoteToken, selection: JSON.stringify(confirmedSelection)})
+                        });
+                        const data = await response.json();
+                        if (data.csrf) quoteToken = data.csrf;
+                        if (sequence !== requestSequence) return;
+                        if (!response.ok || !data.ok || !data.reference) {
+                            if (response.status === 409) refresh();
+                            quoteMessage.textContent = isEnglish ? 'Review your selection and retry. Reload this page if needed.' : data.message;
+                            return;
+                        }
+                        const contact = new URL(quoteLink.href);
+                        contact.searchParams.set('pc_quote', data.reference);
+                        window.location.assign(contact.href);
+                    } catch (error) {
+                        quoteMessage.textContent = isEnglish ? 'Reload the page and try again.' : 'Impossibile salvare la configurazione. Ricarica la pagina e riprova.';
+                    } finally {
+                        submittingQuote = false;
+                    }
+                });
                 if (ramQuantity) ramQuantity.addEventListener('change', refresh);
                 refresh();
             })();

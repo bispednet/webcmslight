@@ -1,140 +1,143 @@
-(function () {
+(() => {
     'use strict';
-
-    var root = document.querySelector('[data-ai-concierge]');
+    const root = document.querySelector('[data-ai-concierge]');
     if (!root) return;
-
-    var panel         = root.querySelector('[data-ai-panel]');
-    var messages      = root.querySelector('[data-ai-messages]');
-    var form          = root.querySelector('[data-ai-form]');
-    var input         = form ? form.querySelector('input') : null;
-    var handoffBox    = root.querySelector('[data-ai-handoff-container]');
-    var handoffLink   = root.querySelector('[data-ai-handoff]');
-    var subtitle      = root.querySelector('[data-ai-agent-subtitle]');
-
-    var csrf           = '';
-    var conversationId = '';
-    var busy           = false;
-    var handoffDone    = false;
-
-    // ── Sector labels (shown in header, not agent name) ──────────────────────
-    var sectorLabels = {
-        serenai: 'Linea e telefonia',
-        andreai: 'Assistenza tecnica',
-        sarai:   'Energia e pratiche',
-        router:  'WhatsApp guidato'
+    const find = selector => root.querySelector(selector);
+    const panel = find('[data-ai-panel]');
+    const messages = find('[data-ai-messages]');
+    const status = find('[data-ai-status]');
+    const form = find('[data-ai-form]');
+    const input = form.querySelector('input');
+    const submit = form.querySelector('button');
+    const consent = find('[name="consent_privacy"]');
+    const handoffLink = find('[data-ai-handoff]');
+    const openButton = find('[data-ai-open]');
+    const en = document.documentElement.lang === 'en';
+    const tr = (it, english) => en ? english : it;
+    const sectors = {
+        serenai: tr('Linea e telefonia', 'Connectivity and phone'),
+        andreai: tr('Assistenza tecnica', 'Technical support'),
+        sarai: tr('Energia e pratiche', 'Energy and contracts'),
+        router: tr('WhatsApp guidato', 'Guided WhatsApp')
     };
-
-    function setSubtitle(agentKey) {
-        if (!subtitle) return;
-        subtitle.textContent = sectorLabels[agentKey] || 'WhatsApp guidato';
+    let csrf = '';
+    let conversationId = '';
+    let busy = false;
+    let handoff = false;
+    let draft = null;
+    function draftId(text) {
+        if (!draft || draft.text !== text || draft.consent !== consent.checked) {
+            const bytes = crypto.getRandomValues(new Uint8Array(16));
+            draft = {text, consent: consent.checked, id: Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')};
+        }
+        return draft.id;
     }
 
-    // ── Add a message bubble ─────────────────────────────────────────────────
-    function addMsg(role, text) {
-        var p = document.createElement('p');
-        p.className = 'ai-concierge__message ai-concierge__message--' + role;
-        p.textContent = text;
-        messages.appendChild(p);
+    function bubble(role, text) {
+        const node = document.createElement('p');
+        node.className = 'ai-concierge__message ai-concierge__message--' + role;
+        node.textContent = text;
+        messages.appendChild(node);
         messages.scrollTop = messages.scrollHeight;
     }
-
-    // ── WhatsApp redirect ────────────────────────────────────────────────────
-    function showFallback(url) {
-        if (!handoffBox || !handoffLink) return;
-        handoffLink.href = url;
-        handoffBox.hidden = false;
-    }
-
     function openWhatsApp(url) {
-        // Disable input after handoff
-        if (form) form.hidden = true;
-        handoffDone = true;
-
-        if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-            window.location.href = url;
-            return;
-        }
-
-        var popup = null;
-        try { popup = window.open(url, '_blank', 'noopener,noreferrer'); } catch (e) {}
-
-        // Always show fallback after ~600ms (popup blockers are unreliable)
-        setTimeout(function () { showFallback(url); }, 600);
-        if (!popup) showFallback(url);
+        if (!/^https:\/\/wa\.me\/[0-9]+(?:\?|$)/i.test(url)) return;
+        handoff = true;
+        form.hidden = true;
+        consent.disabled = true;
+        handoffLink.href = url;
+        find('[data-ai-handoff-container]').hidden = false;
+        // A popup can be blocked even when window.open returns no error.
+        // Always leave a manual link, including if the visitor returns on mobile.
+        if (panel.hidden) return;
+        handoffLink.focus();
+        try {
+            if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+                location.assign(url);
+            } else {
+                window.open(url, '_blank', 'noopener,noreferrer');
+            }
+        } catch { /* The manual link is already visible. */ }
     }
-
-    // ── Apply API response ───────────────────────────────────────────────────
-    function apply(data) {
-        if (data.csrf)            csrf = data.csrf;
-        if (data.conversation_id) conversationId = data.conversation_id;
-        if (data.agent && data.agent.key) setSubtitle(data.agent.key);
-
-        addMsg(data.error ? 'error' : 'bot', data.reply || data.error || 'Riprova tra poco.');
-
-        if (data.action === 'redirect_whatsapp' && data.handoff && data.handoff.url) {
-            openWhatsApp(data.handoff.url);
-        }
-    }
-
-    // ── Send a message ───────────────────────────────────────────────────────
-    function send(payload, visibleText) {
-        if (busy || handoffDone) return;
+    async function request(text = '') {
+        if (busy || handoff) return;
+        const starting = !text;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), starting ? 20000 : 60000);
         busy = true;
-        if (visibleText) addMsg('user', visibleText);
-
-        fetch('/ai/concierge/message', {
-            method:  'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body:    JSON.stringify(Object.assign({ csrf: csrf, conversation_id: conversationId }, payload))
-        })
-        .then(function (r) { return r.json(); })
-        .then(apply)
-        .catch(function () { addMsg('error', 'La connessione ha avuto un intoppo. Riprova tra poco.'); })
-        .finally(function () { busy = false; if (!handoffDone && input) input.focus(); });
+        submit.disabled = true;
+        input.readOnly = !starting;
+        form.setAttribute('aria-busy', 'true');
+        status.textContent = starting ? tr('Connessione…', 'Connecting…') : tr('Attendo la risposta…', 'Waiting for a reply…');
+        try {
+            const response = await fetch('/ai/concierge/' + (starting ? 'bootstrap' : 'message'), {
+                signal: controller.signal,
+                cache: 'no-store',
+                ...(starting ? {} : {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        csrf, conversation_id: conversationId, message: text, request_id: draftId(text),
+                        consent_privacy: consent.checked
+                    })
+                })
+            });
+            const data = await response.json();
+            if (data.csrf) csrf = data.csrf;
+            if (data.conversation_id) conversationId = data.conversation_id;
+            if (!response.ok || data.error || !csrf || !conversationId || (!data.reply && !data.handoff?.url)) {
+                throw new Error('Empty or invalid reply');
+            }
+            if (!starting) {
+                draft = null;
+                bubble('user', text);
+                input.value = '';
+            }
+            status.textContent = '';
+            if (data.reply) bubble('bot', data.reply);
+            find('[data-ai-agent-subtitle]').textContent = sectors[data.agent?.key] || sectors.router;
+            if (data.action === 'redirect_whatsapp' && data.handoff?.url) openWhatsApp(data.handoff.url);
+        } catch {
+            // A lost response is ambiguous. Never retry a POST automatically.
+            status.textContent = starting
+                ? tr('Connessione non riuscita. ', 'Could not connect. ')
+                : tr('Risposta non ricevuta. La bozza è qui. ', 'No reply received. Your draft is still here. ');
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.textContent = tr('Riprova', 'Retry');
+            retry.addEventListener('click', () => starting ? request() : form.requestSubmit());
+            status.appendChild(retry);
+        } finally {
+            clearTimeout(timer);
+            busy = false;
+            form.setAttribute('aria-busy', 'false');
+            input.readOnly = false;
+            submit.disabled = handoff || !csrf || !conversationId;
+            if (!panel.hidden && !handoff && (document.activeElement === submit || document.activeElement === document.body)) {
+                input.focus();
+            }
+        }
     }
 
-    // ── Bootstrap ────────────────────────────────────────────────────────────
-    function bootstrap() {
-        if (conversationId || busy) return;
-        busy = true;
-
-        fetch('/ai/concierge/bootstrap')
-        .then(function (r) { return r.json(); })
-        .then(apply)
-        .catch(function () { addMsg('error', 'Il servizio non è disponibile in questo momento.'); })
-        .finally(function () { busy = false; });
+    function close() {
+        panel.hidden = true;
+        openButton.setAttribute('aria-expanded', 'false');
+        openButton.focus();
     }
-
-    // ── Event listeners ──────────────────────────────────────────────────────
-    var openBtn = root.querySelector('[data-ai-open]');
-    var closeBtn = root.querySelector('[data-ai-close]');
-
-    if (openBtn) {
-        openBtn.addEventListener('click', function () {
-            panel.hidden = false;
-            bootstrap();
-            if (input) input.focus();
-        });
-    }
-
-    if (closeBtn) {
-        closeBtn.addEventListener('click', function () { panel.hidden = true; });
-    }
-
-    if (form) {
-        form.addEventListener('submit', function (e) {
-            e.preventDefault();
-            if (!input) return;
-            var text = input.value.trim();
-            if (!text || handoffDone) return;
-            input.value = '';
-            send({ message: text }, text);
-        });
-    }
-
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && panel && !panel.hidden) panel.hidden = true;
+    openButton.addEventListener('click', () => {
+        if (!panel.hidden) return close();
+        panel.hidden = false;
+        openButton.setAttribute('aria-expanded', 'true');
+        if (!conversationId || !csrf) request();
+        (handoff ? handoffLink : input).focus();
     });
-
+    find('[data-ai-close]').addEventListener('click', close);
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        const text = input.value.trim();
+        if (text && !busy && conversationId && csrf) request(text);
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !panel.hidden) close();
+    });
 })();

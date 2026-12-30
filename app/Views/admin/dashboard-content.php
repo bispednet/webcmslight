@@ -11,6 +11,13 @@ $statConfig = [
     'contactMessages' => 'Contact Messages',
 ];
 ?>
+<?php if (!empty($warnings)): ?>
+<section class="info-card mb-6" style="border-color:#d88a25">
+<h2 class="font-bold mb-3">Da verificare</h2>
+<ul><?php foreach ($warnings as $alert): ?><li><?= htmlspecialchars($alert) ?></li><?php endforeach ?></ul>
+<div class="flex flex-wrap gap-3 mt-3"><a class="underline" href="/admin/ingest">Redazione</a><a class="underline" href="/admin/appointments">Notifiche</a><a class="underline" href="/admin/commercial">Pratiche</a></div>
+</section>
+<?php endif ?>
 <?php if (isset($catalogHealth)): ?>
 <section class="card mb-6" style="border:1px solid <?= !empty($catalogHealth['warning']) ? '#d88a25' : '#368b65' ?>">
     <h2 class="text-lg font-semibold">Sincronizzazione catalogo</h2>

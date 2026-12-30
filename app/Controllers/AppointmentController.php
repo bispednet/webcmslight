@@ -3,29 +3,21 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use App\Core\Container;
 use App\Core\Controller;
 use App\Core\Database;
+use App\Services\Contact\PublicForm;
+use App\Services\Contact\Submissions;
 use App\Services\Security\Csrf;
-use App\Services\Security\SpamGuard;
 use App\Support\Flash;
-use App\Support\Session;
-use PDO;
+use App\Support\I18n;
+use App\Support\Validator;
 
 final class AppointmentController extends Controller
 {
-    private PDO $db;
-
-    public function __construct()
-    {
-        $this->db = Database::connection();
-    }
-
     public function show(): void
     {
-        Session::ensureStarted();
         $this->view('public/appointments', [
-            'title' => 'Prenota appuntamento',
+            'title' => PublicForm::text('Prenota appuntamento', 'Request an appointment'),
             'csrfToken' => Csrf::token(),
             'success' => Flash::pull('appointments.success'),
             'error' => Flash::pull('appointments.error'),
@@ -34,65 +26,54 @@ final class AppointmentController extends Controller
 
     public function submit(): void
     {
-        Session::ensureStarted();
-        if (!Csrf::verify(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)) {
-            Flash::set('appointments.error', 'Sessione scaduta. Riprova.');
-            $this->redirect('/appuntamenti');
+        $path = PublicForm::text('/appuntamenti', '/en/appointments');
+        $kind = 'appointment';
+        if ($receipt = PublicForm::receipt($kind)) {
+            Flash::set('appointments.success', $receipt);
+            $this->redirect($path);
         }
-
-        $spam = SpamGuard::check($_POST, $_SERVER['REMOTE_ADDR'] ?? null);
-        if (!$spam['ok']) {
-            SpamGuard::logBlocked('appointment', $spam['reason'], $_SERVER['REMOTE_ADDR'] ?? null, $_POST);
-            if ($spam['silent']) {
-                Flash::set('appointments.success', 'Richiesta ricevuta. Ti confermiamo l’appuntamento appena verificata la disponibilita in agenda.');
-            } else {
-                Flash::set('appointments.error', 'Verifica antispam non superata. Riprova.');
-            }
-            $this->redirect('/appuntamenti');
+        $values = [];
+        foreach (['name','email','phone','service_type','meeting_type','date','time','notes'] as $field) {
+            $values[$field] = PublicForm::input($field);
         }
-
-        $name = trim((string)($_POST['name'] ?? ''));
-        $email = strtolower(trim((string)($_POST['email'] ?? '')));
-        $phone = trim((string)($_POST['phone'] ?? ''));
-        $service = trim((string)($_POST['service_type'] ?? 'Consulenza'));
-        $meeting = trim((string)($_POST['meeting_type'] ?? 'negozio'));
-        $date = trim((string)($_POST['date'] ?? ''));
-        $time = trim((string)($_POST['time'] ?? ''));
-        $notes = trim((string)($_POST['notes'] ?? ''));
-
-        if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $date === '' || $time === '') {
-            Flash::set('appointments.error', 'Compila nome, email, data e orario.');
-            $this->redirect('/appuntamenti');
+        $fail = function (string $message) use ($path, $values): void {
+            PublicForm::remember('appointment', array_keys($values));
+            Flash::set('appointments.error', $message);
+            $this->redirect($path);
+        };
+        if ($error = PublicForm::check($kind)) {
+            $fail($error);
         }
-
-        $start = \DateTimeImmutable::createFromFormat('Y-m-d H:i', "{$date} {$time}", new \DateTimeZone('Europe/Rome'));
-        if (!$start || $start < new \DateTimeImmutable('now', new \DateTimeZone('Europe/Rome'))) {
-            Flash::set('appointments.error', 'Scegli una data futura valida.');
-            $this->redirect('/appuntamenti');
-        }
-
-        $config = Container::get('config', []);
-        $duration = (int)($config['calendar']['default_duration_minutes'] ?? 30);
-        $end = $start->modify('+' . max(15, $duration) . ' minutes');
-
-        $stmt = $this->db->prepare(
-            'INSERT INTO appointment_requests
-                (name,email,phone,service_type,meeting_type,starts_at,ends_at,notes,status)
-             VALUES (:name,:email,:phone,:service,:meeting,:starts,:ends,:notes,:status)'
-        );
-        $stmt->execute([
-            'name' => $name,
-            'email' => $email,
-            'phone' => $phone,
-            'service' => $service,
-            'meeting' => $meeting,
-            'starts' => $start->format('Y-m-d H:i:s'),
-            'ends' => $end->format('Y-m-d H:i:s'),
-            'notes' => $notes,
-            'status' => 'pending',
+        $invalid = Validator::validate($values, [
+            'name'=>['required'=>true,'max'=>150], 'email'=>['required'=>true,'email'=>true,'max'=>190],
+            'phone'=>['max'=>80], 'service_type'=>['required'=>true,'max'=>120], 'notes'=>['max'=>4000],
         ]);
-
-        Flash::set('appointments.success', 'Richiesta ricevuta. Ti confermiamo l’appuntamento appena verificata la disponibilita in agenda.');
-        $this->redirect('/appuntamenti');
+        if ($invalid || !in_array($values['meeting_type'], ['negozio','whatsapp','meet'], true)) {
+            $fail(PublicForm::text('Controlla i dati di contatto, il servizio e la modalità.', 'Check your contact details, service and meeting type.'));
+        }
+        $zone = new \DateTimeZone('Europe/Rome');
+        $when = $values['date'] . ' ' . $values['time'];
+        $start = preg_match('/^\d{4}-\d\d-\d\d \d\d:\d\d$/D', $when)
+            ? \DateTimeImmutable::createFromFormat('!Y-m-d H:i', $when, $zone) : false;
+        if (!$start || $start->format('Y-m-d H:i') !== $when || $start < new \DateTimeImmutable('tomorrow', $zone)
+            || $values['time'] < '09:00' || $values['time'] > '19:00' || (int)$start->format('i') % 15 !== 0) {
+            $fail(PublicForm::text('Scegli una data futura e un orario valido.', 'Choose a future date and a valid time.'));
+        }
+        $duration = max(15, (int)config('calendar.default_duration_minutes', 30));
+        try {
+            $ref = (new Submissions(Database::connection()))->create($kind, PublicForm::key($kind), I18n::currentLocale(), [
+                'name'=>$values['name'], 'email'=>$values['email'], 'phone'=>$values['phone'],
+                'service'=>$values['service_type'], 'meeting'=>$values['meeting_type'], 'notes'=>$values['notes'],
+                'starts'=>$start->format('Y-m-d H:i:s'), 'ends'=>$start->modify("+{$duration} minutes")->format('Y-m-d H:i:s'),
+            ]);
+        } catch (\Throwable $e) {
+            $fail(PublicForm::text('Registrazione non confermata. Riprova o chiamaci allo 0565 31136.',
+                'We could not confirm your request. Please try again or call +39 0565 31136.'));
+        }
+        $receipt = PublicForm::text("Richiesta ricevuta. Pratica #{$ref}. Ti confermeremo la disponibilità.",
+            "Request received. Reference #{$ref}. We will confirm availability.");
+        PublicForm::completed($kind, $receipt);
+        Flash::set('appointments.success', $receipt);
+        $this->redirect($path);
     }
 }

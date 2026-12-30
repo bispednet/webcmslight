@@ -7,6 +7,25 @@ use PDO;
 
 final class CatalogPricing
 {
+    public static function effectivePrice(array $product): float
+    {
+        $offer = (float)($product['sale_price'] ?? 0);
+        return $offer !== 0.0 ? $offer : (float)($product['price'] ?? 0);
+    }
+
+    /** The price is concave between the thresholds, so its slope is lowest at the upper end. */
+    public static function validateProfile(array $config): void
+    {
+        self::minimumPrice(1, $config);
+        $low = (float)($config['low_cost_limit'] ?? 150);
+        $high = (float)($config['high_cost_limit'] ?? 1000);
+        $upperRate = self::markupForCost($high, $config);
+        $lowerRate = (float)($config['markup_low'] ?? 0.20);
+        if (1 + $upperRate - ($lowerRate - $upperRate) * $high / ($high - $low) < -1e-10) {
+            throw new \InvalidArgumentException('La curva dei prezzi scende prima della soglia alta. Amplia la distanza tra le soglie o riduci la differenza tra i ricarichi.');
+        }
+    }
+
     public static function configuration(PDO $db, array $catalog): array
     {
         $settings = $db->query("SELECT setting_key, setting_value FROM settings WHERE setting_key LIKE 'catalog_%'")->fetchAll(PDO::FETCH_KEY_PAIR);

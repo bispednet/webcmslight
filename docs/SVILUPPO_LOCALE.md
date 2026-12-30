@@ -6,7 +6,7 @@ raccolta delle email e protezione dell'anteprima condivisibile.
 
 ## Utilizzo quotidiano
 
-- Aprire `Avvia-Locale.cmd` per avviare l'ambiente.
+- Aprire `Avvia-Locale.cmd` per avviare l’ambiente offline.
 - Sito: <http://127.0.0.1:8080>.
 - Catalogo: <http://127.0.0.1:8080/products>.
 - Login CMS: <http://127.0.0.1:8080/login>.
@@ -18,13 +18,31 @@ modificati dal CMS vengono salvati nel database `bisped_local` del PC.
 Il collegamento MySQL per un editor esterno è `127.0.0.1:3307`.
 Nome database, utente e password si trovano nel file privato degli accessi.
 
-Avvio, arresto e stato sono disponibili anche da terminale:
+Per controllare avvio, stato e arresto dal terminale usare questi comandi.
 
 ```powershell
-node scripts/dev/manage.mjs start
+node scripts/dev/manage.mjs start --offline
 node scripts/dev/manage.mjs status
 node scripts/dev/manage.mjs stop
 ```
+
+## Avvio offline e spostamento del progetto
+
+Il comando `start` senza opzioni usa il profilo `offline`. Il gestore crea
+`.local/managed/php.ini` e `.local/managed/mysql.ini` a ogni avvio dai percorsi
+correnti del progetto. Anche dopo lo spostamento della cartella, i file INI del
+vecchio percorso restano esclusi dall’avvio gestito. Servono il runtime locale,
+il caricatore `.env.php` generato da `prepare-local.mjs`, la cartella privata
+`.local/` e un database locale già inizializzato. Lo spostamento non richiede
+una nuova importazione da produzione. Arrestare i processi prima di spostare i file.
+
+Il profilo offline lascia inattivi proxy, tunnel, import Runner e provider AI.
+Il server PHP disattiva le estensioni cURL e FTP, l’apertura di URL come file e
+le connessioni via socket PHP. Il browser carica risorse dalla stessa origine.
+I link esterni restano destinazioni reali quando si decide di aprirli. Il server
+SMTP locale raccoglie i messaggi e il worker di produzione rifiuta l’invio in locale.
+Queste impostazioni si applicano ai servizi avviati dal gestore. Gli script di
+clonazione, download e verifica staging restano strumenti separati con accesso alla rete.
 
 ## Configurazione e dati
 
@@ -44,15 +62,14 @@ in `.env.local.php`, copiata dall'hosting e separata dalla produzione.
 
 - Il database viene sostituito integralmente con quello locale.
 - Le chiavi dell'applicazione, le sessioni e l'accesso amministratore sono separati.
-- Provider, modelli e parametri AI sono modificabili da `/_dev/ai`, dopo il login
+- In modalità connessa, provider, modelli e parametri AI sono modificabili da `/_dev/ai`, dopo il login
   amministratore. I tre profili indipendenti sono chatbot, news e configuratore PC.
   Le chiamate AI usano le chiavi configurate e possono consumare credito.
 - Le email vengono salvate come `.eml` in `.local/mail`, senza consegna esterna.
 - PayPal usa sandbox e non riceve le credenziali live.
 - Google OAuth, Calendar e invii WhatsApp sono disabilitati; possono richiedere
   credenziali e callback di test dedicati prima di essere verificati.
-- Il catalogo Runner viene aggiornato insieme a prezzi e stock ogni ora mentre
-  l'ambiente è acceso. `auto_catalog_sync=false` nel JSON sospende questo job.
+- In modalità connessa il catalogo Runner viene aggiornato con prezzi e stock all’avvio e poi ogni ora. `auto_catalog_sync=false` nel JSON sospende questo job.
 - Analytics e Turnstile sono disattivati nell'anteprima.
 - Gli altri cron di produzione non vengono installati sul PC.
 
@@ -63,6 +80,12 @@ il workflow di produzione già versionato resta tracciato e ha esclusioni
 aggiuntive per questi file. L'identità Git del repository è `bispednet`.
 
 ## Staging con Cloudflare
+
+Solo per la condivisione e le prove con servizi esterni, arrestare l'ambiente e
+avviare esplicitamente `node scripts/dev/manage.mjs start --connected`.
+Questo profilo abilita il proxy e, se presente la configurazione, il tunnel.
+Per tornare alle sole risorse locali usare `stop`, poi `start --offline`.
+Il comando `status` mostra il profilo attivo.
 
 Indirizzo: <https://stag.yed1z.ai>. Prima viene richiesta la password del proxy;
 poi il login CMS permette di aprire <https://stag.yed1z.ai/_dev/ai>.
@@ -79,18 +102,22 @@ all'ambiente. Il record DNS `stag.yed1z.ai` è associato al tunnel dedicato.
 ## Verifiche
 
 ```powershell
-runtime/php/php.exe scripts/dev/check-local.php
+node scripts/dev/test-runtime-profile.mjs
+runtime/php/php.exe -c .local/managed/php.ini scripts/dev/check-local.php
 node scripts/dev/smoke-local.mjs
 node scripts/dev/smoke-checkout.mjs
-node scripts/dev/smoke-staging.mjs
-runtime/php/php.exe scripts/test-catalog-safety.php
+runtime/php/php.exe -c .local/managed/php.ini scripts/test-catalog-safety.php
+runtime/php/php.exe -c .local/managed/php.ini scripts/test-contact-outbox.php
 node scripts/dev/check-secrets.mjs --working
 ```
 
-Il primo comando controlla isolamento e scrittura del database (con rollback),
-conservazione dei modelli e impostazioni dei servizi. Il secondo verifica home,
-catalogo, blog, login amministratore, immagini, file riservati e password staging.
-I log sono in `.local/logs/`.
+Il test del profilo funziona senza avviare servizi. Verifica una cartella simulata
+con spazi, le porte e l’isolamento. Le altre prove richiedono l’ambiente predisposto.
+Il controllo locale verifica il database con rollback. Lo smoke test verifica home,
+catalogo, blog, login, immagini e, nel profilo connesso, il proxy protetto.
+`node scripts/dev/smoke-staging.mjs` richiede una connessione esterna.
+Per verificare le notifiche su tabelle temporanee applicare prima la migrazione 001.
+La procedura è in [CONTATTI.md](CONTATTI.md). I log sono in `.local/logs/`.
 
 Gli hook locali pre-commit e pre-push bloccano file riservati, chiavi API
 riconoscibili e segreti presenti nelle configurazioni private. L'insieme dei file

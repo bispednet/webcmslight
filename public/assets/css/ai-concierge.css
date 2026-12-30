@@ -8,7 +8,7 @@
   --wa-bubble-in:  #202c33;
   --wa-bubble-out: #005c4b;
   --wa-txt:        #e9edef;
-  --wa-txt-dim:    #8696a0;
+  --wa-txt-dim:    #b1c2cc;
   --wa-border:     #2a3942;
   --wa-input:      #2a3942;
 }
@@ -302,4 +302,30 @@
   .ai-concierge__panel:not([hidden]) ~ .ai-concierge__launcher {
     display: none;
   }
+}
+
+/* Keep both consent actions clear, including at zoom and after font loading. */
+.ai-concierge { bottom: calc(20px + var(--cookie-space, 0px)); }
+.ai-concierge__panel {
+    overflow-y: auto;
+    max-height: calc(100vh - 100px - var(--cookie-space, 0px));
+    max-height: min(640px, calc(100dvh - 100px - var(--cookie-space, 0px)));
+}
+.ai-concierge__form input:focus-visible { outline: 2px solid #fff; }
+.ai-concierge__status { padding: 6px 12px; font-size: 13px; color: var(--wa-txt); background: var(--wa-surface); }
+.ai-concierge__status:empty { display: none; }
+.ai-concierge__privacy { font-size: 12px; }
+.ai-concierge__privacy a, .ai-concierge__status button { text-decoration: underline; }
+.ai-concierge__privacy input { width: 16px; height: 16px; vertical-align: middle; }
+.ai-concierge__send-btn:disabled { opacity: .65; cursor: wait; }
+.ai-concierge__handoff { background: #086c5d; }
+.ai-concierge__handoff-note { color: var(--wa-txt); font-size: 13px; margin-bottom: 6px; }
+@media (max-width: 520px), (max-height: 560px) {
+    .ai-concierge { bottom: calc(14px + var(--cookie-space, 0px)); }
+    .ai-concierge__panel {
+        position: fixed; bottom: var(--cookie-space, 0px); right: 0;
+        max-height: min(85dvh, calc(100dvh - var(--cookie-space, 0px)));
+    }
+    .ai-concierge__form input { font-size: 16px; }
+    .ai-concierge__panel:not([hidden]) ~ .ai-concierge__launcher { display: none; }
 }

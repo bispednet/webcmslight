@@ -9,13 +9,22 @@ final class ConversationalAnalyzer
     {
     }
 
+    public static function minimize(string $text): string
+    {
+        return preg_replace([
+            '/[\w.+-]+@[\w.-]+\.[a-z]{2,}/iu',
+            '/(?<!\d)(?:\+?[0-9][ .()\-]*){8,16}(?!\d)/u',
+            '/\b(?:mi chiamo|chiamami|my name is)\s+\p{L}+(?:\s+\p{Lu}\p{Ll}+)?/u',
+        ],'[omesso]',$text) ?? '';
+    }
+
     public function generateRaw(string $prompt, int $maxTokens = 200): ?string
     {
         if (!$this->client) {
             return null;
         }
 
-        return $this->client->generate($prompt, $maxTokens, 'text');
+        return $this->client->generate(self::minimize($prompt), $maxTokens, 'text');
     }
 
     public function enrich(string $message, array $data): array
@@ -23,7 +32,8 @@ final class ConversationalAnalyzer
         if (!$this->client || trim($message) === '') {
             return $data;
         }
-        $raw = $this->client->generate($this->prompts->conversationAnalysis($message, $data), 260, 'json');
+        $safe = array_intersect_key($data,array_flip(['detected_sector','routing_confidence','customer_type','urgency']));
+        $raw = $this->client->generate($this->prompts->conversationAnalysis(self::minimize($message), $safe), 260, 'json');
         $analysis = $raw ? json_decode($raw, true) : null;
         if (!is_array($analysis)) {
             return $data;

@@ -37,6 +37,23 @@ if ($requestPath === '/health/db') {
 
 require dirname(__DIR__) . '/app/bootstrap.php';
 
+// Keep old public language links usable after the canonical route change.
+if (in_array($_SERVER['REQUEST_METHOD'], ['GET','HEAD'],true)) {
+    $historical = [
+        '/en/contatti'=>'/en/contact', '/en/servizi'=>'/en/services', '/en/azienda'=>'/en/company',
+        '/en/recesso'=>'/en/withdrawal', '/en/appuntamenti'=>'/en/appointments', '/en/dove'=>'/en/find-us',
+        '/en/sostenibilita'=>'/en/sustainability', '/en/teleassistenza'=>'/en/remote-support',
+        '/en/negozio'=>'/en/products','/company'=>'/azienda','/find-us'=>'/dove','/services'=>'/servizi',
+        '/remote-support'=>'/teleassistenza','/sustainability'=>'/sostenibilita'
+    ];
+    $destination = $historical[rtrim($requestPath,'/')] ?? null;
+    if (preg_match('~^/en/negozio/([a-z0-9-]+)/?$~D',$requestPath,$brand)) $destination = '/negozio/'.$brand[1];
+    if ($destination) {
+        header('Location: '.$destination.($_GET ? '?'.http_build_query($_GET,'','&',PHP_QUERY_RFC3986) : ''),true,301);
+        exit;
+    }
+}
+
 if (str_starts_with($requestPath, '/admin')) {
     require __DIR__ . '/admin.php';
     exit;
@@ -55,6 +72,7 @@ use App\Core\Router;
 use App\Controllers\PageController;
 use App\Controllers\AuthController;
 use App\Controllers\ContactController;
+use App\Controllers\NewsletterController;
 use App\Controllers\AppointmentController;
 use App\Controllers\AiConciergeController;
 use App\Controllers\PaymentController;
@@ -77,6 +95,14 @@ $router->get('/dove-siamo', [PageController::class, 'dove']);
 $router->get('/en/find-us', [PageController::class, 'dove']);
 $router->get('/dove/', [PageController::class, 'dove']);
 $router->get('/servizi', [PageController::class, 'servizi']);
+foreach (['/ai', '/en/ai', '/ai-locale', '/en/local-ai'] as $path) {
+    $router->get($path, [PageController::class, 'aiServices']);
+}
+foreach (['/newsletter', '/en/newsletter'] as $path) {
+    $router->post($path, [NewsletterController::class, 'subscribe']);
+    $router->match(['GET', 'POST'], $path . '/confirm', [NewsletterController::class, 'confirm']);
+    $router->match(['GET', 'POST'], $path . '/unsubscribe', [NewsletterController::class, 'unsubscribe']);
+}
 $router->get('/it/servizi', [PageController::class, 'servizi']);
 $router->get('/en/services', [PageController::class, 'servizi']);
 $router->get('/servizi/', [PageController::class, 'servizi']);
@@ -104,6 +130,9 @@ $router->post('/payments/paypal/orders/{orderId}/capture', [PaymentController::c
 $router->post('/payments/crypto/orders/{slug}', [PaymentController::class, 'createCryptoRequest']);
 $router->get('/products', [PageController::class, 'products']);
 $router->get('/products/load', [PageController::class, 'loadProducts']);
+$router->get('/en/products/load', [PageController::class, 'loadProducts']);
+$router->post('/products/{slug}/quote', [PageController::class, 'createPcQuote']);
+$router->post('/en/products/{slug}/quote', [PageController::class, 'createPcQuote']);
 $router->get('/it/prodotti', [PageController::class, 'products']);
 $router->get('/en/products', [PageController::class, 'products']);
 $router->get('/negozio', [PageController::class, 'products']);
@@ -126,6 +155,8 @@ $router->get('/en/ritiro/', static function (): void {
     header('Location: /en/ritiro', true, 301);
 });
 $router->get('/recesso', [PageController::class, 'withdrawal']);
+$router->get('/en/withdrawal', [PageController::class, 'withdrawal']);
+$router->post('/en/withdrawal', [ContactController::class, 'withdrawal']);
 $router->post('/recesso', [ContactController::class, 'withdrawal']);
 $router->get('/faq', [PageController::class, 'faq']);
 $router->get('/en/legal', [PageController::class, 'legal']);

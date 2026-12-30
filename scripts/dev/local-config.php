@@ -4,12 +4,13 @@ declare(strict_types=1);
 // Questo file viene caricato solo dal .env.php locale generato dal setup.
 $root = dirname(__DIR__, 2);
 $local = json_decode(file_get_contents($root . '/.local/environment.json'), true, 512, JSON_THROW_ON_ERROR);
+$offline = getenv('BISPED_LOCAL_PROFILE') !== 'connected';
 $config = require (is_file($root . '/.env.local.php') ? $root . '/.env.local.php' : $root . '/.local/production.env.php');
 if (is_file($root . '/.local/ai-overrides.json')) {
     $overrides = json_decode(file_get_contents($root . '/.local/ai-overrides.json'), true, 512, JSON_THROW_ON_ERROR);
     $config = array_replace_recursive($config, $overrides);
 }
-$staging = strtolower(explode(':', (string)($_SERVER['HTTP_HOST'] ?? ''))[0]) === $local['staging_host'];
+$staging = !$offline && strtolower(explode(':', (string)($_SERVER['HTTP_HOST'] ?? ''))[0]) === $local['staging_host'];
 $config['app']['env'] = $staging ? 'staging' : 'local';
 $config['app']['url'] = $staging ? 'https://' . $local['staging_host'] : $local['local_url'];
 $config['app']['debug'] = !$staging;
@@ -53,7 +54,13 @@ $config['mail'] = [
 $config['security']['turnstile'] = ['site_key' => '', 'secret_key' => ''];
 // I modelli e il provider rimangono quelli di produzione. Le chiamate esterne
 // si attivano esplicitamente con allow_ai=true nel file privato environment.json.
-if (empty($local['allow_ai'])) {
+if ($offline) {
+    $config['catalog']['enabled'] = false;
+    $config['catalog']['runner'] = ['work_dir' => $root . '/storage/imports/runner', 'enabled' => false];
+    $config['catalog']['nexths'] = ['enabled' => false, 'api_key' => ''];
+    $config['ai']['enabled'] = false;
+}
+if ($offline || empty($local['allow_ai'])) {
     $config['ai_concierge']['enabled'] = false;
     foreach (['gemini', 'gemrouter', 'openai', 'deepseek'] as $provider) {
         $config[$provider]['api_key'] = '';

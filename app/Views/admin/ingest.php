@@ -5,6 +5,7 @@ View::renderPartial('layouts/admin', [
     'title'           => 'Auto-Update Catalogo',
     'contentTemplate' => 'admin/ingest-content',
     'contentData'     => [
+        'runs' => $runs,
         'log'     => $log     ?? [],
         'sources' => $sources ?? [],
     ],

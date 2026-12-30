@@ -438,7 +438,7 @@ final class PcCompatibilityService
         $ids = array_values(array_unique(array_map('intval', $selected)));
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
         $visibility = CatalogSaleGuard::visibilitySql($this->db, $this->catalogConfig);
-        $stmt = $this->db->prepare("SELECT id, COALESCE(sale_price, price, 0) price FROM products WHERE {$visibility} AND id IN ({$placeholders})");
+        $stmt = $this->db->prepare("SELECT id, COALESCE(NULLIF(sale_price,0), price, 0) price FROM products WHERE {$visibility} AND id IN ({$placeholders})");
         $stmt->execute($ids);
         $prices = $stmt->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
         if (count($prices) !== count($ids)) return 0.0;

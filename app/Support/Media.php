@@ -244,7 +244,10 @@ final class Media
 
     private static function absolutePath(string $publicPath): ?string
     {
-        $root = dirname(__DIR__, 2) . self::PUBLIC_DIR;
+        $root = realpath(dirname(__DIR__, 2) . self::PUBLIC_DIR);
+        if ($root === false) {
+            return null;
+        }
         $normalized = '/' . ltrim($publicPath, '/');
         $full = $root . $normalized;
 
@@ -253,7 +256,7 @@ final class Media
             return null;
         }
 
-        if (!str_starts_with($real, $root)) {
+        if (!str_starts_with($real, $root . DIRECTORY_SEPARATOR)) {
             return null;
         }
 

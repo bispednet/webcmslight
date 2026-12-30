@@ -3,21 +3,34 @@ declare(strict_types=1);
 
 namespace App\Services\Calendar;
 
-final class GoogleCalendarClient
+final class GoogleCalendarClient implements CalendarGateway
 {
     public function __construct(private array $config)
     {
     }
 
+    public static function configuredClient(): self
+    {
+        return new self([
+            'enabled' => config('calendar.enabled', true),
+            'client_id' => config('google.client_id', ''),
+            'client_secret' => config('google.client_secret', ''),
+            'refresh_token' => config('calendar.google_refresh_token', ''),
+            'calendar_id' => config('calendar.calendar_id', 'primary'),
+            'timezone' => config('calendar.timezone', 'Europe/Rome'),
+            'meet_enabled' => config('calendar.meet_enabled', true),
+        ]);
+    }
+
     public function isConfigured(): bool
     {
-        return !empty($this->config['client_id'])
+        return ($this->config['enabled'] ?? true) && !empty($this->config['client_id'])
             && !empty($this->config['client_secret'])
             && !empty($this->config['refresh_token']);
     }
 
     /**
-     * @param array{summary:string,description:string,start:string,end:string,attendee_email:string,location:string,meeting_type:string} $event
+     * @param array{id?:string,summary:string,description:string,start:string,end:string,attendee_email:string,location:string,meeting_type:string} $event
      */
     public function createEvent(array $event): array
     {
@@ -44,17 +57,49 @@ final class GoogleCalendarClient
             ],
         ];
 
+        if (isset($event['id'])) {
+            $payload['id'] = $event['id'];
+        }
+
         if (($event['meeting_type'] ?? '') === 'meet' && !empty($this->config['meet_enabled'])) {
             $payload['conferenceData'] = [
                 'createRequest' => [
-                    'requestId' => bin2hex(random_bytes(12)),
+                    'requestId' => $event['id'] ?? bin2hex(random_bytes(12)),
                     'conferenceSolutionKey' => ['type' => 'hangoutsMeet'],
                 ],
             ];
         }
 
         $url = "https://www.googleapis.com/calendar/v3/calendars/{$calendarId}/events?conferenceDataVersion=1&sendUpdates=all";
-        return $this->jsonRequest('POST', $url, $payload, $token);
+        try {
+            return $this->jsonRequest('POST', $url, $payload, $token);
+        } catch (\RuntimeException $error) {
+            if ($error->getCode() !== 409 || empty($event['id'])) {
+                throw $error;
+            }
+            // A previous attempt may have completed before the response reached the worker.
+            return $this->jsonRequest('GET', $this->eventUrl($event['id']), [], $token);
+        }
+    }
+
+    private function eventUrl(string $id): string
+    {
+        $calendar = rawurlencode((string)($this->config['calendar_id'] ?? 'primary'));
+        return "https://www.googleapis.com/calendar/v3/calendars/{$calendar}/events/" . rawurlencode($id);
+    }
+
+    public function deleteEvent(string $id): void
+    {
+        if (!$this->isConfigured() || $id === '') {
+            throw new \RuntimeException('Calendar unavailable.');
+        }
+        try {
+            $this->jsonRequest('DELETE', $this->eventUrl($id) . '?sendUpdates=all', [], $this->accessToken());
+        } catch (\RuntimeException $e) {
+            if (!in_array($e->getCode(), [404, 410], true)) {
+                throw $e;
+            }
+        }
     }
 
     private function accessToken(): string
@@ -100,7 +145,6 @@ final class GoogleCalendarClient
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_CUSTOMREQUEST => $method,
-            CURLOPT_POSTFIELDS => json_encode($payload, JSON_THROW_ON_ERROR),
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HTTPHEADER => [
                 'Authorization: Bearer ' . $token,
@@ -108,12 +152,17 @@ final class GoogleCalendarClient
             ],
             CURLOPT_TIMEOUT => 20,
         ]);
+        if ($method === 'POST') {
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload, JSON_THROW_ON_ERROR));
+        }
         $raw = curl_exec($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-
+        if ($method === 'DELETE' && $status === 204) {
+            return [];
+        }
         $decoded = $raw ? json_decode((string)$raw, true) : null;
         if ($status < 200 || $status >= 300 || !is_array($decoded)) {
-            throw new \RuntimeException('Errore creazione evento Google Calendar.');
+            throw new \RuntimeException('Errore API Google Calendar.', $status);
         }
 
         return $decoded;

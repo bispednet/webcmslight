@@ -10,7 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const cfg = JSON.parse(fs.readFileSync(path.join(root, '.local/environment.json'), 'utf8'));
 const php = code => {
   const guard = String.raw`<?php require 'app/bootstrap.php';if(config('app.env')!=='local'||config('database.host')!=='127.0.0.1'||(int)config('database.port')!==3307)throw new RuntimeException('Database non locale');$db=\App\Core\Database::connection();`;
-  const result = spawnSync(path.join(root, 'runtime/php/php.exe'), [], { input: guard + code, cwd: root, encoding: 'utf8', windowsHide: true });
+  const result = spawnSync(path.join(root, 'runtime/php/php.exe'), ['-c', path.join(root,'.local/managed/php.ini')], { input: guard + code, cwd: root, encoding: 'utf8', windowsHide: true });
   assert.equal(result.status, 0, 'Query di test sul solo database locale');
   return result.stdout ? JSON.parse(result.stdout) : null;
 };

@@ -3,11 +3,68 @@ name: Deploy to HOST.it via FTP
 on:
   push:
     branches:
-      - main          # deploy automatico su ogni push a main
+      - main
+      - codex/refactor-bisped
   workflow_dispatch:  # deploy manuale dal tab "Actions" su GitHub
 
+permissions:
+  contents: read
+
+concurrency:
+  group: bisped-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
+  verify:
+    name: Test PHP e MySQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: disposable-ci-${{ github.run_id }}
+          MYSQL_ROOT_HOST: '%'
+          MYSQL_DATABASE: bisped_refactor
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent" --health-interval=5s
+          --health-timeout=5s --health-retries=18
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Prepara ambiente di prova
+        env:
+          MYSQL_TEST_PASSWORD: disposable-ci-${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq php8.3-cli php8.3-mysql php8.3-xml php8.3-mbstring php8.3-gd php8.3-intl
+          php8.3 scripts/dev/ci-setup.php
+      - name: Controlli necessari prima del rilascio
+        env:
+          BISPED_TEST_PHP: php8.3
+        run: |
+          set -euo pipefail
+          find app public scripts database/migrations -type f -name '*.php' -print0 | xargs -0 -P 4 -n 1 php8.3 -l >/dev/null
+          node scripts/dev/test-runtime-profile.mjs
+          php8.3 scripts/migrate-release.php
+          php8.3 scripts/migrate-release.php
+          for suite in scripts/test-*.php; do php8.3 "$suite"; done
+          php8.3 -c .local/php.ini -S 127.0.0.1:18090 -t public public/router.php >.local/http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl --retry 5 --retry-connrefused --fail -sS http://127.0.0.1:18090/robots.txt >/dev/null
+          node scripts/dev/smoke-contact-flow.mjs
+          node scripts/dev/smoke-admin-flow.mjs
+          node scripts/dev/test-editorial.mjs
+
   deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+
     name: FTP Deploy
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -18,6 +75,8 @@ jobs:
         with:
           fetch-depth: 0  # necessario per il diff con il deploy precedente
 
+      - name: Prepara i soli file applicativi
+        run: node scripts/dev/package-release.mjs
       - name: Deploy su HOST.it via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
@@ -27,7 +86,7 @@ jobs:
           port:       21
           protocol:   ftps          # FTP esplicito su TLS — più stabile su HOST.it
           timeout:    120000        # 2 minuti: HOST.it può essere lento ad accettare
-          local-dir:  ./
+          local-dir:  ./.local/release/
           server-dir: ${{ secrets.FTP_REMOTE_DIR }}  # es. /public_html/ o /httpdocs/
           dry-run:    false
 
@@ -57,5 +116,13 @@ jobs:
             **/*.p12
             **/*.pfx
             **/scripts/dev/**
+            **/scripts/frontend/**
+            **/scripts/test-*.php
+            **/docs/**
+            **/deploy/**
+            **/storage/**
+            **/AGENTS.md
+            **/_setup-check.php
+            **/install.php
             **/*-Locale.ps1
             **/*-Locale.cmd

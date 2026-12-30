@@ -191,10 +191,13 @@ final class ProductImporter
     }
 
     /** Aggiorna un articolo al checkout usando la stessa fotografia validata. */
-    public function refreshOne(array $raw, string $supplier = 'runner', ?int $capturedAt = null): void
+    public function refreshOne(array $raw, string $supplier = 'runner', ?int $capturedAt = null, ?int $expectedId = null): void
     {
-        $row = $this->db->prepare('SELECT * FROM products WHERE sku=:sku LIMIT 1');
-        $row->execute(['sku' => $raw['sku']]); $existing = $row->fetch(PDO::FETCH_ASSOC);
+        $row = $this->db->prepare('SELECT id,supplier_key FROM products WHERE sku=:sku LIMIT 2');
+        $row->execute(['sku' => $raw['sku']]);
+        $matches = $row->fetchAll(PDO::FETCH_ASSOC);
+        $existing = count($matches) === 1 ? $matches[0] : null;
+        if ($expectedId !== null && (int)($existing['id'] ?? 0) !== $expectedId) throw new \RuntimeException('SKU non univoco o cambiato');
         if (!$existing || (!empty($existing['supplier_key']) && $existing['supplier_key'] !== $supplier)) throw new \RuntimeException('Articolo fornitore non riconosciuto');
         $this->saveCommercial((int)$existing['id'], $raw, $supplier, $capturedAt ?? time());
     }
@@ -223,8 +226,12 @@ final class ProductImporter
         $records = $limit > 0 ? array_slice($products, 0, $limit) : $products;
         $pending = [];
         $existingBySku = [];
-        foreach ($this->db->query("SELECT * FROM products WHERE sku IS NOT NULL AND sku<>''")->fetchAll(PDO::FETCH_ASSOC) as $existing) $existingBySku[strtoupper((string)$existing['sku'])] = $existing;
         try {
+            foreach ($this->db->query("SELECT id,sku,supplier_key FROM products WHERE sku IS NOT NULL AND sku<>''") as $existing) {
+                $key = strtoupper(trim((string)$existing['sku']));
+                if (isset($existingBySku[$key]) && isset($seen[$key])) throw new \RuntimeException('SKU duplicato nel catalogo locale: sincronizzazione sospesa');
+                $existingBySku[$key] = $existing;
+            }
             if (!$dryRun) $this->db->beginTransaction();
             foreach ($records as $raw) {
                 $existing = $existingBySku[strtoupper((string)$raw['sku'])] ?? null;
@@ -240,6 +247,7 @@ final class ProductImporter
             if ($limit === 0 && !$dryRun) $stats['pruned'] = $this->pruneMissing(array_keys($seen), $supplier, $capturedAt);
             if (!$dryRun) $this->db->commit();
             // Foto e descrizioni non possono impedire un aggiornamento di costo/stock.
+            $stats['missing_images'] = 0;
             foreach ($pending as [$raw, $existing]) {
                 $family = mb_strtoupper((string)($raw['family'] ?? ''), 'UTF-8');
                 $mapped = $this->familyExcluded($family) ? null : $this->mapCategory($family, (string)($raw['category'] ?? ''), (string)($raw['name'] ?? ''));
@@ -248,6 +256,7 @@ final class ProductImporter
                 $mapped['subcategory_label'] = $this->prettyLabel((string)$raw['category']);
                 try {
                     $image = $this->localizeImage((string)($raw['image_url'] ?? ''), (string)$raw['sku'], $dryRun);
+                    if ($image === null) $stats['missing_images']++;
                     if ($existing) {
                         if (!$dryRun) {
                             $sets = ['category=:category','subcategory=:subcategory','subcategory_label=:label'];
@@ -265,7 +274,7 @@ final class ProductImporter
                         $stats['created']++;
                     } else $stats['skipped']++;
                 } catch (\Throwable $error) {
-                    $stats['image_errors']++;
+                    $stats[$error instanceof \PDOException ? 'errors' : 'image_errors']++;
                     \App\Core\Logger::error('Supplier image/details update failed', ['supplier'=>$supplier,'sku'=>$raw['sku'],'type'=>get_class($error)]);
                 }
             }
@@ -522,7 +531,8 @@ final class ProductImporter
         $type = (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
         curl_close($ch);
 
-        // Scarta: errore HTTP, non immagine, o placeholder troppo piccolo
+        if ($data === false || $code >= 500) throw new \RuntimeException('Download immagine fornitore fallito');
+        // Risorsa mancante o placeholder del fornitore.
         if (!$data || $code < 200 || $code >= 300 || !str_starts_with($type, 'image/')) {
             return null;
         }
@@ -534,7 +544,7 @@ final class ProductImporter
             @mkdir($absDir, 0755, true);
         }
         if (@file_put_contents($absPath, $data) === false) {
-            return null;
+            throw new \RuntimeException('Scrittura immagine fornitore fallita');
         }
 
         return $relPath;

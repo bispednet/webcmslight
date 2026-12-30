@@ -25,7 +25,7 @@ final class PageController extends Controller
     public function home(): void
     {
         $settings = $this->content->getSettings();
-        $products = $this->content->getProducts();
+        $products = $this->content->getHomeProducts();
 
         $this->view('public/home', compact('settings', 'products'));
     }
@@ -34,42 +34,22 @@ final class PageController extends Controller
     {
         $counts = $this->content->productCategoryCounts();
         $subcats = $this->content->productSubcategories();
-        $this->view('public/products', compact('counts', 'subcats'));
+        $catalog = \App\Support\CatalogPage::search($this->content, $_GET);
+        $this->view('public/products', compact('counts', 'subcats', 'catalog'));
     }
 
-    /**
-     * Endpoint AJAX: ritorna un blocco di card prodotto (HTML) per il lazy load.
-     * GET /products/load?cat=&sub=&q=&page=
-     */
     public function loadProducts(): void
     {
-        $cat    = trim((string)($_GET['cat'] ?? 'all'));
-        $sub    = trim((string)($_GET['sub'] ?? 'all'));
-        $q      = trim((string)($_GET['q'] ?? ''));
-        $sort   = trim((string)($_GET['sort'] ?? 'featured'));
-        $page   = max(1, (int)($_GET['page'] ?? 1));
-        $limit  = 30;
-        $offset = ($page - 1) * $limit;
-
-        $result = $this->content->searchProducts($cat, $sub, $q, $limit, $offset, $sort);
-
-        header('Content-Type: text/html; charset=utf-8');
+        $catalog = \App\Support\CatalogPage::search($this->content, $_GET);
         ob_start();
-        foreach ($result['items'] as $product) {
-            echo '<a href="/products/' . htmlspecialchars((string)$product['slug'], ENT_QUOTES, 'UTF-8') . '"'
-                . ' class="product-item" style="text-decoration:none">';
-            \App\Core\View::renderPartial('public/partials/product-card', ['product' => $product]);
-            echo '</a>';
-        }
+        \App\Core\View::renderPartial('public/partials/product-grid', ['items' => $catalog['items']]);
         $html = ob_get_clean();
-
-        $loaded = $offset + count($result['items']);
-        echo json_encode([
+        Response::json([
             'html'    => $html,
-            'total'   => $result['total'],
-            'hasMore' => $loaded < $result['total'],
-            'loaded'  => $loaded,
-        ], JSON_UNESCAPED_UNICODE);
+            'total'   => $catalog['total'],
+            'hasMore' => $catalog['hasMore'],
+            'loaded'  => $catalog['loaded'],
+        ]);
     }
 
     public function azienda(): void
@@ -150,6 +130,29 @@ final class PageController extends Controller
         $this->view('public/brand-landing', compact('landing'));
     }
 
+    public function createPcQuote(string $slug): void
+    {
+        $token = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null;
+        if (!Csrf::verify($token)) {
+            Response::json(['ok' => false, 'message' => 'Sessione scaduta. Ricarica la scheda PC.'], 419);
+            return;
+        }
+        try {
+            $input = json_decode((string)($_POST['selection'] ?? ''), true);
+            if (!is_array($input['selected'] ?? null) || !is_array($input['quantities'] ?? null) || !is_numeric($input['total'] ?? null)) {
+                throw new \DomainException('Controlla la configurazione prima di continuare.');
+            }
+            $quotes = new \App\Services\Catalog\PcQuoteService(\App\Core\Database::connection());
+            $ref = $quotes->create($slug, $input['selected'], $input['quantities'], (string)$input['total']);
+            Response::json(['ok' => true, 'reference' => $ref, 'csrf' => Csrf::token()]);
+        } catch (\DomainException $error) {
+            Response::json(['ok' => false, 'message' => $error->getMessage(), 'csrf' => Csrf::token()], 409);
+        } catch (\Throwable $error) {
+            \App\Core\Logger::error('PC quote unavailable', ['type' => get_class($error)]);
+            Response::json(['ok' => false, 'message' => 'Impossibile salvare la configurazione. Riprova tra poco.', 'csrf' => Csrf::token()], 503);
+        }
+    }
+
     public function productConfiguratorOptions(string $slug): void
     {
         $product = $this->content->getProductBySlug($slug);
@@ -160,7 +163,7 @@ final class PageController extends Controller
 
         try {
             $service = new PcCompatibilityService(\App\Core\Database::connection());
-            $configurator = $service->configuratorForProduct((int)$product['id']);
+            $configurator = $service->configuratorForProduct((int)$product['id'], false);
             if ($configurator === null) {
                 Response::json(['ok' => false, 'error' => 'not_configurable'], 404);
                 return;
@@ -356,67 +359,46 @@ final class PageController extends Controller
         $this->view('public/teleassistenza', compact('settings'));
     }
 
+    public function aiServices(): void
+    {
+        $local = in_array(rtrim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/'), ['/ai-locale', '/en/local-ai'], true);
+        $this->view('public/ai-services', ['local' => $local, 'settings' => $this->content->getSettings()]);
+    }
+
     public function sitemap(): void
     {
-        $pdo = \App\Core\Database::connection();
-
-        $products = $pdo->query("SELECT slug, updated_at FROM products ORDER BY featured_order ASC")->fetchAll(\PDO::FETCH_ASSOC);
-        $posts    = $pdo->query("SELECT slug, updated_at FROM blog_posts WHERE is_published = 1 ORDER BY published_at DESC")->fetchAll(\PDO::FETCH_ASSOC);
-        $brandLandings = $this->content->getBrandLandingIndex();
-
-        $baseUrl = 'https://bisped.net';
-
+        $db = \App\Core\Database::connection();
+        $config = \App\Services\Catalog\CatalogPricing::configuration($db, (array)(\App\Core\Container::get('config', [])['catalog'] ?? []));
+        $visible = \App\Services\Catalog\CatalogSaleGuard::visibilitySql($db, $config);
+        $products = $db->query("SELECT slug, updated_at FROM products WHERE $visible AND stock_qty>0
+            AND stock_status IN ('disponibile','instock','in-stock','1','true')
+            AND COALESCE(NULLIF(sale_price,0),price,0)>0 ORDER BY id");
+        // Preserve the last successful index during a supplier outage.
+        if ($products->rowCount() < 1 && $db->query("SELECT 1 FROM products WHERE supplier_status='active' LIMIT 1")->fetchColumn()) {
+            http_response_code(503);
+            header('Retry-After: 1800');
+            return;
+        }
+        $posts = $db->query("SELECT slug, updated_at, (title_en<>'' AND content_html_en<>'') AS translated
+            FROM blog_posts WHERE is_published=1 ORDER BY published_at DESC");
+        $brands = $this->content->getBrandLandingIndex();
         header('Content-Type: application/xml; charset=utf-8');
         header('X-Robots-Tag: noindex');
-
         echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
         echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
-
-        $staticPages = [
-            ['loc' => '/',              'priority' => '1.0',  'freq' => 'weekly'],
-            ['loc' => '/products',      'priority' => '0.9',  'freq' => 'weekly'],
-            ['loc' => '/negozio',       'priority' => '0.9',  'freq' => 'weekly'],
-            ['loc' => '/blog',          'priority' => '0.8',  'freq' => 'weekly'],
-            ['loc' => '/servizi',       'priority' => '0.8',  'freq' => 'monthly'],
-            ['loc' => '/teleassistenza','priority' => '0.8',  'freq' => 'monthly'],
-            ['loc' => '/aiuto',         'priority' => '0.9',  'freq' => 'monthly'],
-            ['loc' => '/en/help',       'priority' => '0.9',  'freq' => 'monthly'],
-            ['loc' => '/azienda',       'priority' => '0.6',  'freq' => 'monthly'],
-            ['loc' => '/dove',          'priority' => '0.7',  'freq' => 'monthly'],
-            ['loc' => '/contatti',      'priority' => '0.7',  'freq' => 'monthly'],
-            ['loc' => '/faq',           'priority' => '0.6',  'freq' => 'monthly'],
-            ['loc' => '/legal',         'priority' => '0.3',  'freq' => 'yearly'],
-            ['loc' => '/ritiro',        'priority' => '0.5',  'freq' => 'yearly'],
-            ['loc' => '/en/ritiro',     'priority' => '0.5',  'freq' => 'yearly'],
-            ['loc' => '/recesso',       'priority' => '0.3',  'freq' => 'yearly'],
-        ];
-
-        foreach ($staticPages as $p) {
-            echo "  <url>\n";
-            echo "    <loc>{$baseUrl}" . htmlspecialchars($p['loc'], ENT_XML1) . "</loc>\n";
-            echo "    <changefreq>{$p['freq']}</changefreq>\n";
-            echo "    <priority>{$p['priority']}</priority>\n";
-            echo "  </url>\n";
-        }
-
-        foreach ($products as $p) {
-            $loc     = $baseUrl . '/products/' . htmlspecialchars($p['slug'], ENT_XML1);
-            $lastmod = substr((string)($p['updated_at'] ?? date('Y-m-d')), 0, 10);
-            echo "  <url><loc>{$loc}</loc><lastmod>{$lastmod}</lastmod><priority>0.7</priority></url>\n";
-        }
-
-        foreach ($brandLandings as $landing) {
-            $loc = $baseUrl . '/negozio/' . htmlspecialchars((string)$landing['slug'], ENT_XML1);
-            echo "  <url><loc>{$loc}</loc><changefreq>weekly</changefreq><priority>0.72</priority></url>\n";
-        }
-
-        foreach ($posts as $p) {
-            $loc     = $baseUrl . '/blog/' . htmlspecialchars($p['slug'], ENT_XML1);
-            $lastmod = substr((string)($p['updated_at'] ?? date('Y-m-d')), 0, 10);
-            echo "  <url><loc>{$loc}</loc><lastmod>{$lastmod}</lastmod><priority>0.65</priority></url>\n";
-        }
-
+        $emit = static function(string $url, ?string $date = null, bool $both = true): void {
+            $locations = $both ? (\App\Support\I18n::routePair($url) ?? [$url]) : [$url];
+            foreach ($locations as $path) {
+                echo '<url><loc>https://bisped.net' . htmlspecialchars($path, ENT_XML1, 'UTF-8') . '</loc>';
+                if ($date && preg_match('/^\d{4}-\d{2}-\d{2}/', $date, $day)) echo '<lastmod>'.$day[0].'</lastmod>';
+                echo "</url>\n";
+            }
+        };
+        foreach (['/', '/products', '/ai', '/ai-locale', '/blog', '/servizi', '/sostenibilita', '/teleassistenza', '/aiuto',
+            '/azienda', '/dove', '/contatti', '/faq', '/legal', '/ritiro', '/recesso'] as $path) $emit($path);
+        foreach ($products as $p) $emit('/products/'.rawurlencode($p['slug']), $p['updated_at']);
+        foreach ($brands as $brand) $emit('/negozio/'.rawurlencode($brand['slug']), null, false);
+        foreach ($posts as $post) $emit('/blog/'.rawurlencode($post['slug']), $post['updated_at'], (bool)$post['translated']);
         echo '</urlset>';
-        exit;
     }
 }

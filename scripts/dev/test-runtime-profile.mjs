@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import { modeFor, runtimeProfile } from './runtime-profile.mjs';
+
+const cfg = { local_url:'http://127.0.0.1:8080', mysql_port:3307, smtp_port:1025,
+    control_port:8082, proxy_port:8081, auto_catalog_sync:true };
+const root = 'D:/Cartella spostata/Bisped';
+const offline = runtimeProfile(root,cfg,modeFor([]));
+assert.equal(modeFor(['--offline']), 'offline');
+assert.throws(()=>modeFor(['--unknown']));
+assert.throws(()=>modeFor(['--offline','--connected']));
+assert.throws(()=>runtimeProfile(root,{ ...cfg, mysql_port:8080 },'offline'));
+assert.throws(()=>runtimeProfile(root,{ ...cfg, local_url:'https://example.invalid' },'offline'));
+assert.equal(offline.mode, 'offline');
+assert.equal(offline.tunnel, false);
+assert.equal(offline.proxy, false);
+assert.equal(offline.runner, false);
+assert.equal(offline.ports.includes(cfg.proxy_port),false);
+assert.ok(offline.phpIni.includes(root+'/runtime/php/ext'));
+assert.ok(offline.phpIni.includes(root+'/.local/sessions'));
+assert.ok(offline.mysqlIni.includes(root+'/runtime/mysql-data'));
+assert.match(offline.mysqlIni,/bind-address=127\.0\.0\.1/);
+assert.match(offline.phpIni,/allow_url_fopen=Off/);
+assert.match(offline.phpIni,/disable_functions=.*stream_socket_client/);
+assert.doesNotMatch(offline.phpIni,/extension=(?:curl|ftp)/);
+assert.match(offline.phpIni,/SMTP=127\.0\.0\.1\nsmtp_port=1025/);
+assert.match(offline.phpIni,/extension=pdo_mysql/);
+const connected = runtimeProfile(root,cfg,modeFor(['--connected']));
+assert.equal(connected.tunnel,true);
+assert.equal(connected.proxy,true);
+assert.equal(connected.runner,true);
+assert.equal(runtimeProfile(root,{ ...cfg,auto_catalog_sync:false }, 'connected').runner,false);
+assert.match(connected.phpIni,/extension=curl\nextension=ftp/);
+console.log('PASS percorsi rilocabili, profilo offline, SMTP locale, accesso connesso esplicito');

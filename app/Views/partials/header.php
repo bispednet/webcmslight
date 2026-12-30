@@ -1,5 +1,5 @@
 <?php
-use App\Core\View;
+use App\Support\I18n;
 use App\Support\AdminMode;
 use App\Support\Session;
 
@@ -46,82 +46,26 @@ $mobileItems = array_merge($primaryItems, $moreItems);
 $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $userName  = $_SESSION['user_name'] ?? null;
 $userRole  = $_SESSION['user_role'] ?? null;
-$isEnglish = str_starts_with((string)$currentPath, '/en');
+$isEnglish = I18n::currentLocale() === 'en';
 $accountUrl = ($userRole === 'admin' || $userRole === 'commesso') ? '/admin/dashboard' : ($isEnglish ? '/en/customer-area' : '/area-clienti');
 $loginUrl = $isEnglish ? '/en/login' : '/login';
 $accountLabel = $userName
     ? ($userRole === 'admin' ? '⚙ Admin' : ($userRole === 'commesso' ? 'Banco' : 'Area clienti'))
     : 'Accedi';
 
+$currentPath = I18n::localizedUrl((string)$currentPath, 'it');
 $isActive = static fn(string $url): bool =>
-    $url !== '/' ? str_starts_with($currentPath, $url) : $currentPath === '/';
+    $url === '/' ? $currentPath === '/' : $currentPath === $url || str_starts_with($currentPath, $url . '/');
 
-$localized = static function (string $locale) use ($currentPath): string {
-    $toEn = [
-        '/' => '/en/',
-        '/it' => '/en/',
-        '/it/' => '/en/',
-        '/azienda' => '/en/company',
-        '/chi-siamo' => '/en/company',
-        '/servizi' => '/en/services',
-        '/products' => '/en/products',
-        '/prodotti' => '/en/products',
-        '/blog' => '/en/blog',
-        '/contatti' => '/en/contact',
-        '/contact' => '/en/contact',
-        '/appuntamenti' => '/en/appointments',
-        '/appointments' => '/en/appointments',
-        '/dove' => '/en/find-us',
-        '/dove-siamo' => '/en/find-us',
-        '/sostenibilita' => '/en/sustainability',
-        '/legal' => '/en/legal',
-        '/ritiro' => '/en/ritiro',
-        '/faq' => '/en/faq',
-        '/teleassistenza' => '/en/remote-support',
-        '/area-clienti' => '/en/customer-area',
-        '/register' => '/en/register',
-        '/login' => '/en/login',
-    ];
-    $toIt = [
-        '/en' => '/',
-        '/en/' => '/',
-        '/en/company' => '/azienda',
-        '/en/services' => '/servizi',
-        '/en/products' => '/products',
-        '/en/blog' => '/blog',
-        '/en/contact' => '/contatti',
-        '/en/appointments' => '/appuntamenti',
-        '/en/find-us' => '/dove',
-        '/en/sustainability' => '/sostenibilita',
-        '/en/legal' => '/legal',
-        '/en/ritiro' => '/ritiro',
-        '/en/faq' => '/faq',
-        '/en/remote-support' => '/teleassistenza',
-        '/en/customer-area' => '/area-clienti',
-        '/en/register' => '/register',
-        '/en/login' => '/login',
-    ];
-
-    if ($locale === 'en') {
-        uksort($toEn, static fn(string $a, string $b): int => strlen($b) <=> strlen($a));
-        foreach ($toEn as $it => $en) {
-            if ($currentPath === $it || str_starts_with($currentPath, $it . '/')) {
-                return $en . substr($currentPath, strlen($it));
-            }
-        }
-        return '/en/';
-    }
-
-    uksort($toIt, static fn(string $a, string $b): int => strlen($b) <=> strlen($a));
-    foreach ($toIt as $en => $it) {
-        if ($currentPath === $en || str_starts_with($currentPath, $en . '/')) {
-            return $it . substr($currentPath, strlen($en));
-        }
-    }
-    return $currentPath ?: '/';
-};
-$italianUrl = $localized('it');
-$italianUrl .= str_contains($italianUrl, '?') ? '&lang=it' : '?lang=it';
+$requestUri = $_SERVER['REQUEST_URI'] ?? '/';
+$pair = !empty($untranslatedPost) ? ['it'=>$currentPath,'en'=>'/en/blog'] : I18n::routePair($requestUri);
+// A language selector may keep a filter or a form context. Never carry a
+// query to an unrelated page (e.g. untranslated legacy landing pages).
+$languageParams = $pair ? $_GET : [];
+unset($languageParams['lang']);
+$query = http_build_query($languageParams, '', '&', PHP_QUERY_RFC3986);
+$italianUrl = ($pair['it'] ?? '/') . '?' . ($query === '' ? '' : $query . '&') . 'lang=it';
+$englishUrl = ($pair['en'] ?? '/en/') . ($query === '' ? '' : '?' . $query);
 
 $linkAttrs = static function (array $item): string {
     $url = $item['url'] ?? '#';
@@ -154,7 +98,7 @@ $linkAttrs = static function (array $item): string {
             <nav class="hidden lg:flex items-center gap-1 text-sm font-semibold" aria-label="Navigazione principale">
                 <?php foreach ($primaryItems as $item):
                     $active = $isActive($item['url'] ?? '/'); ?>
-                    <a<?= $linkAttrs($item) ?>
+                    <a<?= $linkAttrs($item) ?><?= $active ? ' aria-current="page"' : '' ?>
                        class="px-3 py-2 rounded transition-colors <?= $active ? 'text-pri font-bold' : 'text-muted hover:text-txt' ?>">
                         <?= htmlspecialchars($item['label'] ?? '', ENT_QUOTES, 'UTF-8') ?>
                     </a>
@@ -162,7 +106,7 @@ $linkAttrs = static function (array $item): string {
 
                 <?php if (!empty($moreItems)): ?>
                 <div class="relative" data-dropdown>
-                    <button type="button" data-dropdown-toggle
+                    <button type="button" data-dropdown-toggle aria-controls="more-nav" aria-expanded="false"
                             class="flex items-center gap-1 px-3 py-2 rounded text-muted hover:text-txt transition-colors">
                         Altro
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-3.5 h-3.5">
@@ -171,9 +115,9 @@ $linkAttrs = static function (array $item): string {
                     </button>
                     <div class="hidden absolute left-0 mt-1 w-48 border rounded-md shadow-lg z-50"
                          style="background:var(--c-surface);border-color:var(--c-border)"
-                         data-dropdown-panel>
+                         data-dropdown-panel id="more-nav">
                         <?php foreach ($moreItems as $item): ?>
-                            <a<?= $linkAttrs($item) ?>
+                            <a<?= $linkAttrs($item) ?><?= $active ? ' aria-current="page"' : '' ?>
                                class="block px-4 py-2.5 text-sm text-muted hover:text-pri hover:bg-white/5 transition-colors">
                                 <?= htmlspecialchars($item['label'] ?? '', ENT_QUOTES, 'UTF-8') ?>
                             </a>
@@ -187,8 +131,8 @@ $linkAttrs = static function (array $item): string {
             <div class="hidden lg:flex items-center gap-2">
                 <!-- Language -->
                 <div class="flex gap-1">
-                    <a href="<?= htmlspecialchars($italianUrl, ENT_QUOTES, 'UTF-8') ?>" class="header-util-btn <?= str_starts_with($currentPath, '/en') ? '' : 'active' ?>">IT</a>
-                    <a href="<?= htmlspecialchars($localized('en'), ENT_QUOTES, 'UTF-8') ?>" class="header-util-btn <?= str_starts_with($currentPath, '/en') ? 'active' : '' ?>">EN</a>
+                    <a href="<?= htmlspecialchars($italianUrl, ENT_QUOTES, 'UTF-8') ?>" data-language="it" lang="it" class="header-util-btn <?= $isEnglish ? '' : 'active' ?>">IT</a>
+                    <a href="<?= htmlspecialchars($englishUrl, ENT_QUOTES, 'UTF-8') ?>" data-language="en" lang="en" class="header-util-btn <?= $isEnglish ? 'active' : '' ?>">EN</a>
                 </div>
 
                 <!-- Theme toggle -->
@@ -218,8 +162,8 @@ $linkAttrs = static function (array $item): string {
             <!-- Mobile utilities -->
             <div class="lg:hidden flex items-center gap-1 mobile-tools">
                 <a href="/aiuto" class="quick-help"><?= $isEnglish ? 'PC help' : 'Aiuto PC' ?></a>
-                <a href="<?= htmlspecialchars($isEnglish ? $italianUrl : $localized('en'), ENT_QUOTES, 'UTF-8') ?>"
-                   class="header-util-btn px-2" aria-label="<?= $isEnglish ? 'Italiano' : 'English' ?>">
+                <a href="<?= htmlspecialchars($isEnglish ? $italianUrl : $englishUrl, ENT_QUOTES, 'UTF-8') ?>"
+                   data-language="<?= $isEnglish ? 'it' : 'en' ?>" class="header-util-btn px-2" aria-label="<?= $isEnglish ? 'IT · Italiano' : 'EN · English' ?>">
                     <?= $isEnglish ? 'IT' : 'EN' ?>
                 </a>
                 <button type="button" data-theme-toggle class="header-util-btn px-2" title="Cambia tema" aria-label="Cambia tema">
@@ -233,7 +177,7 @@ $linkAttrs = static function (array $item): string {
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/>
                     </svg>
                 </a>
-                <button type="button" class="text-muted hover:text-txt p-2" data-toggle-mobile-nav aria-label="Menu">
+                <button type="button" class="text-muted hover:text-txt p-2" data-toggle-mobile-nav aria-expanded="false" aria-controls="mobile-nav" aria-label="Menu">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-6 h-6">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
                     </svg>
@@ -243,21 +187,21 @@ $linkAttrs = static function (array $item): string {
     </div>
 
     <!-- Mobile Nav -->
-    <div class="lg:hidden hidden border-t" style="background:var(--c-surface);border-color:var(--c-border)" data-mobile-nav>
+    <div class="lg:hidden hidden border-t" style="background:var(--c-surface);border-color:var(--c-border)" data-mobile-nav id="mobile-nav">
         <nav class="flex flex-col px-4 py-5 gap-1">
             <?php foreach ($mobileItems as $item):
                 $active = $isActive($item['url'] ?? '/'); ?>
-                <a<?= $linkAttrs($item) ?>
+                <a<?= $linkAttrs($item) ?><?= $active ? ' aria-current="page"' : '' ?>
                    class="px-3 py-2.5 text-sm font-semibold rounded transition-colors <?= $active ? 'text-pri bg-red/5' : 'text-txt hover:bg-white/5' ?>">
                     <?= htmlspecialchars($item['label'] ?? '', ENT_QUOTES, 'UTF-8') ?>
                 </a>
             <?php endforeach; ?>
             <div class="border-t my-3" style="border-color:var(--c-border)"></div>
             <div class="flex items-center gap-2 flex-wrap px-3 pb-2">
-                <a href="<?= htmlspecialchars($italianUrl, ENT_QUOTES, 'UTF-8') ?>" class="header-util-btn <?= str_starts_with($currentPath, '/en') ? '' : 'active' ?>">IT</a>
-                <a href="<?= htmlspecialchars($localized('en'), ENT_QUOTES, 'UTF-8') ?>" class="header-util-btn <?= str_starts_with($currentPath, '/en') ? 'active' : '' ?>">EN</a>
+                <a href="<?= htmlspecialchars($italianUrl, ENT_QUOTES, 'UTF-8') ?>" data-language="it" lang="it" class="header-util-btn <?= $isEnglish ? '' : 'active' ?>">IT</a>
+                <a href="<?= htmlspecialchars($englishUrl, ENT_QUOTES, 'UTF-8') ?>" data-language="en" lang="en" class="header-util-btn <?= $isEnglish ? 'active' : '' ?>">EN</a>
                 <button type="button" data-theme-toggle class="header-util-btn">
-                    <span class="theme-toggle-label"></span>
+                    <?= $isEnglish ? 'Switch theme' : 'Cambia tema' ?>
                 </button>
                 <a href="<?= htmlspecialchars($userName ? $accountUrl : $loginUrl, ENT_QUOTES, 'UTF-8') ?>"
                    class="header-util-btn">
@@ -268,20 +212,3 @@ $linkAttrs = static function (array $item): string {
         </nav>
     </div>
 </header>
-
-<script>
-(function() {
-    var theme = localStorage.getItem('bisped-theme') ||
-        (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-    document.documentElement.dataset.theme = theme;
-    var sun  = document.getElementById('icon-sun');
-    var moon = document.getElementById('icon-moon');
-    function syncIcons() {
-        var t = document.documentElement.dataset.theme;
-        if (sun)  sun.classList.toggle('hidden',  t !== 'dark');
-        if (moon) moon.classList.toggle('hidden', t === 'dark');
-    }
-    syncIcons();
-    document.addEventListener('DOMContentLoaded', syncIcons);
-})();
-</script>

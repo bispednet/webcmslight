@@ -124,7 +124,7 @@ TXT;
         string $userMessage
     ): string {
         $agentCtx  = self::forAgent($agentKey);
-        $memJson   = json_encode($memory->toStructuredData(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $memJson   = json_encode(array_intersect_key($memory->toStructuredData(), array_flip(['main_sector','customer_type','urgency','active_agent','useful_turn_count'])), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $planJson  = json_encode($plan, JSON_UNESCAPED_UNICODE);
         $action    = $plan['action'] ?? 'ask_one_question';
         $slot      = $plan['slot'] ?? '';

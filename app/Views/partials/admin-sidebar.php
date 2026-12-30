@@ -25,6 +25,10 @@ if ($siteLogoUrl === '') {
             <a href="/admin/dashboard" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-glass transition">
                 <span class="text-muted">Dashboard</span>
             </a>
+            <a href="/admin/commercial" class="block px-3 py-2 rounded-lg hover:bg-glass">Pratiche commerciali</a>
+            <?php if (($_SESSION['user_role'] ?? '') === 'admin'): ?>
+                <a href="/admin/knowledge" class="block px-3 py-2 rounded-lg hover:bg-glass">Fonti AI e offerte</a>
+            <?php endif; ?>
         </div>
 
         <div class="space-y-2">

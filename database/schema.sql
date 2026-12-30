@@ -123,6 +123,8 @@ CREATE TABLE IF NOT EXISTS settings (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS products (
+    archived_at DATETIME NULL,
+    category_slug VARCHAR(80) NULL,
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
     slug VARCHAR(150) NOT NULL UNIQUE,
@@ -191,12 +193,17 @@ CREATE TABLE IF NOT EXISTS product_metric_daily (
 CREATE TABLE IF NOT EXISTS product_payment_orders (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     public_id CHAR(32) NOT NULL UNIQUE,
-    product_id INT UNSIGNED NOT NULL,
+    product_id INT UNSIGNED NULL,
+    product_id_snapshot INT UNSIGNED NULL,
+    product_sku VARCHAR(120) NULL,
+    quantity INT UNSIGNED NOT NULL DEFAULT 1,
+    request_key CHAR(64) NULL,
+    stock_reserved TINYINT(1) NOT NULL DEFAULT 0,
     product_name VARCHAR(190) NOT NULL,
     product_slug VARCHAR(150) NOT NULL,
     payment_method ENUM('paypal','crypto') NOT NULL,
     delivery_method ENUM('shipping','pickup') NOT NULL DEFAULT 'pickup',
-    status ENUM('created','approved','completed','cancelled','failed','pending_crypto') NOT NULL DEFAULT 'created',
+    status ENUM('created','approved','completed','cancelled','failed','pending_crypto','capturing','reconcile') NOT NULL DEFAULT 'created',
     currency CHAR(3) NOT NULL DEFAULT 'EUR',
     amount DECIMAL(10,2) NOT NULL,
     paypal_order_id VARCHAR(64) NULL UNIQUE,
@@ -206,7 +213,9 @@ CREATE TABLE IF NOT EXISTS product_payment_orders (
     raw_response_json JSON NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+    CONSTRAINT fk_orders_current_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL,
+    UNIQUE KEY uq_orders_request_key (request_key),
+    INDEX idx_orders_reservations (product_id,stock_reserved),
     INDEX idx_product_payment_orders_product (product_id),
     INDEX idx_product_payment_orders_status (status),
     INDEX idx_product_payment_orders_paypal_order (paypal_order_id)
@@ -520,6 +529,7 @@ CREATE TABLE IF NOT EXISTS ai_conversations (
     current_step VARCHAR(80) NOT NULL DEFAULT 'opening',
     structured_data JSON NULL,
     summary TEXT NULL,
+    privacy_decided_at DATETIME NULL,
     consent_privacy TINYINT(1) NOT NULL DEFAULT 0,
     ip_address VARBINARY(16) NULL,
     user_agent VARCHAR(255) NULL,
@@ -623,3 +633,128 @@ CREATE TABLE IF NOT EXISTS catalog_sync_runs (
     error_message VARCHAR(500) NULL,
     INDEX idx_catalog_sync_supplier (supplier_key, started_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS web_submissions (
+    request_key CHAR(64) CHARACTER SET ascii PRIMARY KEY,
+    reference CHAR(16) CHARACTER SET ascii NOT NULL UNIQUE,
+    kind VARCHAR(32) NOT NULL,
+    entity_id BIGINT UNSIGNED NOT NULL,
+    locale CHAR(2) NOT NULL,
+    created_at DATETIME NOT NULL,
+    UNIQUE KEY idx_submission_entity (kind, entity_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS contact_outbox (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    job_type VARCHAR(48) NOT NULL,
+    entity_id BIGINT UNSIGNED NOT NULL,
+    target VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT '',
+    status VARCHAR(16) NOT NULL DEFAULT 'pending',
+    attempts SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    available_at DATETIME NOT NULL,
+    started_at DATETIME NULL,
+    sent_at DATETIME NULL,
+    last_error VARCHAR(120) NULL,
+    created_at DATETIME NOT NULL,
+    UNIQUE KEY idx_contact_job (job_type, entity_id, target),
+    INDEX idx_contact_queue (status, available_at, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(190) CHARACTER SET ascii NOT NULL UNIQUE,
+    name VARCHAR(120) NOT NULL,
+    locale CHAR(2) NOT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'pending',
+    generation CHAR(32) CHARACTER SET ascii NOT NULL UNIQUE,
+    requested_at DATETIME NOT NULL,
+    confirmed_at DATETIME NULL,
+    revoked_at DATETIME NULL,
+    INDEX idx_subscriber_status (status, confirmed_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS newsletter_events (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    subscriber_id BIGINT UNSIGNED NOT NULL,
+    generation CHAR(32) CHARACTER SET ascii NOT NULL,
+    event_type VARCHAR(20) NOT NULL,
+    policy_version VARCHAR(32) NOT NULL,
+    locale CHAR(2) NOT NULL,
+    occurred_at DATETIME NOT NULL,
+    UNIQUE KEY idx_consent_event (subscriber_id, generation, event_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS pc_quote_snapshots (
+        reference CHAR(32) PRIMARY KEY,
+        product_slug VARCHAR(150) NOT NULL,
+        selection_json JSON NOT NULL,
+        summary TEXT NOT NULL,
+        total DECIMAL(12,2) NOT NULL,
+        created_at DATETIME NOT NULL,
+        expires_at DATETIME NOT NULL,
+        INDEX idx_pc_quote_expires (expires_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS ingest_log (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        source_id INT UNSIGNED DEFAULT NULL,
+        action ENUM('product_upsert','blog_post_created','blog_post_updated','error','info') NOT NULL,
+        entity_type VARCHAR(50), entity_slug VARCHAR(150), message TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_created (created_at), KEY idx_source(source_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS ingest_sources (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        brand VARCHAR(80) NOT NULL,
+        category ENUM('smartphone','informatica','gaming','connettivita','energia','audio','wearable','tablet','accessori') NOT NULL,
+        source_type ENUM('rss','api','sitemap','manual') NOT NULL DEFAULT 'rss',
+        url VARCHAR(500) NOT NULL, last_fetched_at TIMESTAMP NULL,
+        enabled TINYINT(1) NOT NULL DEFAULT 1, notes VARCHAR(255),
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS editorial_runs (
+        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        source VARCHAR(60) NOT NULL, item_limit SMALLINT UNSIGNED NOT NULL,
+        state ENUM('queued','running','drafts','empty','partial','error') NOT NULL DEFAULT 'queued',
+        drafts INT UNSIGNED NOT NULL DEFAULT 0, errors INT UNSIGNED NOT NULL DEFAULT 0,
+        created_at DATETIME NOT NULL, started_at DATETIME NULL, finished_at DATETIME NULL,
+        INDEX idx_editorial_state (state,created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS commercial_cases (
+        source ENUM('contact','appointment','chat') NOT NULL,
+        source_id BIGINT UNSIGNED NOT NULL,
+        parent_ref VARCHAR(40) NULL,
+        sector VARCHAR(50) NOT NULL,
+        owner VARCHAR(100) NOT NULL DEFAULT '',
+        priority TINYINT UNSIGNED NOT NULL DEFAULT 2,
+        stage ENUM('new','qualified','contacted','quoted','won','lost','archived') NOT NULL DEFAULT 'new',
+        next_action VARCHAR(255) NOT NULL DEFAULT '',
+        due_at DATETIME NULL,
+        responded_at DATETIME NULL,
+        minutes_spent INT UNSIGNED NOT NULL DEFAULT 0,
+        margin DECIMAL(12,2) NULL,
+        updated_by BIGINT UNSIGNED NOT NULL,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY(source,source_id), INDEX idx_cases_followup(stage,due_at), INDEX idx_cases_parent(parent_ref)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS knowledge_reviews (
+        source_id BIGINT UNSIGNED PRIMARY KEY,
+        origin ENUM('manual','social','offer') NOT NULL,
+        sector VARCHAR(50) NOT NULL, url VARCHAR(500) NOT NULL,
+        valid_from DATETIME NULL, valid_until DATETIME NULL,
+        state ENUM('draft','approved','withdrawn') NOT NULL DEFAULT 'draft',
+        reviewed_by BIGINT UNSIGNED NULL, reviewed_at DATETIME NULL,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        CONSTRAINT fk_knowledge_review FOREIGN KEY(source_id) REFERENCES ai_knowledge_sources(id) ON DELETE CASCADE,
+        INDEX idx_review_active(state,valid_until)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS schema_migrations (
+        version VARCHAR(160) PRIMARY KEY,
+        checksum CHAR(64) NOT NULL,
+        applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

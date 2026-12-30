@@ -16,6 +16,7 @@ declare(strict_types=1);
  *   0 6 * * * /path/to/frankenphp php-cli /path/to/bisped.net/scripts/auto-update/ingest.php --all >> /var/log/bisped-ingest.log 2>&1
  */
 
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require dirname(__DIR__, 2) . '/app/bootstrap.php';
 
 use App\Core\Database;
@@ -23,13 +24,45 @@ use App\Services\Ai\GeminiClient;
 use App\Support\HtmlSanitizer;
 
 // ── CLI options ──────────────────────────────────────────────────────────────
-$opts     = getopt('', ['source:', 'all', 'dry-run', 'verbose', 'limit:']);
+$opts     = getopt('', ['source:', 'all', 'dry-run', 'verbose', 'limit:', 'queued', 'fixture:']);
 $dryRun   = isset($opts['dry-run']);
 $verbose  = isset($opts['verbose']);
 $limit    = isset($opts['limit']) ? max(1, (int)$opts['limit']) : 5;
 $sources  = json_decode(file_get_contents(__DIR__ . '/sources.json'), true);
 $pdo      = Database::connection();
 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+
+$fixture = $opts['fixture'] ?? null;
+if ($fixture !== null) {
+    if (config('app.env') !== 'local' || !in_array(config('database.host'), ['127.0.0.1','localhost'],true)) {
+        throw new RuntimeException('Prova consentita solo in locale');
+    }
+    $sources = json_decode(file_get_contents($fixture),true,32,JSON_THROW_ON_ERROR);
+}
+$sources = array_filter($sources,static fn($items,$name)=>is_array($items) && !str_starts_with((string)$name,'_'),ARRAY_FILTER_USE_BOTH);
+$limit = min($limit, 10);
+if (!$pdo->query("SELECT GET_LOCK('bisped-editorial',0)")->fetchColumn()) exit(0);
+$runId = 0;
+$errors = 0;
+$finished = false;
+if (!$dryRun) {
+    $pdo->exec("UPDATE editorial_runs SET state='error', errors=errors+1,finished_at=UTC_TIMESTAMP() WHERE state='running'");
+    if (isset($opts['queued'])) {
+        $queued = $pdo->query("SELECT * FROM editorial_runs WHERE state='queued' ORDER BY id LIMIT 1")->fetch();
+        if (!$queued) exit(0);
+        $runId = (int)$queued['id'];
+        $limit = min(10,max(1,(int)$queued['item_limit']));
+        $opts = $queued['source'] === 'all' ? ['all'=>true] : ['source'=>$queued['source']];
+    } else {
+        $pdo->prepare("INSERT INTO editorial_runs (source,item_limit,created_at) VALUES (?,?,UTC_TIMESTAMP())")
+            ->execute([$opts['source'] ?? 'all',$limit]);
+        $runId = (int)$pdo->lastInsertId();
+    }
+    $pdo->prepare("UPDATE editorial_runs SET state='running',started_at=UTC_TIMESTAMP() WHERE id=?")->execute([$runId]);
+    register_shutdown_function(static function() use (&$finished,$pdo,$runId): void {
+        if (!$finished) $pdo->prepare("UPDATE editorial_runs SET state='error',errors=errors+1,finished_at=UTC_TIMESTAMP() WHERE id=?")->execute([$runId]);
+    });
+}
 
 // ── Determine which categories to process ───────────────────────────────────
 if (isset($opts['all'])) {
@@ -112,6 +145,9 @@ function fetch_article_context(string $url): string
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS => 3,
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+        CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_TIMEOUT => 15,
         CURLOPT_USERAGENT => 'bisped.net-bot/1.0 (+https://bisped.net)',
@@ -157,6 +193,9 @@ function localize_image(string $url, string $slug): string
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS => 3,
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+        CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_TIMEOUT => 15,
         CURLOPT_USERAGENT => 'bisped.net-bot/1.0 (+https://bisped.net)',
@@ -300,17 +339,21 @@ function fetch_rss(string $url, array $keywords, string $category, string $brand
         CURLOPT_USERAGENT      => 'bisped.net-bot/1.0 (+https://bisped.net)',
         CURLOPT_TIMEOUT        => 15,
         CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS => 3,
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+        CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
         CURLOPT_SSL_VERIFYPEER => true,
     ]);
     $body = curl_exec($ch);
 
-    if (!$body) return [];
+    if (!$body || curl_getinfo($ch,CURLINFO_RESPONSE_CODE)>=400) throw new RuntimeException('RSS non disponibile');
 
     $items = [];
     $previousLibxml = libxml_use_internal_errors(true);
     libxml_clear_errors();
     try {
-        $xml = new SimpleXMLElement($body);
+        $xml = new SimpleXMLElement($body, LIBXML_NONET);
+        if (!isset($xml->channel) && $xml->getName() !== 'feed') throw new RuntimeException('Feed non riconosciuto');
         $entries = $xml->channel->item ?? $xml->entry ?? [];
         foreach ($entries as $entry) {
             $title   = clean_text((string)($entry->title ?? ''), 200);
@@ -338,7 +381,7 @@ function fetch_rss(string $url, array $keywords, string $category, string $brand
         }
     } catch (Exception $e) {
         libxml_clear_errors();
-        // Malformed XML — skip silently
+        throw new RuntimeException('Feed non valido');
     } finally {
         libxml_use_internal_errors($previousLibxml);
     }
@@ -354,13 +397,14 @@ function fetch_scrape_summary(string $url, array $keywords, string $brand, strin
         CURLOPT_USERAGENT      => 'bisped.net-bot/1.0 (+https://bisped.net)',
         CURLOPT_TIMEOUT        => 15,
         CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS => 3,
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+        CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
         CURLOPT_SSL_VERIFYPEER => true,
     ]);
     $body = curl_exec($ch);
 
-    if (!$body) {
-        return [];
-    }
+    if (!$body || curl_getinfo($ch,CURLINFO_RESPONSE_CODE)>=400) throw new RuntimeException('Pagina offerte non disponibile');
 
     $title = '';
     $summary = '';
@@ -560,6 +604,7 @@ $totalGenerationAttempts = 0;
 
 foreach ($activeCategories as $category) {
     if (!isset($sources[$category])) {
+        $errors++;
         echo "[WARN] Unknown category: {$category}\n";
         continue;
     }
@@ -576,15 +621,23 @@ foreach ($activeCategories as $category) {
 
         $items = [];
 
-        if ($srcType === 'rss') {
-            $items = fetch_rss($url, $keywords, $category, $brand, $limit);
-        } elseif ($srcType === 'scrape') {
-            $items = fetch_scrape_summary($url, $keywords, $brand, $category);
-        } elseif ($srcType === 'api' && ($source['arera_source'] ?? false)) {
-            if ($verbose) echo "  → Structured API adapter not configured: skipped\n";
+        try {
+            if ($fixture !== null) {
+                if (!isset($source['items'])) throw new RuntimeException('Errore simulato');
+                $items = $source['items'];
+            } elseif ($srcType === 'rss') {
+                $items = fetch_rss($url, $keywords, $category, $brand, $limit);
+            } elseif ($srcType === 'scrape') {
+                $items = fetch_scrape_summary($url, $keywords, $brand, $category);
+            } elseif ($srcType === 'api' && ($source['arera_source'] ?? false)) {
+                if ($verbose) echo "  → Structured API adapter not configured: skipped\n";
+                continue;
+            }
+        } catch (Throwable $failure) {
+            $errors++;
+            if (!$dryRun) db_log($pdo, 'error', 'feed', $category, "Fonte non disponibile o non valida ($brand)");
             continue;
         }
-
         if (empty($items)) {
             if ($verbose) echo "  → No matching items\n";
             continue;
@@ -599,8 +652,14 @@ foreach ($activeCategories as $category) {
 
             // A static offers page is a source, not a daily news item. Republish
             // only when its extracted content changes.
-            $stmt = $pdo->prepare("SELECT id FROM blog_posts WHERE slug = ? OR source_url = ? OR source_fingerprint = ? LIMIT 1");
-            $stmt->execute([$postSlug, $sourceUrl, $fingerprint]);
+            if (($item['kind'] ?? '') === 'offer') {
+                $postSlug .= '-' . substr($fingerprint,0,12);
+                $stmt = $pdo->prepare("SELECT id FROM blog_posts WHERE source_fingerprint=? OR slug=? LIMIT 1");
+                $stmt->execute([$fingerprint,$postSlug]);
+            } else {
+                $stmt = $pdo->prepare("SELECT id FROM blog_posts WHERE slug=? OR source_url=? OR source_fingerprint=? LIMIT 1");
+                $stmt->execute([$postSlug,$sourceUrl,$fingerprint]);
+            }
             $row = $stmt->fetch();
             if ($row) {
                 if ($verbose) echo "  → Already imported source: {$postSlug}\n";
@@ -613,7 +672,7 @@ foreach ($activeCategories as $category) {
                 continue;
             }
 
-            $sourceContext = fetch_article_context($sourceUrl);
+            $sourceContext = $fixture !== null ? '' : fetch_article_context($sourceUrl);
             if ($sourceContext !== '') {
                 $item['summary'] = clean_text((string)$item['summary'] . ' ' . $sourceContext, 6000);
             }
@@ -621,8 +680,10 @@ foreach ($activeCategories as $category) {
             if (!$dryRun) {
                 $totalGenerationAttempts++;
             }
-            $article = $dryRun ? fallback_editorial($item, $brand, $category) : generate_editorial($item, $brand, $category);
+            $article = ($dryRun || $fixture !== null) ? fallback_editorial($item, $brand, $category) : generate_editorial($item, $brand, $category);
             if (!$article) {
+                $errors++;
+                if (!$dryRun) db_log($pdo, 'error', 'editorial', $postSlug, 'Generazione non riuscita o qualità insufficiente.');
                 echo "  → Editorial LLM unavailable or below quality threshold: skipped\n";
                 if ($totalGenerationAttempts >= $limit) {
                     break 3;
@@ -631,14 +692,14 @@ foreach ($activeCategories as $category) {
             }
 
             if (!$dryRun) {
-                $imageUrl = localize_image((string)($item['image'] ?? ''), $postSlug)
-                    ?: fallback_image_for_category($category, $brand);
+                $imageUrl = $fixture !== null ? '/media/test.jpg' : (localize_image((string)($item['image'] ?? ''), $postSlug)
+                    ?: fallback_image_for_category($category, $brand));
                 $pdo->prepare("
                     INSERT INTO blog_posts
                         (slug, title, title_en, published_at, image_url, snippet, snippet_en,
                          content_html, content_html_en, is_published, related_product_tags,
                          source_url, source_fingerprint, auto_generated)
-                    VALUES (?,?,?,?,?,?,?,?,?,1,?,?,?,1)
+                    VALUES (?,?,?,?,?,?,?,?,?,0,?,?,?,1)
                 ")->execute([
                     $postSlug,
                     $article['title_it'],
@@ -660,7 +721,7 @@ foreach ($activeCategories as $category) {
             }
 
             echo "  + " . ($dryRun ? '[DRY] ' : '') . "Post: {$postSlug}\n";
-            if ($totalInserted >= $limit) {
+            if ($totalGenerationAttempts >= $limit) {
                 break 3;
             }
         }
@@ -671,3 +732,11 @@ echo "\n────────────────────────
 echo "Processed: {$totalProcessed} | Inserted: {$totalInserted}" . ($dryRun ? ' [DRY RUN]' : '') . "\n";
 echo "Editorial attempts: {$totalGenerationAttempts}\n";
 echo "Done at " . date('Y-m-d H:i:s') . "\n";
+
+if ($runId) {
+    $state = $errors ? ($totalInserted ? 'partial' : 'error') : ($totalInserted ? 'drafts' : 'empty');
+    $pdo->prepare('UPDATE editorial_runs SET state=?,drafts=?,errors=?,finished_at=UTC_TIMESTAMP() WHERE id=?')
+        ->execute([$state,$totalInserted,$errors,$runId]);
+    $finished = true;
+}
+exit($errors ? 1 : 0);

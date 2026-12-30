@@ -11,6 +11,9 @@ use PDO;
 
 final class ContentRepository
 {
+    private const CARD_COLUMNS = 'products.id, products.name, products.slug, products.category, products.sku,
+        products.image_url, products.price, products.sale_price, products.stock_status, products.stock_qty,
+        products.is_payment_product, products.payment_method, products.paypal_pay_later_enabled';
     private PDO $db;
     private array $catalogConfig;
     private string $visibility;
@@ -26,6 +29,18 @@ final class ContentRepository
     {
         $stmt = $this->db->query('SELECT setting_key, setting_value FROM settings');
         return $stmt->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
+    }
+
+    public function getHomeProducts(): array
+    {
+        $columns = self::CARD_COLUMNS;
+        // The original home uses only photographs, unless no picture is available at all.
+        foreach (["AND image_url IS NOT NULL AND image_url NOT IN ('','0')", ''] as $image) {
+            $rows = $this->db->query("SELECT {$columns} FROM products
+                WHERE {$this->visibility} {$image} ORDER BY featured_order ASC, name ASC, id ASC LIMIT 8")->fetchAll();
+            if ($rows) return $rows;
+        }
+        return [];
     }
 
     public function getProducts(): array
@@ -52,8 +67,13 @@ final class ContentRepository
     {
         $metricsJoin = $this->tableExists('product_metrics') ? 'LEFT JOIN product_metrics pm ON pm.product_id = products.id' : '';
         $metricsScore = $metricsJoin !== '' ? '+ LEAST(COALESCE(pm.views_30d, 0), 500) * 20' : '';
-        $sql = "SELECT *,
-                       COALESCE(sale_price, price, 0) AS effective_price,
+        $limit = max(1, min($limit, 5000));
+        $columns = self::CARD_COLUMNS;
+        $ranking = 'service_category_rank ASC, showcase_score DESC, featured_order ASC, name ASC, id ASC';
+        // Keep the original ranking and 5,000 candidate boundary, then select one
+        // per category first. Only the chosen cards cross the database boundary.
+        $sql = "WITH candidates AS (
+                SELECT products.id, products.category, products.featured_order, products.name,
                        CASE category
                            WHEN 'pc-custom' THEN 0
                            WHEN 'pc-assemblati' THEN 1
@@ -105,43 +125,17 @@ final class ContentRepository
                   AND stock_status IN ('disponibile','instock','in-stock','1','true')
                   AND image_url IS NOT NULL
                   AND image_url <> ''
-                ORDER BY service_category_rank ASC, showcase_score DESC, featured_order ASC, name ASC
-                LIMIT 5000";
-
-        $stmt = $this->db->query($sql);
-        $candidates = $stmt->fetchAll() ?: [];
-
-        $selected = [];
-        $seenCategories = [];
-        foreach ($candidates as $product) {
-            $category = (string)($product['category'] ?? '');
-            if ($category === '' || isset($seenCategories[$category])) {
-                continue;
-            }
-
-            $seenCategories[$category] = true;
-            $selected[] = $product;
-            if (count($selected) >= $limit) {
-                break;
-            }
-        }
-
-        if (count($selected) < $limit) {
-            $seenIds = array_fill_keys(array_map(static fn ($p) => (int)$p['id'], $selected), true);
-            foreach ($candidates as $product) {
-                $id = (int)($product['id'] ?? 0);
-                if ($id <= 0 || isset($seenIds[$id])) {
-                    continue;
-                }
-                $selected[] = $product;
-                $seenIds[$id] = true;
-                if (count($selected) >= $limit) {
-                    break;
-                }
-            }
-        }
-
-        return array_slice($selected, 0, $limit);
+                ORDER BY {$ranking} LIMIT 5000
+            ), ranked AS (
+                SELECT *, ROW_NUMBER() OVER (PARTITION BY CAST(category AS BINARY) ORDER BY {$ranking}) AS position_in_category
+                FROM candidates
+            ), chosen AS (
+                SELECT * FROM ranked ORDER BY (position_in_category > 1), {$ranking} LIMIT {$limit}
+            )
+            SELECT {$columns} FROM chosen JOIN products ON products.id=chosen.id
+            ORDER BY (position_in_category > 1), service_category_rank ASC, showcase_score DESC,
+                chosen.featured_order ASC, chosen.name ASC, chosen.id ASC";
+        return $this->db->query($sql)->fetchAll() ?: [];
     }
 
     /**
@@ -551,14 +545,14 @@ final class ContentRepository
         $total = (int)$countStmt->fetchColumn();
 
         $orderBy = match ($sort) {
-            'price_asc' => 'COALESCE(sale_price, price, 999999) ASC, name ASC',
-            'price_desc' => 'COALESCE(sale_price, price, 0) DESC, name ASC',
-            'name_asc' => 'name ASC',
+            'price_asc' => 'COALESCE(NULLIF(sale_price,0), price, 999999) ASC, name ASC, id ASC',
+            'price_desc' => 'COALESCE(NULLIF(sale_price,0), price, 0) DESC, name ASC, id ASC',
+            'name_asc' => 'name ASC, id ASC',
             'newest' => 'id DESC',
-            default => 'featured_order ASC, stock_qty DESC, name ASC',
+            default => 'featured_order ASC, stock_qty DESC, name ASC, id ASC',
         };
 
-        $sql = "SELECT * FROM products WHERE {$whereSql} ORDER BY {$orderBy} LIMIT :limit OFFSET :offset";
+        $sql = 'SELECT ' . self::CARD_COLUMNS . " FROM products WHERE {$whereSql} ORDER BY {$orderBy} LIMIT :limit OFFSET :offset";
         $stmt = $this->db->prepare($sql);
         foreach ($params as $k => $v) {
             $stmt->bindValue(':' . $k, $v);
@@ -663,12 +657,13 @@ final class ContentRepository
         $stmt->execute(['slug' => $slug]);
         $product = $stmt->fetch();
 
-        if (!$product) {
+        if (!$product || !empty($product['archived_at'])) {
             return null;
         }
 
-        $features = $this->getProductFeatures();
-        $product['features'] = $features[$product['id']] ?? [];
+        $features = $this->db->prepare('SELECT feature_text FROM product_features WHERE product_id=? ORDER BY sort_order ASC, id ASC');
+        $features->execute([(int)$product['id']]);
+        $product['features'] = $features->fetchAll(PDO::FETCH_COLUMN);
 
         return CatalogSaleGuard::publicProduct($product, $this->catalogConfig);
     }
@@ -745,7 +740,7 @@ final class ContentRepository
         $translated = I18n::currentLocale() === 'en'
             ? " AND title_en != '' AND content_html_en IS NOT NULL AND content_html_en != ''"
             : '';
-        $stmt = $this->db->prepare("SELECT * FROM blog_posts WHERE slug = :slug{$translated} LIMIT 1");
+        $stmt = $this->db->prepare("SELECT * FROM blog_posts WHERE is_published=1 AND slug = :slug{$translated} LIMIT 1");
         $stmt->execute(['slug' => $slug]);
         $post = $stmt->fetch();
 

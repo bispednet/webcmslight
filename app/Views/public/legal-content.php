@@ -12,8 +12,8 @@ $vat       = $companyVat;
 $rea       = $company['rea']        ?? 'LI-138175';
 $pec       = $company['pec']        ?? 'bisped@pec.it';
 $email     = $settings['contact_email'] ?? 'negozio@bisped.net';
-$phone     = $company['phone']      ?? '[NUMERO DA INSERIRE]';
-$updated   = '22 giugno 2026';
+$phone     = $company['phone']      ?? '0565 31136';
+$updated   = '30 dicembre 2026';
 
 function legalSection(string $title, string $body, string $id = ''): void
 {
@@ -130,10 +130,10 @@ HTML, 'privacy-policy');
 <p><strong>Meta Pixel</strong> (Meta Platforms Ireland Ltd.) — consente di misurare l'efficacia delle campagne e mostrare annunci personalizzati su Facebook/Instagram. Cookie (<code>_fbp</code>, <code>fr</code>) con durata fino a 3 mesi. Privacy policy: <a href="https://www.facebook.com/privacy/policy" target="_blank" rel="noopener" style="color:var(--bisped-red)">facebook.com/privacy/policy</a>.</p>
 
 <h3 style="color:var(--c-txt);font-weight:800">5. Servizi di terze parti</h3>
-<p>Il sito carica risorse da <strong>Google Fonts</strong> e CDN per font e librerie di stile: ciò comporta la comunicazione dell'indirizzo IP ai relativi provider, che agiscono come titolari autonomi. Eventuali funzioni di <strong>Google OAuth</strong> (accesso) e <strong>Google Calendar</strong> (appuntamenti) sono attivate solo su azione dell'utente.</p>
+<p>Il sito distribuisce direttamente i caratteri e i fogli di stile. La chat conserva le conversazioni per gestire le richieste. Se configurato, Google Gemini può elaborare parte del testo per preparare una risposta. Evita dati sensibili. Indicare il telefono non vale come consenso alla newsletter. Eventuali funzioni di <strong>Google OAuth</strong> (accesso) e <strong>Google Calendar</strong> (appuntamenti) sono attivate solo su azione dell'utente.</p>
 
 <h3 style="color:var(--c-txt);font-weight:800">6. Gestione del consenso</h3>
-<p>Al primo accesso un banner consente di <em>accettare</em> o <em>rifiutare</em> i cookie non necessari. I cookie analitici e di marketing sono installati solo dopo consenso. È possibile modificare o revocare le scelte cancellando la preferenza salvata nel browser o cancellando i cookie. La revoca non pregiudica la liceità del trattamento basato sul consenso prestato prima della revoca.</p>
+<p>Al primo accesso un banner consente di <em>accettare</em> o <em>rifiutare</em> i cookie non necessari. I cookie analitici e di marketing sono installati solo dopo consenso. È possibile modificare o revocare le scelte dal collegamento alle preferenze nel piè di pagina. La revoca non pregiudica la liceità del trattamento basato sul consenso prestato prima della revoca.</p>
 
 <h3 style="color:var(--c-txt);font-weight:800">7. Disattivazione dal browser</h3>
 <p>È possibile gestire o disabilitare i cookie dalle impostazioni del proprio browser (Chrome, Firefox, Safari, Edge). La disattivazione dei cookie tecnici può compromettere il funzionamento del sito.</p>

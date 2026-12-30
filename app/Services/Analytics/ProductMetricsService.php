@@ -41,7 +41,7 @@ final class ProductMetricsService
                  SET views_30d = (
                      SELECT COALESCE(SUM(views), 0)
                      FROM product_metric_daily
-                     WHERE product_id = :daily_id AND metric_date >= CURRENT_DATE - INTERVAL 30 DAY
+                     WHERE product_id = :daily_id AND metric_date BETWEEN CURRENT_DATE - INTERVAL 29 DAY AND CURRENT_DATE
                  )
                  WHERE product_id = :summary_id'
             );
@@ -53,6 +53,15 @@ final class ProductMetricsService
                 $this->db->rollBack();
             }
         }
+    }
+
+    public function refreshWindow(): int
+    {
+        return $this->db->exec("UPDATE product_metrics p LEFT JOIN (
+            SELECT product_id,SUM(views) AS hits FROM product_metric_daily
+            WHERE metric_date BETWEEN CURRENT_DATE - INTERVAL 29 DAY AND CURRENT_DATE GROUP BY product_id
+        ) d ON d.product_id=p.product_id SET p.views_30d=COALESCE(d.hits,0)
+        WHERE p.views_30d<>COALESCE(d.hits,0)");
     }
 
     private function isAvailable(): bool

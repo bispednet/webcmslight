@@ -70,10 +70,14 @@
                             <td class="py-3">
                                 <div class="flex items-center justify-end gap-3">
                                     <a href="/admin/products/edit/<?= urlencode((string)$product['id']) ?>" class="text-cy hover:underline">Edit</a>
-                                    <form method="post" action="/admin/products/delete/<?= urlencode((string)$product['id']) ?>" onsubmit="return confirm('Delete this product?');">
+                                    <?php if (!empty($product['archived_at'])): ?>
+                                    <span class="text-muted">Archiviato</span>
+                                    <?php else: ?>
+                                    <form method="post" action="/admin/products/delete/<?= urlencode((string)$product['id']) ?>" onsubmit="return confirm('Archiviare il prodotto e disabilitare il pagamento?');">
                                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
-                                        <button type="submit" class="text-red-400 hover:text-red-300 text-sm">Delete</button>
+                                        <button type="submit" class="text-red-400 hover:text-red-300 text-sm">Archivia</button>
                                     </form>
+                                    <?php endif; ?>
                                 </div>
                             </td>
                         </tr>

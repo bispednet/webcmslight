@@ -3,33 +3,28 @@ declare(strict_types=1);
 
 namespace App\Controllers\Admin;
 
-use App\Core\Container;
 use App\Core\Controller;
 use App\Core\Database;
 use App\Services\Calendar\GoogleCalendarClient;
+use App\Services\Contact\Appointments;
+use App\Services\Contact\Outbox;
 use App\Services\Security\Csrf;
 use App\Support\Flash;
-use PDO;
 
 final class AppointmentsController extends Controller
 {
-    private PDO $db;
-
-    public function __construct()
-    {
-        $this->db = Database::connection();
-    }
-
     public function index(): void
     {
-        $rows = $this->db->query('SELECT * FROM appointment_requests ORDER BY starts_at DESC, id DESC LIMIT 200')->fetchAll() ?: [];
-        $config = Container::get('config', []);
-        $calendar = $this->calendarClient($config);
-
+        $db = Database::connection();
+        $rows = $db->query('SELECT * FROM appointment_requests ORDER BY starts_at DESC, id DESC LIMIT 200')->fetchAll() ?: [];
+        $queue = $db->query("SELECT id,job_type,entity_id,status,attempts,last_error,available_at FROM contact_outbox
+            WHERE status IN ('failed','retry','running','pending')
+            ORDER BY FIELD(status,'failed','retry','running','pending'), id LIMIT 100")->fetchAll();
         $this->view('admin/appointments/index', [
             'title' => 'Appuntamenti',
             'appointments' => $rows,
-            'calendarReady' => $calendar->isConfigured(),
+            'queue' => $queue,
+            'calendarReady' => GoogleCalendarClient::configuredClient()->isConfigured(),
             'notice' => Flash::pull('admin.appointments.notice'),
             'error' => Flash::pull('admin.appointments.error'),
             'csrfToken' => Csrf::token(),
@@ -38,93 +33,42 @@ final class AppointmentsController extends Controller
 
     public function accept(string $id): void
     {
-        $this->assertValidCsrf($_POST['csrf_token'] ?? null);
-        $appointment = $this->find($id);
-        if (!$appointment) {
-            Flash::set('admin.appointments.error', 'Appuntamento non trovato.');
-            $this->redirect('/admin/appointments');
-        }
-
-        $eventId = null;
-        $meetUrl = null;
-        try {
-            $config = Container::get('config', []);
-            $calendar = $this->calendarClient($config);
-            if ($calendar->isConfigured()) {
-                $event = $calendar->createEvent($this->eventPayload($appointment));
-                $eventId = (string)($event['id'] ?? '');
-                $meetUrl = (string)($event['hangoutLink'] ?? '');
-            }
-        } catch (\Throwable $e) {
-            Flash::set('admin.appointments.error', 'Appuntamento salvato ma non sincronizzato con Google Calendar: ' . $e->getMessage());
-        }
-
-        $stmt = $this->db->prepare(
-            "UPDATE appointment_requests
-             SET status='confirmed', google_event_id=:event_id, meet_url=:meet_url
-             WHERE id=:id"
-        );
-        $stmt->execute([
-            'event_id' => $eventId,
-            'meet_url' => $meetUrl,
-            'id' => (int)$id,
-        ]);
-
-        Flash::set('admin.appointments.notice', $eventId ? 'Appuntamento confermato e inserito in Google Calendar.' : 'Appuntamento confermato. Configura il refresh token per sincronizzarlo su Google Calendar.');
-        $this->redirect('/admin/appointments');
+        $this->change((int)$id, true);
     }
 
     public function reject(string $id): void
     {
-        $this->assertValidCsrf($_POST['csrf_token'] ?? null);
-        $stmt = $this->db->prepare("UPDATE appointment_requests SET status='cancelled' WHERE id=:id");
-        $stmt->execute(['id' => (int)$id]);
-        Flash::set('admin.appointments.notice', 'Appuntamento annullato.');
+        $this->change((int)$id, false);
+    }
+
+    public function retry(string $id): void
+    {
+        $this->checkCsrf();
+        $queued = Outbox::retry(Database::connection(), (int)$id);
+        Flash::set('admin.appointments.notice', $queued ? 'Notifica rimessa in coda.' : 'Notifica non più in errore.');
         $this->redirect('/admin/appointments');
     }
 
-    private function find(string $id): ?array
+    private function change(int $id, bool $accept): void
     {
-        $stmt = $this->db->prepare('SELECT * FROM appointment_requests WHERE id = :id LIMIT 1');
-        $stmt->execute(['id' => (int)$id]);
-        $row = $stmt->fetch();
-        return $row ?: null;
-    }
-
-    private function calendarClient(array $config): GoogleCalendarClient
-    {
-        return new GoogleCalendarClient([
-            'client_id' => $config['google']['client_id'] ?? '',
-            'client_secret' => $config['google']['client_secret'] ?? '',
-            'refresh_token' => $config['calendar']['google_refresh_token'] ?? '',
-            'calendar_id' => $config['calendar']['calendar_id'] ?? 'primary',
-            'timezone' => $config['calendar']['timezone'] ?? 'Europe/Rome',
-            'meet_enabled' => $config['calendar']['meet_enabled'] ?? true,
-        ]);
-    }
-
-    private function eventPayload(array $appointment): array
-    {
-        $name = (string)$appointment['name'];
-        $meeting = (string)$appointment['meeting_type'];
-        return [
-            'summary' => 'bisp&d - ' . (string)$appointment['service_type'] . ' - ' . $name,
-            'description' => "Richiesta dal sito bisped.net\n\nCliente: {$name}\nEmail: {$appointment['email']}\nTelefono: {$appointment['phone']}\nModalita: {$meeting}\n\nNote:\n{$appointment['notes']}",
-            'start' => (new \DateTimeImmutable((string)$appointment['starts_at'], new \DateTimeZone('Europe/Rome')))->format(DATE_RFC3339),
-            'end' => (new \DateTimeImmutable((string)$appointment['ends_at'], new \DateTimeZone('Europe/Rome')))->format(DATE_RFC3339),
-            'attendee_email' => (string)$appointment['email'],
-            'location' => $meeting === 'negozio' ? 'bisp&d, Piazza della Costituzione 68, Piombino' : ucfirst($meeting),
-            'meeting_type' => $meeting,
-        ];
-    }
-
-    private function assertValidCsrf(?string $token): void
-    {
-        if (Csrf::verify($token)) {
-            return;
+        $this->checkCsrf();
+        try {
+            $service = new Appointments(Database::connection(), GoogleCalendarClient::configuredClient());
+            Flash::set('admin.appointments.notice', $service->decide($id, $accept));
+        } catch (\DomainException $e) {
+            Flash::set('admin.appointments.error', $e->getMessage());
+        } catch (\Throwable $e) {
+            Flash::set('admin.appointments.error', 'Aggiornamento non confermato. Verifica lo stato e riprova.');
         }
-
-        Flash::set('admin.appointments.error', 'Sessione scaduta, riprova.');
         $this->redirect('/admin/appointments');
+    }
+
+    private function checkCsrf(): void
+    {
+        $token = $_POST['csrf_token'] ?? null;
+        if (!Csrf::verify(is_string($token) ? $token : null)) {
+            Flash::set('admin.appointments.error', 'Sessione scaduta, riprova.');
+            $this->redirect('/admin/appointments');
+        }
     }
 }

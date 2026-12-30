@@ -32,7 +32,7 @@ final class RunnerCheckoutVerifier
                 $this->db->prepare("UPDATE products SET stock_status='ritirato',stock_qty=0,supplier_status='retired',catalog_block_reason='missing_from_supplier',supplier_stock_checked_at=UTC_TIMESTAMP() WHERE id=:id")->execute(['id' => $id]);
                 throw new \DomainException('Articolo rimosso dal listino del fornitore');
             }
-            (new ProductImporter($this->db, $this->catalog))->refreshOne($found, 'runner', $adapter->capturedAt());
+            (new ProductImporter($this->db, $this->catalog))->refreshOne($found, 'runner', $adapter->capturedAt(), $id);
             $statement->execute(['id' => $id]);
             return $statement->fetch(PDO::FETCH_ASSOC);
         } catch (\DomainException $error) {

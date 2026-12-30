@@ -110,9 +110,13 @@ try {
     $files($article, "Codice|PrezzoPers\nA|1.690\n", "Codice|Dispo\nA|3\n");
     $check((new RunnerAdapter($runnerConfig))->fetchCommercialProducts()[0]['cost'] == 0, 'Formato prezzo ambiguo rifiutato anziche dividere il costo per mille');
     $files($article, "Codice|PrezzoPers\nA|1.690,00\n", "Codice|Dispo\nOTHER|5\n");
+    $check($throws(fn() => (new RunnerAdapter($runnerConfig))->fetchCommercialProducts()), 'File di pari dimensione ma SKU disgiunti rifiutati');
+    $extra = implode('', array_map(static fn($sku) => "{$sku}|PN|123|Notebook|Brand|NOTEBOOK E TABLET|N|NOTEBOOK|99\n", ['B','C','D']));
+    $common = "B|3\nC|4\nD|5\n";
+    $files($article . $extra, "Codice|PrezzoPers\nA|1.690,00\n" . $common, "Codice|Dispo\n" . $common);
     $parsed = (new RunnerAdapter($runnerConfig))->fetchCommercialProducts()[0];
     $check((float)$parsed['cost'] === 1690.0 && $parsed['stock'] === 0, 'Formato italiano e SKU assente dallo stock autorevole');
-    $files($article, "Codice|PrezzoPers\nOTHER|5\n", "Codice|Dispo\nA|3\n");
+    $files($article . $extra, "Codice|PrezzoPers\n" . $common, "Codice|Dispo\nA|3\n" . $common);
     $check((new RunnerAdapter($runnerConfig))->fetchCommercialProducts()[0]['cost'] == 0, 'Articolo senza prezzo presente nella fotografia ma non vendibile');
     $files($article, "Codice|PrezzoPers\nA|50\nA|60\n", "Codice|Dispo\nA|3\n");
     $check($throws(fn() => (new RunnerAdapter($runnerConfig))->fetchCommercialProducts()), 'Duplicati nel listino prezzi rifiutati');

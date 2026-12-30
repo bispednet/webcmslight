@@ -95,7 +95,7 @@ final class PayPalClient
                 'shipping_preference' => $shippingPreference,
                 'user_action' => 'PAY_NOW',
             ],
-        ], $accessToken);
+        ], $accessToken, 'ord-' . $localOrderId);
     }
 
     /**
@@ -108,7 +108,14 @@ final class PayPalClient
             throw new RuntimeException('Invalid PayPal order id.');
         }
 
-        return $this->request('POST', '/v2/checkout/orders/' . rawurlencode($paypalOrderId) . '/capture', new \stdClass(), $this->accessToken());
+        return $this->request('POST', '/v2/checkout/orders/' . rawurlencode($paypalOrderId) . '/capture',
+            new \stdClass(), $this->accessToken(), 'cap-' . substr(hash('sha256', $paypalOrderId), 0, 32));
+    }
+
+    public function lookupOrder(string $paypalOrderId): array
+    {
+        if (!preg_match('/^[A-Z0-9-]{6,64}$/iD', $paypalOrderId)) throw new RuntimeException('Invalid PayPal order id.');
+        return $this->request('GET', '/v2/checkout/orders/' . rawurlencode($paypalOrderId), null, $this->accessToken());
     }
 
     private function accessToken(): string
@@ -145,13 +152,17 @@ final class PayPalClient
      * @param array<string,mixed>|\stdClass|null $payload
      * @return array<string,mixed>
      */
-    private function request(string $method, string $path, array|\stdClass|null $payload, string $accessToken): array
+    private function request(string $method, string $path, array|\stdClass|null $payload, string $accessToken, ?string $requestId = null): array
     {
         $headers = [
             'Accept: application/json',
             'Authorization: Bearer ' . $accessToken,
             'Content-Type: application/json',
         ];
+        if ($requestId !== null) {
+            $headers[] = 'PayPal-Request-Id: ' . $requestId;
+            $headers[] = 'Prefer: return=representation';
+        }
 
         [$status, $body, $error] = $this->sendHttpRequest(
             $method,

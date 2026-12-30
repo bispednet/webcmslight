@@ -7,5 +7,5 @@ use App\Core\View;
 View::renderPartial('layouts/main', [
     'title' => 'Catalogo',
     'contentTemplate' => 'public/products-content',
-    'contentData' => compact('counts', 'subcats'),
+    'contentData' => compact('counts', 'subcats', 'catalog'),
 ]);

@@ -10,17 +10,24 @@ $en = $isEnglish ?? false;
 
 $tagline      = $settings['site_tagline']     ?? ($en ? 'IT · Telecom · Service · Piombino' : 'Informatica · Telefonia · Assistenza · Piombino');
 $heroTitle    = $settings['hero_title_home']  ?? ($en ? 'Technology chosen well.<br>Installed better.' : 'Tecnologia scelta bene.<br>Installata meglio.');
-$heroSubtitle = $settings['hero_subtitle_home'] ?? ($en
-    ? 'Bisped is the tech reference point in Piombino: PCs, smartphones, gaming, connectivity, energy and technical support with real people.'
-    : 'Bisped è il punto di riferimento tech a Piombino: PC, smartphone, gaming, connettività, energia e assistenza tecnica con persone vere.');
-$_heroRaw     = $settings['hero_image_home']  ?? '/media/bisped/fronte_negozio_bisped.png';
-$_heroFile    = dirname(__DIR__, 4) . '/public' . parse_url($_heroRaw, PHP_URL_PATH);
-$_heroMtime   = @filemtime($_heroFile) ?: time();
-$heroImage    = $_heroRaw . '?v=' . $_heroMtime;
+$heroSubtitle = $en
+    ? ($settings['hero_subtitle_home_en'] ?? 'In Piombino, our team helps you choose PCs, smartphones and gaming equipment, compare connectivity and energy plans, and get technical support.')
+    : ($settings['hero_subtitle_home'] ?? 'Bisped è il punto di riferimento tech a Piombino: PC, smartphone, gaming, connettività, energia e assistenza tecnica con persone vere.');
+$storefront = '/media/bisped/fronte_negozio_bisped.png';
+$_heroRaw = trim((string)($settings['hero_image_home'] ?? '')) ?: $storefront;
+$heroImage = $_heroRaw;
+$heroPath = parse_url($_heroRaw, PHP_URL_PATH);
+$heroVariants = $heroPath === $storefront && !AdminMode::isAdmin();
+if (is_string($heroPath) && str_starts_with($_heroRaw, '/') && !str_contains($_heroRaw, '?')) {
+    $modified = @filemtime(dirname(__DIR__, 3) . '/public' . $heroPath);
+    if ($modified) $heroImage .= '?v=' . $modified;
+}
 $productsList = array_values($products);
 
 // URL prefix for internal links (English routes live under /en)
 $p = $en ? '/en' : '';
+$contactUrl = \App\Support\I18n::localizedUrl('/contatti', $en ? 'en' : 'it');
+$servicesUrl = \App\Support\I18n::localizedUrl('/servizi', $en ? 'en' : 'it');
 
 $departments = [
     [
@@ -55,7 +62,7 @@ $departments = [
         'label' => $en ? 'Service' : 'Assistenza',
         'title' => $en ? 'Workshop and remote support' : 'Laboratorio e supporto remoto',
         'text'  => $en ? 'Diagnosis, repair, data recovery, upgrades and scheduled maintenance.' : 'Diagnosi, riparazione, recupero dati, upgrade e manutenzione programmata.',
-        'href'  => $p . '/contatti?topic=' . rawurlencode($en ? 'Technical support' : 'Assistenza tecnica'),
+        'href'  => $contactUrl . '?topic=' . rawurlencode('Assistenza tecnica'),
         'cta'   => $en ? 'Request support →' : 'Richiedi assistenza →',
         'icon'  => '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z"/></svg>',
     ],
@@ -64,7 +71,7 @@ $departments = [
         'label' => $en ? 'Connectivity' : 'Connettività',
         'title' => $en ? 'Fiber, FWA, networks and Wi-Fi' : 'Fibra, FWA, reti e Wi-Fi',
         'text'  => $en ? 'Coverage checks, activations, routers, home and small-office networks.' : 'Verifica copertura, attivazioni, router, rete domestica e piccoli uffici.',
-        'href'  => $p . '/contatti?topic=' . rawurlencode($en ? 'Connectivity' : 'Connettività'),
+        'href'  => $contactUrl . '?topic=' . rawurlencode('Connettività'),
         'cta'   => $en ? 'Ask us →' : 'Chiedi a noi →',
         'icon'  => '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 0 1 7.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 0 1 1.06 0Z"/></svg>',
     ],
@@ -73,7 +80,7 @@ $departments = [
         'label' => $en ? 'Energy' : 'Energia',
         'title' => $en ? 'Power, gas and savings' : 'Luce, gas e risparmio',
         'text'  => $en ? 'Clear commercial advice to pick the right deals for home and business.' : 'Consulenza commerciale chiara per scegliere offerte adatte a casa e impresa.',
-        'href'  => $p . '/contatti?topic=' . rawurlencode($en ? 'Energy' : 'Energia'),
+        'href'  => $contactUrl . '?topic=' . rawurlencode('Energia'),
         'cta'   => $en ? 'Ask us →' : 'Chiedi a noi →',
         'icon'  => '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg>',
     ],
@@ -111,7 +118,7 @@ if (empty($featured)) {
                     </svg>
                     <?= $en ? 'Browse catalog' : 'Vedi il catalogo' ?>
                 </a>
-                <a href="<?= $p ?>/contatti?topic=<?= rawurlencode($en ? 'Technical support' : 'Assistenza tecnica') ?>" class="btn-outline">
+                <a href="<?= $contactUrl ?>?topic=<?= rawurlencode('Assistenza tecnica') ?>" class="btn-outline">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z"/>
                     </svg>
@@ -139,12 +146,17 @@ if (empty($featured)) {
         <!-- Store photo -->
         <div class="relative" <?= AdminMode::dataAttrs('settings', 'hero_image_home', null, 'image') ?>>
             <div class="absolute -inset-6 rounded-xl blur-3xl" style="background:var(--bisped-red-glow);opacity:.4"></div>
+            <picture>
+            <?php if ($heroVariants): ?>
+                <source type="image/webp" srcset="/assets/storefront/store-480.webp 480w, /assets/storefront/store-840.webp 840w, /assets/storefront/store-1280.webp 1280w" sizes="(min-width:1024px) 420px, (min-width:768px) 736px, (min-width:640px) 608px, calc(100vw - 32px)">
+            <?php endif; ?>
             <img src="<?= htmlspecialchars($heroImage, ENT_QUOTES, 'UTF-8') ?>"
                  alt="<?= $en ? 'Bisped store in Piombino' : 'Negozio Bisped a Piombino' ?>"
                  class="relative w-full rounded-lg border shadow-lg object-cover"
                  style="border-color:var(--c-border);box-shadow:var(--shadow-hover);aspect-ratio:16/10"
                  loading="eager"
                  width="840" height="525">
+            </picture>
         </div>
     </div>
 </section>
@@ -368,15 +380,15 @@ if (empty($featured)) {
             <details class="faq-item">
                 <summary><?= $en ? 'How much does technical support cost?' : 'Quanto costa un\'assistenza tecnica?' ?></summary>
                 <p><?= $en
-                    ? 'Diagnosis is always free. The repair quote is given before proceeding, no surprises. We refuse to repair when it is not worth it.'
-                    : 'La diagnosi è sempre gratuita. Il preventivo per la riparazione viene comunicato prima di procedere, senza sorprese. Ci rifiutiamo di riparare se non ne vale la pena.' ?></p>
+                    ? 'We agree on the checks and any diagnostic fee with you in advance. You can decline the repair quote. Agreed work, including diagnostics, remains payable even when repair is impossible.'
+                    : 'Prima dei controlli concordiamo con te le verifiche e l’eventuale costo della diagnosi. Puoi rifiutare il preventivo. Le attività concordate e svolte restano da pagare anche se il dispositivo risulta non riparabile.' ?></p>
             </details>
         </div>
     </div>
 </section>
 
 <!-- ─── NEWSLETTER ────────────────────────────────────────────────────────── -->
-<section data-animate>
+<section id="newsletter" data-animate>
     <div class="info-card" style="border-color:rgba(209,25,32,.2)">
         <div class="grid gap-8 md:grid-cols-[1fr_1fr] md:items-center">
             <div>
@@ -387,34 +399,9 @@ if (empty($featured)) {
                         ? 'New 2025-2026 products, early-bird offers, buying guides and news from the tech world. No spam: max 2 emails per month.'
                         : 'Nuovi prodotti 2025-2026, offerte in anteprima, guide all\'acquisto e notizie dal mondo tech. Senza spam: massimo 2 email al mese.' ?>
                 </p>
-                <p class="mt-2 text-xs" style="color:var(--c-muted)"><?= $en ? 'By subscribing you accept our' : 'Iscrivendoti accetti la nostra' ?> <a href="<?= $p ?>/legal" style="color:var(--bisped-red)">privacy policy</a>. <?= $en ? 'Unsubscribe in one click.' : 'Cancellazione in un clic.' ?></p>
+                <p class="mt-2 text-xs" style="color:var(--c-muted)"><?= $en ? 'Read our' : 'Leggi la nostra' ?> <a href="<?= $p ?>/legal" style="color:var(--bisped-red)">privacy policy</a>. <?= $en ? 'You can unsubscribe via the link in your email.' : 'Puoi annullare l’iscrizione dal link nell’email.' ?></p>
             </div>
-            <form method="post" action="<?= $p ?>/contatti" class="space-y-3">
-                <input type="hidden" name="topic" value="newsletter">
-                <input type="hidden" name="message" value="Iscrizione newsletter bisped.net">
-                <div>
-                    <label class="form-label"><?= $en ? 'Your name' : 'Il tuo nome' ?></label>
-                    <input type="text" name="name" required placeholder="Mario Rossi"
-                           class="form-input w-full"
-                           style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)">
-                </div>
-                <div>
-                    <label class="form-label">Email</label>
-                    <input type="email" name="email" required placeholder="mario@email.it"
-                           class="form-input w-full"
-                           style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)">
-                </div>
-                <!-- CSRF via hidden field populated by JS (same pattern as contact form) -->
-                <input type="hidden" name="csrf_token" id="nl-csrf">
-                <script>
-                    (function(){
-                        var m = document.querySelector('meta[name="csrf-token"]');
-                        var f = document.getElementById('nl-csrf');
-                        if (m && f) f.value = m.content;
-                    })();
-                </script>
-                <button type="submit" class="btn-primary w-full"><?= $en ? 'Subscribe free →' : 'Iscriviti gratis →' ?></button>
-            </form>
+            <?php View::renderPartial('partials/newsletter-form', ['en' => $en]); ?>
         </div>
     </div>
 </section>
@@ -429,8 +416,8 @@ if (empty($featured)) {
                 : 'Aiutarti a comprare una volta sola, bene: prodotto giusto, configurazione pulita, assistenza quando serve. Questo è il valore di Bisped.' ?></p>
         </div>
         <div class="flex flex-wrap gap-3">
-            <a href="<?= $p ?>/contatti" class="btn-primary"><?= $en ? 'Talk to us' : 'Parla con noi' ?></a>
-            <a href="<?= $p ?>/servizi" class="btn-outline"><?= $en ? 'Our services' : 'I nostri servizi' ?></a>
+            <a href="<?= $contactUrl ?>" class="btn-primary"><?= $en ? 'Talk to us' : 'Parla con noi' ?></a>
+            <a href="<?= $servicesUrl ?>" class="btn-outline"><?= $en ? 'Our services' : 'I nostri servizi' ?></a>
         </div>
     </div>
 </section>

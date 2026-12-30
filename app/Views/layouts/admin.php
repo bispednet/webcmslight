@@ -22,32 +22,8 @@ $adminSiteLogo = Media::siteLogoUrl($settings['site_logo'] ?? '');
     <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></title>
     <link rel="icon" type="image/png" href="/media/bisped/bisped_logo_square.png">
     <link rel="apple-touch-icon" href="/media/bisped/bisped_logo_square.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        bg: '#0b0b12',
-                        bg2: '#121226',
-                        card: 'rgba(255,255,255,0.04)',
-                        border: 'rgba(255,255,255,0.08)',
-                        txt: '#f5f7ff',
-                        muted: '#a8acc6',
-                        pri: '#f03a3a',
-                        acc: '#ffffff',
-                        cy: '#35e0ff',
-                    }
-                }
-            }
-        };
-    </script>
+    <link rel="stylesheet" href="/assets/fonts/admin.css?v=1">
+    <link rel="stylesheet" href="/assets/css/utilities-admin.css?v=frontend-2">
     <link rel="stylesheet" href="/assets/css/admin.css">
     <script src="/assets/js/admin.js?v=legacy-safe" defer></script>
 </head>

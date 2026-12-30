@@ -37,7 +37,7 @@ final class ConciergeOrchestrator
             'session_id' => $sessionId,
             'locale' => $locale,
             'entry_context' => mb_substr((string)($context['entry_context'] ?? ''), 0, 120),
-            'entry_url' => mb_substr((string)($context['entry_url'] ?? ''), 0, 500),
+            'entry_url' => mb_substr((string)parse_url((string)($context['entry_url'] ?? ''), PHP_URL_PATH), 0, 500),
             'ip' => ($ip = ($_SERVER['REMOTE_ADDR'] ?? '')) ? @inet_pton($ip) : null,
             'agent' => mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255),
             'data' => '{}',
@@ -49,7 +49,7 @@ final class ConciergeOrchestrator
         return $this->response($publicId, $reply);
     }
 
-    public function advance(string $publicId, string $sessionId, string $message, ?string $choice): array
+    public function advance(string $publicId, string $sessionId, string $message, ?string $choice, ?bool $privacy = null): array
     {
         $conversation = $this->find($publicId, $sessionId);
         $message = $this->guard->sanitize($message);
@@ -64,14 +64,22 @@ final class ConciergeOrchestrator
         $count->execute(['id' => $conversation['id']]);
         $max = (int)($this->config['ai_concierge']['max_messages_per_conversation'] ?? 40);
         if ((int)$count->fetchColumn() >= $max) {
-            throw new \InvalidArgumentException('Per non farti perdere tempo, ti apro WhatsApp con il riepilogo di quello che ci siamo detti.');
+            return $this->response($publicId, [
+                'message'=>$conversation['locale']==='en' ? 'Use the link to continue with the store.' : 'Usa il link per continuare con il negozio.',
+                'ready'=>true,'step'=>'ready','action'=>'redirect_whatsapp','handoff'=>$this->handoff($publicId,$sessionId)
+            ]);
         }
 
         $userMessage = $message !== '' ? $message : (string)$choice;
+        $answer = (new VerifiedKnowledge($this->db))->answer($userMessage,$conversation['locale']);
+        $reply = $this->supervisor->handleTurn($conversation, $userMessage, $answer);
         $this->message((int)$conversation['id'], 'user', $userMessage);
-
-        // Delegate to supervisor
-        $reply = $this->supervisor->handleTurn($conversation, $userMessage);
+        if ($privacy !== null && ((bool)$conversation['consent_privacy'] !== $privacy || empty($conversation['privacy_decided_at']))) {
+            $reply['updates']['consent_privacy'] = (int)$privacy;
+            $reply['updates']['privacy_decided_at'] = date('Y-m-d H:i:s');
+        }
+        $wasHanded = $conversation['status'] === 'handed_to_whatsapp';
+        if ($wasHanded) $reply['updates']['status'] = 'handed_to_whatsapp';
 
         if (!empty($reply['updates'])) {
             $this->update((int)$conversation['id'], $reply['updates']);
@@ -79,6 +87,7 @@ final class ConciergeOrchestrator
         }
         $this->message((int)$conversation['id'], 'assistant', $reply['message']);
 
+        if ($wasHanded) $this->ensureLead($conversation);
         if ($reply['ready']) {
             $handoff = $this->buildHandoff($publicId, $sessionId, $conversation, $reply);
             $reply['handoff'] = $handoff;
@@ -91,16 +100,7 @@ final class ConciergeOrchestrator
     public function handoff(string $publicId, string $sessionId): array
     {
         $conversation = $this->find($publicId, $sessionId);
-        // Allow handoff even if not fully ready (customer may have requested it manually)
-        $number = (string)($this->config['whatsapp']['phone_number'] ?? $this->config['ai_concierge']['whatsapp_number'] ?? '');
-        $handoff = $this->whatsapp->build($number, $conversation, []);
-        if (($conversation['status'] ?? '') !== 'handed_to_whatsapp') {
-            $this->update((int)$conversation['id'], ['status' => 'handed_to_whatsapp', 'summary' => $handoff['summary']]);
-            $this->message((int)$conversation['id'], 'handoff', $handoff['summary']);
-            $this->persistContactMessage($conversation, $handoff['summary']);
-        }
-
-        return ['url' => $handoff['url'], 'summary' => $handoff['summary']];
+        return $this->buildHandoff($publicId, $sessionId, $conversation, []);
     }
 
     private function buildHandoff(string $publicId, string $sessionId, array $conversation, array $reply): array
@@ -146,7 +146,7 @@ final class ConciergeOrchestrator
         $lead = $this->db->prepare(
             'INSERT INTO ai_leads (conversation_id,status,name,phone,email,customer_type,sector,need_summary,urgency,lead_score,assigned_to)
              VALUES (:conversation_id,"qualified",:name,:phone,:email,:customer_type,:sector,:need,:urgency,:score,:assigned)
-             ON DUPLICATE KEY UPDATE status="qualified",name=VALUES(name),phone=VALUES(phone),lead_score=VALUES(lead_score)'
+             ON DUPLICATE KEY UPDATE name=VALUES(name),phone=VALUES(phone),email=VALUES(email),sector=VALUES(sector),need_summary=VALUES(need_summary),lead_score=VALUES(lead_score)'
         );
         $lead->execute([
             'conversation_id' => $conversation['id'],
@@ -169,7 +169,7 @@ final class ConciergeOrchestrator
         );
         $stmt->execute([
             'name' => $conversation['customer_name'] ?: 'Lead AI Concierge',
-            'email' => $conversation['customer_email'] ?: 'concierge@bisped.net',
+            'email' => mb_substr($conversation['customer_email'] ?: 'concierge@bisped.net',0,150),
             'message' => "[AI Concierge Lead]\n" . $summary,
             'ip' => $conversation['ip_address'],
             'agent' => $conversation['user_agent'],
@@ -208,7 +208,7 @@ final class ConciergeOrchestrator
 
     private function update(int $id, array $updates): void
     {
-        $allowed = ['status', 'customer_name', 'customer_phone', 'customer_type', 'main_sector', 'urgency', 'lead_score', 'current_step', 'structured_data', 'consent_privacy', 'summary'];
+        $allowed = ['status', 'customer_name', 'customer_phone', 'customer_email', 'privacy_decided_at', 'customer_type', 'main_sector', 'urgency', 'lead_score', 'current_step', 'structured_data', 'consent_privacy', 'summary'];
         $sets = [];
         $params = ['id' => $id];
         foreach ($updates as $key => $value) {

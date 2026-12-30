@@ -46,9 +46,9 @@ if ($siteLogoUrl === '') {
                 <div>
                     <h3 class="text-xs font-black uppercase tracking-widest mb-4" style="color:var(--c-acc)">Shop</h3>
                     <ul class="space-y-2.5">
-                        <li><a href="/products#informatica" class="text-sm text-muted hover:text-pri transition-colors">Informatica</a></li>
-                        <li><a href="/products#smartphone" class="text-sm text-muted hover:text-pri transition-colors">Smartphone</a></li>
-                        <li><a href="/products#gaming" class="text-sm text-muted hover:text-pri transition-colors">Gaming</a></li>
+                        <li><a href="/products?cat=componenti" class="text-sm text-muted hover:text-pri transition-colors">Informatica</a></li>
+                        <li><a href="/products?cat=smartphone" class="text-sm text-muted hover:text-pri transition-colors">Smartphone</a></li>
+                        <li><a href="/products?cat=gaming" class="text-sm text-muted hover:text-pri transition-colors">Gaming</a></li>
                         <li><a href="/products" class="text-sm text-muted hover:text-pri transition-colors">Tutto il catalogo</a></li>
                     </ul>
                 </div>
@@ -58,7 +58,7 @@ if ($siteLogoUrl === '') {
                         <li><a href="/teleassistenza" class="text-sm text-muted hover:text-pri transition-colors">Teleassistenza</a></li>
                         <li><a href="/servizi#assistenza" class="text-sm text-muted hover:text-pri transition-colors">Assistenza PC</a></li>
                         <li><a href="/servizi#connettivita" class="text-sm text-muted hover:text-pri transition-colors">Connettività</a></li>
-                        <li><a href="/servizi#fonia" class="text-sm text-muted hover:text-pri transition-colors">Fonia</a></li>
+                        <li><a href="/servizi#connettivita" class="text-sm text-muted hover:text-pri transition-colors">Fonia</a></li>
                         <li><a href="/servizi#energia" class="text-sm text-muted hover:text-pri transition-colors">Energia</a></li>
                         <li><a href="/servizi#aziende" class="text-sm text-muted hover:text-pri transition-colors">Business</a></li>
                     </ul>
@@ -80,6 +80,7 @@ if ($siteLogoUrl === '') {
                     <ul class="space-y-2.5">
                         <li><a href="/legal#privacy-policy" class="text-sm text-muted hover:text-pri transition-colors">Privacy Policy</a></li>
                         <li><a href="/legal#cookie-policy" class="text-sm text-muted hover:text-pri transition-colors">Cookie Policy</a></li>
+                        <li><button type="button" id="cookie-preferences" aria-controls="cookie-banner" class="text-left text-sm text-muted hover:text-pri" hidden><?= $isEnglish ? 'Cookie preferences' : 'Preferenze cookie' ?></button></li>
                         <li><a href="/legal#condizioni-vendita" class="text-sm text-muted hover:text-pri transition-colors">Condizioni di vendita</a></li>
                         <li><a href="/ritiro" class="text-sm text-muted hover:text-pri transition-colors">Assistenza e ritiro</a></li>
                         <li><a href="/recesso" class="text-sm text-muted hover:text-pri transition-colors">Esercita recesso</a></li>

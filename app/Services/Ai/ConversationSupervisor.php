@@ -45,7 +45,7 @@ final class ConversationSupervisor
         ];
     }
 
-    public function handleTurn(array $conversation, string $message): array
+    public function handleTurn(array $conversation, string $message, ?string $verified = null): array
     {
         $memory = ConversationMemory::fromConversation($conversation);
         $locale = ($conversation['locale'] ?? 'it') === 'en' ? 'en' : 'it';
@@ -55,7 +55,7 @@ final class ConversationSupervisor
         $extracted = $this->extractor->extract($message, $existingData);
 
         // 2. Optionally enrich with LLM if available and sector unclear
-        if ($this->analyzer && ($memory->mainSector === null || $memory->mainSector === 'guidance')) {
+        if ($verified === null && $this->analyzer && ($memory->mainSector === null || $memory->mainSector === 'guidance')) {
             $enriched = $this->analyzer->enrich($message, $extracted);
             $extracted = array_merge($extracted, $enriched);
         }
@@ -93,7 +93,9 @@ final class ConversationSupervisor
 
         // 9. Compose customer-visible reply
         // handleTurn is never called for the initial greeting (that's supervisor->greeting())
-        if ($correctionField && $correctionField !== 'repetition') {
+        if ($verified !== null) {
+            $customerMessage = $verified;
+        } elseif ($correctionField && $correctionField !== 'repetition') {
             $customerMessage = $this->repair->repairMessage($correctionField, $memory);
         } elseif ($plan['action'] === 'handoff') {
             $customerMessage = $this->composer->composeHandoff($memory, $plan);
@@ -107,7 +109,7 @@ final class ConversationSupervisor
 
         // Style guard: catch any forbidden phrases
         $guard = new ResponseStyleGuard();
-        if ($guard->violatesPublicTone($customerMessage)) {
+        if ($verified === null && $guard->violatesPublicTone($customerMessage)) {
             $cleaned = $guard->cleanCustomerMessage($customerMessage);
             $customerMessage = $guard->violatesPublicTone($cleaned)
                 ? $guard->fallback($memory->mainSector ?? 'guidance')
@@ -152,7 +154,6 @@ final class ConversationSupervisor
             'urgency' => $memory->urgency,
             'current_step' => $handoffReady ? 'ready' : 'in_progress',
             'lead_score' => $score,
-            'consent_privacy' => $memory->has('phone') ? 1 : 0,
             'status' => $handoffReady ? 'qualified' : 'open',
             'structured_data' => json_encode($structuredData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ], static fn ($v): bool => $v !== null);
@@ -198,7 +199,8 @@ final class ConversationSupervisor
             }
             // Validate: must be plain text, not JSON, not empty
             $text = trim($raw);
-            if (str_starts_with($text, '{') || str_starts_with($text, '[')) {
+            if (preg_match('/€|\beuro\b|[0-9]+[,.]?[0-9]*\s*(?:gb|giga|%|eur)|in stock|disponibile in negozio|\bpromozion/iu',$text)
+                || str_starts_with($text, '{') || str_starts_with($text, '[')) {
                 return null;
             }
 

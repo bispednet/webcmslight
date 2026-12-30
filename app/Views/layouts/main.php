@@ -5,6 +5,7 @@
 
 use App\Core\View;
 use App\Support\AdminMode;
+use App\Support\I18n;
 use App\Support\Media;
 use App\Services\Cms\ContentRepository;
 use App\Services\Security\Csrf;
@@ -68,20 +69,19 @@ $siteLogoPath = Media::siteLogoUrl($layoutSettings['site_logo'] ?? '');
 $isAdmin = AdminMode::isAdmin();
 $adminModeEnabled = AdminMode::isEnabled();
 $adminCsrf = $isAdmin ? Csrf::token() : null;
-$isEnglish = str_starts_with(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/en');
+$isEnglish = I18n::currentLocale() === 'en';
 $bodyClass = 'min-h-screen bg-bg text-txt font-sans relative';
 if ($isAdmin) {
     $bodyClass .= ' admin-toolbar-present';
 }
 
-// ── SEO: canonical + hreflang (bilingue) ────────────────────────────────────
+// Canonical and language links share the same route registry as navigation.
 $reqPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-$canonicalUrl = $assetUrl($reqPath); // senza query string
-$pathIt = preg_replace('#^/en(/|$)#', '/', $reqPath) ?: '/';
-$pathEn = str_starts_with($reqPath, '/en') ? $reqPath : ('/en' . ($reqPath === '/' ? '' : $reqPath));
-$hrefIt = $assetUrl($pathIt);
-$hrefEn = $assetUrl($pathEn);
-
+$routes = http_response_code() === 404 || !empty($untranslatedPost) ? null : I18n::routePair($reqPath);
+$canonicalPath = $routes[I18n::currentLocale()] ?? $reqPath;
+$canonicalUrl = $assetUrl($canonicalPath);
+$hrefIt = $routes ? $assetUrl($routes['it']) : null;
+$hrefEn = $routes ? $assetUrl($routes['en']) : null;
 // ── JSON-LD: negozio locale (solo home, SEO locale) ─────────────────────────
 $company = $config['company'] ?? [];
 // Le installazioni precedenti possono avere una partita IVA incompleta.
@@ -89,7 +89,7 @@ $companyVat = strtoupper(trim((string)($company['vat_id'] ?? '')));
 if (!preg_match('/^(?:IT)?[0-9]{11}$/D', $companyVat)) {
     $companyVat = 'IT01560250498';
 }
-$jsonLd = null;
+$jsonLd = isset($productSchema) ? json_encode($productSchema, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE) : null;
 if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
     $jsonLd = json_encode([
         '@context'    => 'https://schema.org',
@@ -119,8 +119,9 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>
         (function(){
-            var t=localStorage.getItem('bisped-theme');
-            if(!t) t=window.matchMedia&&window.matchMedia('(prefers-color-scheme:light)').matches?'light':'dark';
+            var t;
+            try { t=localStorage.getItem('bisped-theme'); } catch (_) {}
+            if(t !== 'light' && t !== 'dark') t=window.matchMedia&&window.matchMedia('(prefers-color-scheme:light)').matches?'light':'dark';
             document.documentElement.setAttribute('data-theme',t);
         })();
     </script>
@@ -152,9 +153,11 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
         <meta name="discord:description" content="<?= htmlspecialchars($seoDiscordDescription, ENT_QUOTES, 'UTF-8'); ?>">
     <?php endif; ?>
     <link rel="canonical" href="<?= htmlspecialchars($canonicalUrl, ENT_QUOTES, 'UTF-8'); ?>">
+    <?php if ($routes): ?>
     <link rel="alternate" hreflang="it" href="<?= htmlspecialchars($hrefIt, ENT_QUOTES, 'UTF-8'); ?>">
     <link rel="alternate" hreflang="en" href="<?= htmlspecialchars($hrefEn, ENT_QUOTES, 'UTF-8'); ?>">
     <link rel="alternate" hreflang="x-default" href="<?= htmlspecialchars($hrefIt, ENT_QUOTES, 'UTF-8'); ?>">
+    <?php endif; ?>
     <meta property="og:locale" content="<?= $isEnglish ? 'en_US' : 'it_IT'; ?>">
     <meta property="og:site_name" content="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8'); ?>">
     <?php if ($jsonLd): ?>
@@ -180,43 +183,34 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
     <?php endif; ?>
     <link rel="icon" href="<?= htmlspecialchars($faviconPath, ENT_QUOTES, 'UTF-8'); ?>">
     <link rel="apple-touch-icon" href="<?= htmlspecialchars($faviconPath, ENT_QUOTES, 'UTF-8'); ?>">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700;800;900&family=Montserrat:wght@600;800;900&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Barlow', 'sans-serif'],
-                        display: ['Montserrat', 'Barlow', 'sans-serif'],
-                    },
-                    colors: {
-                        bg:      'var(--c-bg)',
-                        bg2:     'var(--c-bg2)',
-                        surface: 'var(--c-surface)',
-                        txt:     'var(--c-txt)',
-                        muted:   'var(--c-muted)',
-                        acc:     'var(--c-acc)',
-                        pri:     'var(--bisped-red)',
-                        border:  'var(--c-border)',
-                    },
-                }
-            }
-        };
-    </script>
-    <link rel="stylesheet" href="/assets/css/app.css?v=aiuto-pc-1">
-    <link rel="stylesheet" href="/assets/css/ai-concierge.css?v=20260604-mobile-fix">
-    <script type="module" src="/assets/js/animate.js" defer></script>
+    <link rel="stylesheet" href="/assets/fonts/public.css?v=1">
+    <link rel="stylesheet" href="/assets/css/utilities.css?v=frontend-2">
+    <link rel="stylesheet" href="/assets/css/app.css?v=frontend-2">
+    <link rel="stylesheet" href="/assets/css/ai-concierge.css?v=frontend-2">
+    <script type="module" src="/assets/js/animate.js?v=frontend-2" defer></script>
     <?php if ($isAdmin && $adminCsrf): ?>
         <meta name="csrf-token" content="<?= htmlspecialchars($adminCsrf, ENT_QUOTES, 'UTF-8'); ?>">
     <?php endif; ?>
     <?php if ($isAdmin): ?>
         <link rel="stylesheet" href="/assets/admin/admin.css">
     <?php endif; ?>
+    <noscript>
+        <style>
+            [data-theme-toggle], [data-toggle-mobile-nav], .ai-concierge { display: none !important; }
+            @media (max-width: 1023px) {
+                .site-header { position: static; }
+                [data-mobile-nav] { display: block !important; max-height: none; }
+                [data-mobile-nav] nav { flex-flow: row wrap; padding-block: .5rem; }
+                [data-mobile-nav] nav > div { display: none; }
+                [data-mobile-nav] nav > a { padding: .25rem .4rem; }
+                .site-header .mobile-tools a.header-util-btn { display: inline-flex; }
+            }
+            [data-dropdown]:focus-within [data-dropdown-panel], [data-dropdown]:hover [data-dropdown-panel] { display:block; }
+        </style>
+    </noscript>
 </head>
 <body class="<?= htmlspecialchars($bodyClass, ENT_QUOTES, 'UTF-8'); ?>">
+    <a class="skip-main" href="#main-content"><?= $isEnglish ? 'Skip to content' : 'Vai al contenuto' ?></a>
     <div class="site-atmosphere absolute inset-0 -z-10 h-full w-full"></div>
     <?php if ($isAdmin): ?>
         <?php View::renderPartial('partials/admin-toolbar', [
@@ -228,8 +222,9 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
         'settings' => $layoutSettings,
         'siteLogo' => $siteLogoPath,
         'navigation' => $headerNavigation,
+        'untranslatedPost' => !empty($untranslatedPost),
     ]); ?>
-    <main class="container mx-auto max-w-7xl px-4 lg:px-6 pt-20 pb-16 space-y-16">
+    <main id="main-content" tabindex="-1" class="container mx-auto max-w-7xl px-4 lg:px-6 pt-20 pb-16 space-y-16">
         <?php View::renderPartial($contentTemplate, ($contentData ?? []) + ['isEnglish' => $isEnglish, 'companyVat' => $companyVat]); ?>
     </main>
     <?php View::renderPartial('partials/footer', [
@@ -239,8 +234,8 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
         'isEnglish' => $isEnglish,
     ]); ?>
 
-    <?php View::renderPartial('partials/ai-concierge-widget'); ?>
-    <script src="/assets/js/ai-concierge.js?v=20260604-mobile-fix" defer></script>
+    <?php View::renderPartial('partials/ai-concierge-widget', compact('isEnglish')); ?>
+    <script src="/assets/js/ai-concierge.js?v=frontend-2" defer></script>
 
     <!-- Back nav: trasforma il primo eyebrow di pagina in una freccia "indietro" cliccabile -->
     <script>
@@ -252,33 +247,33 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
             if (!label || label.querySelector('.section-label__back')) return;
             label.classList.add('section-label--back');
             var ref = document.referrer;
-            var sameOrigin = ref && ref.indexOf(location.origin) === 0 && ref !== location.href;
+            var sameOrigin = ref && new URL(ref).origin === location.origin && ref !== location.href;
             var a = document.createElement('a');
             a.className = 'section-label__back';
-            a.href = sameOrigin ? ref : '/';
-            a.setAttribute('aria-label', 'Torna alla pagina precedente');
+            a.href = sameOrigin ? ref : (document.documentElement.lang === 'en' ? '/en/' : '/');
+            a.setAttribute('aria-label', document.documentElement.lang === 'en' ? 'Go back' : 'Torna alla pagina precedente');
             a.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 15.75 3 12m0 0 3.75-3.75M3 12h18"/></svg>';
             a.addEventListener('click', function(e){
-                if (window.history.length > 1) { e.preventDefault(); window.history.back(); }
+                if (sameOrigin && window.history.length > 1) { e.preventDefault(); window.history.back(); }
             });
             label.insertBefore(a, label.firstChild);
         });
     })();
     </script>
 
-    <!-- Cookie Banner -->
-    <div id="cookie-banner" class="cookie-banner" role="dialog" aria-label="Cookie policy">
-        <p class="text-sm leading-6" style="color:var(--c-muted)">Usiamo cookie tecnici necessari al funzionamento. Nessun tracciamento marketing senza il tuo consenso. <a href="/legal" class="font-bold" style="color:var(--bisped-red)">Cookie policy</a></p>
-        <div class="flex gap-3 flex-shrink-0">
-            <button onclick="bisped_cookieAccept()" class="btn-primary btn-sm">Accetta</button>
-            <button onclick="bisped_cookieReject()" class="btn-outline btn-sm">Solo necessari</button>
+    <!-- Cookie preferences are only offered when JavaScript can store them. -->
+    <div id="cookie-banner" class="cookie-banner" role="dialog" aria-labelledby="cookie-title" hidden>
+        <p class="text-sm leading-6" style="color:var(--c-muted)">
+            <span id="cookie-title"><?= $isEnglish ? 'We use essential cookies. Analytics and marketing require your consent.' : 'Usiamo cookie tecnici necessari al funzionamento. Analisi e marketing richiedono il tuo consenso.' ?></span>
+            <a href="/legal#cookie-policy" class="font-bold text-pri">Cookie policy</a>
+        </p>
+        <div class="flex flex-wrap gap-3 flex-shrink-0">
+            <button type="button" data-consent="all" class="btn-primary btn-sm"><?= $isEnglish ? 'Accept' : 'Accetta' ?></button>
+            <button type="button" data-consent="essential" class="btn-outline btn-sm"><?= $isEnglish ? 'Essential only' : 'Solo necessari' ?></button>
         </div>
     </div>
     <script>
     (function(){
-        var consent = localStorage.getItem('bisped-cookie-consent');
-        if(consent){document.getElementById('cookie-banner').style.display='none';}
-
         window.bispedLoadAnalytics = function(){
             var cfg = window.BISPED_ANALYTICS || {};
             if (window.__bispedAnalyticsLoaded || !cfg) return;
@@ -337,11 +332,9 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
             }
         };
 
-        if(consent === 'all'){ window.bispedLoadAnalytics(); }
     })();
-    function bisped_cookieAccept(){localStorage.setItem('bisped-cookie-consent','all');document.getElementById('cookie-banner').style.display='none';window.bispedLoadAnalytics&&window.bispedLoadAnalytics();}
-    function bisped_cookieReject(){localStorage.setItem('bisped-cookie-consent','essential');document.getElementById('cookie-banner').style.display='none';}
     </script>
+    <script src="/assets/js/consent.js?v=frontend-2" defer></script>
 
     <?php if ($isAdmin): ?>
         <script>

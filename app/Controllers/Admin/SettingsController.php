@@ -160,7 +160,7 @@ final class SettingsController extends Controller
         $minimumProfit = max(0.0, min(1000.0, (float)str_replace(',', '.', (string)($_POST['minimum_profit'] ?? '5'))));
         $maxAgeHours = max(1.0, min(24.0, (float)($_POST['max_age_hours'] ?? 2)));
 
-        $this->persistSettings([
+        $profile = [
             'catalog_pricing_mode' => 'graduated',
             'catalog_markup_low' => (string)round($lowPct / 100, 4),
             'catalog_markup_high' => (string)round($highPct / 100, 4),
@@ -174,7 +174,13 @@ final class SettingsController extends Controller
             'catalog_minimum_markup' => (string)round($minimumMarkup / 100, 4),
             'catalog_minimum_profit' => (string)round($minimumProfit, 2),
             'catalog_max_age_seconds' => (string)(int)round($maxAgeHours * 3600),
-        ]);
+        ];
+        $values = [];
+        foreach ($profile as $key => $value) {
+            $values[substr($key, 8)] = $value;
+        }
+        \App\Services\Catalog\CatalogPricing::validateProfile($values);
+        $this->persistSettings($profile);
 
         return 'Ricarico salvato. I prezzi saranno ricalcolati alla prossima sincronizzazione del catalogo.';
     }

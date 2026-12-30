@@ -28,6 +28,10 @@ final class RunnerAdapter implements SupplierAdapterInterface
     }
 
     private int $capturedAt = 0;
+    private array $validated = [];
+    private array $coverage = [];
+
+    public function coverage(): array { return $this->coverage; }
 
     public function capturedAt(): int { return $this->capturedAt; }
 
@@ -56,9 +60,8 @@ final class RunnerAdapter implements SupplierAdapterInterface
             if (time() - $oldest > (int)($this->config['max_snapshot_age_seconds'] ?? 7200)) throw new \RuntimeException('Snapshot Runner locale scaduto');
             $this->capturedAt = $oldest;
         }
-        $articoli = $this->parseArticoli($directory . '/articoli.txt');
-        $prezzi = $this->parsePrezzi($directory . '/prezzi.txt');
-        $dispo = $this->parseDispo($directory . '/dispo.txt');
+        [$articoli, $prezzi, $dispo] = $this->validated;
+        $this->validated = [];
         $immagini = $details && is_file($directory . '/immagini.txt') ? $this->parseImmagini($directory . '/immagini.txt') : [];
         $descr = $details && is_file($directory . '/descp.txt') ? $this->parseDescrizioni($directory . '/descp.txt') : [];
         $products = [];
@@ -80,14 +83,23 @@ final class RunnerAdapter implements SupplierAdapterInterface
             $file = $directory . '/' . $name;
             if (!is_file($file) || filesize($file) === 0) throw new \RuntimeException('Feed Runner mancante o vuoto: ' . $name);
         }
-        $counts = [
-            'articles' => count($this->parseArticoli($directory . '/articoli.txt')),
-            'prices' => count($this->parsePrezzi($directory . '/prezzi.txt')),
-            'availability' => count($this->parseDispo($directory . '/dispo.txt')),
-        ];
+        $articles = $this->parseArticoli($directory . '/articoli.txt');
+        $prices = $this->parsePrezzi($directory . '/prezzi.txt');
+        $availability = $this->parseDispo($directory . '/dispo.txt');
+        $counts = ['articles' => count($articles), 'prices' => count($prices), 'availability' => count($availability)];
         $minimum = max(1, (int)($this->config['min_catalog_items'] ?? 500));
         if (min($counts) < $minimum) throw new \RuntimeException('Feed Runner incompleto: numerosita insufficiente');
-        if (min($counts['prices'], $counts['availability']) < $counts['articles'] * (float)($this->config['minimum_file_coverage'] ?? 0.7)) throw new \RuntimeException('Feed Runner incompleto: prezzi o stock non coprono il catalogo');
+        $this->coverage = [
+            'articles' => count($articles),
+            'priced_skus' => count(array_intersect_key($articles, $prices)),
+            'stock_skus' => count(array_intersect_key($articles, $availability)),
+            'matched_skus' => count(array_intersect_key($articles, $prices, $availability)),
+        ];
+        $ratio = (float)($this->config['minimum_file_coverage'] ?? 0.7);
+        if ($ratio <= 0 || $ratio > 1 || $this->coverage['matched_skus'] < count($articles) * $ratio) {
+            throw new \RuntimeException('Feed Runner incompleto, SKU con prezzo e stock: ' . $this->coverage['matched_skus'] . '/' . count($articles));
+        }
+        $this->validated = [$articles, $prices, $availability];
         return $counts;
     }
 

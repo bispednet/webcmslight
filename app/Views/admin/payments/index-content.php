@@ -41,8 +41,9 @@
                         $status = (string)($order['status'] ?? '');
                         $statusClass = match ($status) {
                             'completed' => 'bg-emerald-500/10 text-emerald-200',
+                            'reconcile', 'capturing', 'approved' => 'bg-yellow-500/10 text-yellow-200',
                             'failed', 'cancelled' => 'bg-red-500/10 text-red-200',
-                            'pending_crypto', 'created', 'approved' => 'bg-cy/10 text-cy',
+                            'pending_crypto', 'created' => 'bg-cy/10 text-cy',
                             default => 'bg-white/5 text-muted',
                         };
                         ?>
@@ -51,9 +52,14 @@
                                 <?= htmlspecialchars((string)($order['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?>
                             </td>
                             <td class="py-3">
+                                <?php if (!empty($order['product_id'])): ?>
                                 <a class="font-medium text-acc hover:underline" href="/products/<?= urlencode((string)$order['product_slug']) ?>" target="_blank" rel="noopener">
                                     <?= htmlspecialchars((string)$order['product_name'], ENT_QUOTES, 'UTF-8') ?>
                                 </a>
+                                <?php else: ?>
+                                    <?= htmlspecialchars((string)$order['product_name'], ENT_QUOTES, 'UTF-8') ?> · Ritirato
+                                <?php endif; ?>
+                                <div class="text-xs text-muted"><?= (int)($order['quantity'] ?? 1) ?> × <?= htmlspecialchars((string)($order['product_sku'] ?? ''), ENT_QUOTES, 'UTF-8') ?></div>
                                 <div class="text-xs text-muted font-mono"><?= htmlspecialchars((string)$order['public_id'], ENT_QUOTES, 'UTF-8') ?></div>
                                 <?php if ($status === 'failed' && !empty($order['raw_response_json'])): ?>
                                     <?php
@@ -77,6 +83,12 @@
                                 <span class="inline-flex rounded px-2 py-1 text-xs font-semibold <?= $statusClass ?>">
                                     <?= htmlspecialchars($status, ENT_QUOTES, 'UTF-8') ?>
                                 </span>
+                                <?php if (in_array($status, ['capturing','approved','reconcile'], true)): ?>
+                                    <div class="text-xs">Verificare su PayPal prima di procedere.</div>
+                                <?php endif; ?>
+                                <?php if (!empty($order['stock_reserved'])): ?>
+                                    <div class="text-xs">Merce impegnata</div>
+                                <?php endif; ?>
                             </td>
                             <td class="py-3 text-right font-semibold text-acc whitespace-nowrap">
                                 <?= htmlspecialchars((string)$order['currency'], ENT_QUOTES, 'UTF-8') ?>

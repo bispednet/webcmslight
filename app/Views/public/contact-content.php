@@ -1,4 +1,7 @@
 <?php
+use App\Services\Contact\PublicForm;
+$draft = PublicForm::draft('contact');
+$old = static fn(string $field): string => PublicForm::escape($draft[$field] ?? '');
 /** @var array $settings */
 /** @var string $csrfToken */
 /** @var ?string $success */
@@ -7,11 +10,21 @@
 $contactEmail = $settings['contact_email'] ?? 'negozio@bisped.net';
 
 $prefill = [];
-if (!empty($_GET['prodotto'])) $prefill['prodotto'] = htmlspecialchars((string)$_GET['prodotto'], ENT_QUOTES, 'UTF-8');
-if (!empty($_GET['sku']))      $prefill['sku']      = htmlspecialchars((string)$_GET['sku'], ENT_QUOTES, 'UTF-8');
+if (is_string($_GET['prodotto'] ?? null)) $prefill['prodotto'] = mb_substr($_GET['prodotto'], 0, 300);
+if (is_string($_GET['sku'] ?? null)) $prefill['sku'] = mb_substr($_GET['sku'], 0, 90);
 $defaultMessage = '';
+$pcQuote = is_string($_GET['pc_quote'] ?? null) ? trim($_GET['pc_quote']) : '';
+$quote = null;
+if ($pcQuote !== '') {
+    try {
+        $quote = (new \App\Services\Catalog\PcQuoteService(\App\Core\Database::connection()))->preview($pcQuote);
+    } catch (\Throwable $e) {
+        $quote = ['valid' => false, 'message' => PublicForm::text('Preventivo non disponibile.', 'Quote unavailable.')];
+    }
+    $defaultMessage = PublicForm::text('Vorrei un preventivo per questa configurazione.', 'Please quote this configuration.');
+}
 if (!empty($prefill['prodotto'])) {
-    $defaultMessage = 'Vorrei informazioni sul prodotto: ' . $prefill['prodotto'];
+    $defaultMessage = PublicForm::text('Vorrei informazioni sul prodotto ', 'Please send me information about ') . $prefill['prodotto'];
     if (!empty($prefill['sku'])) $defaultMessage .= ' (SKU: ' . $prefill['sku'] . ')';
 }
 ?>
@@ -25,11 +38,11 @@ if (!empty($prefill['prodotto'])) {
     </section>
 
     <?php if ($success): ?>
-        <div class="rounded border px-5 py-4 text-sm" style="background:rgba(34,197,94,.08);border-color:rgba(34,197,94,.30);color:#4ade80">
+        <div role="status" class="rounded border px-5 py-4 text-sm" style="background:rgba(34,197,94,.08);border-color:rgba(34,197,94,.30);color:var(--c-txt)">
             <?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8'); ?>
         </div>
     <?php elseif ($error): ?>
-        <div class="rounded border px-5 py-4 text-sm" style="background:rgba(209,25,32,.08);border-color:rgba(209,25,32,.30);color:var(--bisped-red)">
+        <div role="alert" class="rounded border px-5 py-4 text-sm" style="background:rgba(209,25,32,.08);border-color:rgba(209,25,32,.30);color:var(--c-txt)">
             <?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?>
         </div>
     <?php endif; ?>
@@ -42,24 +55,32 @@ if (!empty($prefill['prodotto'])) {
     <div class="info-card" data-animate>
         <h2 class="font-display text-2xl font-black mb-6" style="color:var(--c-acc)">Invia una richiesta</h2>
         <form method="post" action="/contatti" class="space-y-5">
-            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-            <?= \App\Services\Security\SpamGuard::hiddenFields(); ?>
+            <?php require __DIR__ . '/../partials/public-form-fields.php'; ?>
 
+            <?php if ($pcQuote !== ''): ?>
+                <input type="hidden" name="pc_quote" value="<?= PublicForm::escape($pcQuote) ?>">
+                <div class="info-card whitespace-pre-wrap" role="<?= !empty($quote['valid']) ? 'status' : 'alert' ?>"><?= PublicForm::escape((string)($quote['summary'] ?? '')) ?>
+                    <?= PublicForm::escape((string)($quote['message'] ?? '')) ?>
+                    <?php if (empty($quote['valid'])): ?>
+                        <a href="/products"><?= PublicForm::text('Rivedi la configurazione', 'Review the configuration') ?></a>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
             <div class="grid gap-4 md:grid-cols-2">
                 <div>
                     <label class="form-label" for="name">Nome e cognome</label>
-                    <input class="form-input" type="text" name="name" id="name" required autocomplete="name" style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)">
+                    <input class="form-input" type="text" name="name" value="<?= $old('name') ?>" id="name" maxlength="120" required autocomplete="name" style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)">
                 </div>
                 <div>
                     <label class="form-label" for="email">Email</label>
-                    <input class="form-input" type="email" name="email" id="email" required autocomplete="email" style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)">
+                    <input class="form-input" type="email" name="email" value="<?= $old('email') ?>" id="email" maxlength="150" required autocomplete="email" style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)">
                 </div>
             </div>
 
             <div class="grid gap-4 md:grid-cols-2">
                 <div>
                     <label class="form-label" for="phone">Telefono</label>
-                    <input class="form-input" type="tel" name="phone" id="phone" autocomplete="tel" style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)">
+                    <input class="form-input" type="tel" name="phone" value="<?= $old('phone') ?>" id="phone" maxlength="80" autocomplete="tel" style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)">
                 </div>
                 <div>
                     <label class="form-label" for="topic">Tipo richiesta</label>
@@ -72,12 +93,13 @@ if (!empty($prefill['prodotto'])) {
                             'Energia'              => 'Energia',
                             'Soluzioni aziendali'  => 'Soluzioni aziendali',
                             'AI Agent'             => 'AI Agent, chatbot e applicativi su misura',
-                            'Altro'                => 'Altro',
+                            'Altro'                => PublicForm::text('Altro', 'Other'),
                         ];
-                        $selectedTopic = !empty($prefill['prodotto'])
+                        $selectedTopic = ($pcQuote !== '' || !empty($prefill['prodotto']))
                             ? 'Preventivo prodotto'
-                            : (isset($_GET['topic']) ? trim((string)$_GET['topic']) : '');
+                            : (is_string($_GET['topic'] ?? null) ? trim($_GET['topic']) : '');
                     ?>
+                    <?php $selectedTopic = $draft['topic'] ?? $selectedTopic; ?>
                     <select class="form-select" name="topic" id="topic" style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)">
                         <?php foreach ($topicOptions as $optValue => $optLabel): ?>
                             <option value="<?= htmlspecialchars($optValue, ENT_QUOTES, 'UTF-8') ?>"<?= $selectedTopic === $optValue ? ' selected' : '' ?>><?= htmlspecialchars($optLabel, ENT_QUOTES, 'UTF-8') ?></option>
@@ -88,13 +110,13 @@ if (!empty($prefill['prodotto'])) {
 
             <div>
                 <label class="form-label" for="message">Messaggio</label>
-                <textarea class="form-textarea" name="message" id="message" rows="6" required
-                          style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)"><?= htmlspecialchars($defaultMessage, ENT_QUOTES, 'UTF-8') ?></textarea>
+                <textarea class="form-textarea" name="message" id="message" maxlength="2000" rows="6" required
+                          style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)"><?= htmlspecialchars($draft['message'] ?? $defaultMessage, ENT_QUOTES, 'UTF-8') ?></textarea>
             </div>
 
             <?= \App\Services\Security\SpamGuard::turnstileWidget(); ?>
 
-            <button type="submit" class="btn-primary w-full" style="justify-content:center">
+            <button <?= $pcQuote !== '' && empty($quote['valid']) ? 'disabled' : '' ?> type="submit" class="btn-primary w-full" style="justify-content:center">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5"/>
                 </svg>

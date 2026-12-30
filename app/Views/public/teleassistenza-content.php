@@ -1,4 +1,7 @@
 <?php
+use App\Services\Contact\PublicForm;
+$draft = PublicForm::draft('support');
+$old = static fn(string $field): string => PublicForm::escape($draft[$field] ?? '');
 /** @var array $settings */
 use App\Services\Security\Csrf;
 use App\Support\Flash;
@@ -6,8 +9,8 @@ use App\Support\Session;
 
 Session::ensureStarted();
 $csrfToken = Csrf::token();
-$successMsg = Flash::pull('contact_success');
-$errorMsg   = Flash::pull('contact_error');
+$successMsg = Flash::pull('support_success');
+$errorMsg   = Flash::pull('support_error');
 ?>
 
 <div class="space-y-12">
@@ -27,7 +30,7 @@ $errorMsg   = Flash::pull('contact_error');
             <a href="https://wa.me/393346582116?text=Ciao+bisp%26d%2C+ho+bisogno+di+teleassistenza" target="_blank" rel="noopener" class="btn-outline">
                 WhatsApp immediato
             </a>
-            <a href="tel:+39056531136" class="btn-outline">Chiama: 0565 31136</a>
+            <a href="tel:+39056531136" class="btn-outline"><?= PublicForm::text('Chiama', 'Call') ?> 0565 31136</a>
         </div>
     </section>
 
@@ -105,41 +108,38 @@ $errorMsg   = Flash::pull('contact_error');
     </section>
 
     <!-- Form ticket -->
-    <section data-animate>
+    <section id="richiesta" data-animate>
         <p class="section-label mb-5">Richiedi teleassistenza</p>
 
         <?php if ($successMsg): ?>
-            <div class="info-card info-card--accent mb-6">
+            <div role="status" class="info-card info-card--accent mb-6">
                 <p class="text-sm font-bold"><?= htmlspecialchars($successMsg, ENT_QUOTES, 'UTF-8') ?></p>
             </div>
         <?php endif; ?>
         <?php if ($errorMsg): ?>
-            <div class="info-card mb-6" style="border-color:var(--bisped-red)">
-                <p class="text-sm font-bold" style="color:var(--bisped-red)"><?= htmlspecialchars($errorMsg, ENT_QUOTES, 'UTF-8') ?></p>
+            <div role="alert" class="info-card mb-6" style="border-color:var(--bisped-red)">
+                <p class="text-sm font-bold" style="color:var(--c-txt)"><?= htmlspecialchars($errorMsg, ENT_QUOTES, 'UTF-8') ?></p>
             </div>
         <?php endif; ?>
 
         <div class="grid gap-8 lg:grid-cols-[1fr_340px]">
 
             <form method="post" action="/contatti" class="info-card space-y-4">
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                <?php require __DIR__ . '/../partials/public-form-fields.php'; ?>
                 <input type="hidden" name="topic" value="Teleassistenza">
-                <!-- honeypot -->
-                <div style="position:absolute;left:-9999px;opacity:0" aria-hidden="true">
-                    <input type="text" name="website" tabindex="-1" autocomplete="off">
-                </div>
+                <input type="hidden" name="form_kind" value="support">
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
-                        <label class="form-label">Nome e cognome *</label>
-                        <input type="text" name="name" required maxlength="120"
+                        <label class="form-label" for="support-name">Nome e cognome *</label>
+                        <input type="text" id="support-name" name="name" value="<?= $old('name') ?>" required maxlength="120"
                                class="form-input w-full"
                                style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)"
                                placeholder="Mario Rossi">
                     </div>
                     <div>
-                        <label class="form-label">Email *</label>
-                        <input type="email" name="email" required maxlength="150"
+                        <label class="form-label" for="support-email">Email *</label>
+                        <input type="email" id="support-email" name="email" value="<?= $old('email') ?>" required maxlength="150"
                                class="form-input w-full"
                                style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)"
                                placeholder="mario@email.it">
@@ -148,39 +148,41 @@ $errorMsg   = Flash::pull('contact_error');
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
-                        <label class="form-label">Telefono (per ricontattarti)</label>
-                        <input type="tel" name="phone" maxlength="20"
+                        <label class="form-label" for="support-phone">Telefono (per ricontattarti)</label>
+                        <input type="tel" id="support-phone" name="phone" value="<?= $old('phone') ?>" maxlength="20"
                                class="form-input w-full"
                                style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)"
                                placeholder="+39 0565 31136">
                     </div>
                     <div>
-                        <label class="form-label">Sistema operativo</label>
-                        <select name="operating_system" class="form-select w-full"
+                        <label class="form-label" for="support-operating_system">Sistema operativo</label>
+                        <select id="support-operating_system" name="operating_system" class="form-select w-full"
                                 style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)">
                             <option value="">— seleziona —</option>
-                            <option>Windows 11</option>
-                            <option>Windows 10</option>
-                            <option>macOS</option>
-                            <option>Android</option>
-                            <option>iOS / iPhone</option>
-                            <option>Linux</option>
-                            <option>Altro</option>
+                            <option value="Windows 11"<?= ($draft['operating_system'] ?? '') === 'Windows 11' ? ' selected' : '' ?>>Windows 11</option>
+                            <option value="Windows 10"<?= ($draft['operating_system'] ?? '') === 'Windows 10' ? ' selected' : '' ?>>Windows 10</option>
+                            <option value="macOS"<?= ($draft['operating_system'] ?? '') === 'macOS' ? ' selected' : '' ?>>macOS</option>
+                            <option value="Android"<?= ($draft['operating_system'] ?? '') === 'Android' ? ' selected' : '' ?>>Android</option>
+                            <option value="iOS / iPhone"<?= ($draft['operating_system'] ?? '') === 'iOS / iPhone' ? ' selected' : '' ?>>iOS / iPhone</option>
+                            <option value="Linux"<?= ($draft['operating_system'] ?? '') === 'Linux' ? ' selected' : '' ?>>Linux</option>
+                            <option value="Altro"<?= ($draft['operating_system'] ?? '') === 'Altro' ? ' selected' : '' ?>><?= PublicForm::text('Altro', 'Other') ?></option>
                         </select>
                     </div>
                 </div>
 
                 <div>
-                    <label class="form-label">Descrivi il problema *</label>
-                    <textarea name="message" required rows="5" maxlength="2000"
+                    <label class="form-label" for="support-message">Descrivi il problema *</label>
+                    <textarea id="support-message" name="message" required rows="5" maxlength="2000"
                               class="form-textarea w-full"
                               style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border);color-scheme:dark"
-                              placeholder="Es: il PC si spegne da solo dopo 10 minuti, ho un virus che apre finestre pubblicitarie, non riesco a stampare dalla rete Wi-Fi…"></textarea>
+                              placeholder="Es: il PC si spegne da solo dopo 10 minuti, ho un virus che apre finestre pubblicitarie, non riesco a stampare dalla rete Wi-Fi…"><?= $old('message') ?></textarea>
                 </div>
 
+                <?= \App\Services\Security\SpamGuard::turnstileWidget() ?>
                 <button type="submit" class="btn-primary w-full">Invia richiesta teleassistenza</button>
-                <p class="text-xs text-center" style="color:var(--c-muted)">Ti ricontatteremo entro 2 ore negli orari di apertura (Lun-Sab 9-19).</p>
+                <p class="text-xs text-center" style="color:var(--c-muted)"><?= PublicForm::text('Ti ricontatteremo entro 2 ore negli orari di apertura indicati.', 'We will contact you within two hours during the opening hours shown here.') ?></p>
             </form>
+            <?= \App\Services\Security\SpamGuard::turnstileScript() ?>
 
             <!-- Side info -->
             <div class="space-y-4">

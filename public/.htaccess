@@ -16,6 +16,9 @@
 </IfModule>
 
 # === Sicurezza base ===
+<FilesMatch "^(install|_setup-check)\.php$">
+    Require all denied
+</FilesMatch>
 # Niente listing
 Options -Indexes
 

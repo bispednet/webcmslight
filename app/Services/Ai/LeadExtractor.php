@@ -48,7 +48,7 @@ final class LeadExtractor
 
         // Email
         if (preg_match('/[\w.+-]+@[\w.-]+\.[a-z]{2,}/ui', $message, $match)) {
-            $data['email'] = strtolower($match[0]);
+            if (strlen($match[0])<=190 && filter_var($match[0], FILTER_VALIDATE_EMAIL)) $data['email'] = strtolower($match[0]);
         }
 
         // Name: "sono Marco", "mi chiamo Marco"

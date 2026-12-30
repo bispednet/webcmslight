@@ -6,7 +6,7 @@ namespace App\Controllers;
 use App\Core\Database;
 use App\Core\Logger;
 use App\Core\Response;
-use App\Services\Cms\ContentRepository;
+use App\Services\Payments\CaptureLedger;
 use App\Services\Catalog\CatalogPricing;
 use App\Services\Catalog\CatalogSaleGuard;
 use App\Services\Catalog\RunnerCheckoutVerifier;
@@ -16,13 +16,11 @@ use PDO;
 
 final class PaymentController
 {
-    private ContentRepository $content;
     private PayPalClient $paypal;
     private PDO $db;
 
     public function __construct()
     {
-        $this->content = new ContentRepository();
         $this->paypal = new PayPalClient();
         $this->db = Database::connection();
     }
@@ -57,7 +55,17 @@ final class PaymentController
 
             $deliveryMethod = $this->deliveryMethod($product, (string)($body['delivery_method'] ?? ''));
             $publicId = bin2hex(random_bytes(16));
-            $orderId = $this->insertLocalOrder($publicId, $product, 'paypal', $deliveryMethod, $amount, 'created');
+            $stored = $this->insertLocalOrder($publicId, $product, 'paypal', $deliveryMethod, $amount, 'created', $body['request_id'] ?? null);
+            if ($stored['public_id'] !== $publicId) {
+                if ($stored['status'] !== 'created' || empty($stored['paypal_order_id'])) {
+                    $this->jsonWithFreshCsrf(['ok' => false, 'error' => 'order_exists',
+                        'message' => 'Ordine già registrato. Controlla lo stato prima di riprovare. Codice ' . $stored['public_id']], 409);
+                    return;
+                }
+                $this->jsonWithFreshCsrf(['ok' => true, 'id' => $stored['paypal_order_id'], 'public_id' => $stored['public_id'], 'status' => 'CREATED']);
+                return;
+            }
+            $orderId = (int)$stored['id'];
 
             $paypalOrder = $this->paypal->createOrder($product, $amount, $deliveryMethod, $publicId);
             $paypalOrderId = (string)($paypalOrder['id'] ?? '');
@@ -113,63 +121,52 @@ final class PaymentController
             return;
         }
 
-        if ($localOrder['status'] === 'completed') {
-            $this->jsonWithFreshCsrf(['ok' => true, 'status' => 'COMPLETED', 'public_id' => $localOrder['public_id']]);
+        if ($localOrder['status'] !== 'created') {
+            $this->captureResult($localOrder, $localOrder['status']);
             return;
         }
 
+        $ledger = new CaptureLedger($this->db);
+        $claimed = false;
         try {
             $product = $this->paymentProduct((string)$localOrder['product_slug'], 'paypal');
-            if (!$product) throw new \DomainException('Prodotto non piu acquistabile');
-            $this->checkedProduct($product, (string)$localOrder['amount'], true);
-            $capture = $this->paypal->captureOrder((string)$localOrder['paypal_order_id']);
-            $captureInfo = $capture['purchase_units'][0]['payments']['captures'][0] ?? [];
-            if (!isset($captureInfo['amount']['value']) || (int)round((float)$captureInfo['amount']['value'] * 100) !== (int)round((float)$localOrder['amount'] * 100)
-                || strtoupper((string)($captureInfo['amount']['currency_code'] ?? '')) !== strtoupper((string)$localOrder['currency'])) {
-                throw new \RuntimeException('Capture amount/currency mismatch: manual reconciliation required');
+            if (!$product || (int)$product['id'] !== (int)$localOrder['product_id']) {
+                throw new \DomainException('Prodotto non più acquistabile');
             }
-            $payer = (array)($capture['payer'] ?? []);
-            $payerName = trim((string)($payer['name']['given_name'] ?? '') . ' ' . (string)($payer['name']['surname'] ?? ''));
-            $status = strtoupper((string)($capture['status'] ?? '')) === 'COMPLETED' ? 'completed' : 'approved';
-
-            $update = $this->db->prepare(
-                'UPDATE product_payment_orders
-                 SET status = :status,
-                     paypal_capture_id = :paypal_capture_id,
-                     payer_email = :payer_email,
-                     payer_name = :payer_name,
-                     raw_response_json = :raw_response_json
-                 WHERE id = :id'
-            );
-            $update->execute([
-                'status' => $status,
-                'paypal_capture_id' => (string)($captureInfo['id'] ?? ''),
-                'payer_email' => (string)($payer['email_address'] ?? ''),
-                'payer_name' => $payerName ?: null,
-                'raw_response_json' => json_encode($capture, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                'id' => (int)$localOrder['id'],
-            ]);
-
-            $this->jsonWithFreshCsrf([
-                'ok' => true,
-                'status' => $capture['status'] ?? strtoupper($status),
-                'public_id' => $localOrder['public_id'],
-            ]);
-        } catch (\DomainException $e) {
-            $this->jsonWithFreshCsrf(['ok' => false, 'error' => 'catalog_changed', 'message' => $e->getMessage() . '. Incasso non eseguito; ricarica la pagina.'], 409);
-        } catch (\Throwable $e) {
-            Logger::error('PayPal order capture failed', [
-                'error' => $e->getMessage(),
-                'paypal_order_id' => (string)($localOrder['paypal_order_id'] ?? ''),
-                'local_order_id' => (int)($localOrder['id'] ?? 0),
-            ]);
-            $this->markOrderFailed((int)$localOrder['id'], $e->getMessage());
-            $this->jsonWithFreshCsrf([
-                'ok' => false,
-                'error' => 'paypal_capture_failed',
-                'message' => 'PayPal ha approvato il pagamento, ma la conferma server non e riuscita. Contatta il negozio prima di riprovare.',
-            ], 502);
+            $this->checkedProduct($product, (string)$localOrder['amount'], true);
+            $catalog = CatalogPricing::configuration($this->db, (array)config('catalog', []));
+            $claimed = $ledger->claim($localOrder, $catalog);
+            if (!$claimed) {
+                $this->captureResult($localOrder, 'capturing');
+                return;
+            }
+            $capture = $this->paypal->captureOrder((string)$localOrder['paypal_order_id']);
+            $this->captureResult($localOrder, $ledger->record($localOrder, $capture));
+        } catch (\Throwable $error) {
+            if (!$claimed && $error instanceof \DomainException) {
+                $this->jsonWithFreshCsrf(['ok' => false, 'error' => 'catalog_changed', 'message' => $error->getMessage() . '. Ricarica la pagina.'], 409);
+                return;
+            }
+            if ($claimed) {
+                try {
+                    $ledger->uncertain((int)$localOrder['id']);
+                } catch (\Throwable) {
+                    // The durable 'capturing' state also prevents another capture after a DB outage.
+                }
+            }
+            Logger::error('PayPal capture requires review', ['type' => get_class($error), 'local_order_id' => (int)$localOrder['id']]);
+            $this->captureResult($localOrder, 'reconcile');
         }
+    }
+
+    private function captureResult(array $order, string $status): void
+    {
+        $completed = $status === 'completed';
+        $closed = in_array($status, ['failed','cancelled'], true);
+        $this->jsonWithFreshCsrf([
+            'ok' => !$closed, 'status' => strtoupper($status), 'public_id' => $order['public_id'],
+            'message' => $completed ? 'Pagamento completato.' : 'Incasso non confermato. Contatta il negozio prima di riprovare.',
+        ], $completed ? 200 : ($closed ? 409 : 202));
     }
 
     public function createCryptoRequest(string $slug): void
@@ -199,7 +196,13 @@ final class PaymentController
 
         $deliveryMethod = $this->deliveryMethod($product, (string)($body['delivery_method'] ?? ''));
         $publicId = bin2hex(random_bytes(16));
-        $this->insertLocalOrder($publicId, $product, 'crypto', $deliveryMethod, $amount, 'pending_crypto');
+        try {
+            $stored = $this->insertLocalOrder($publicId, $product, 'crypto', $deliveryMethod, $amount, 'pending_crypto', $body['request_id'] ?? null);
+            $publicId = $stored['public_id'];
+        } catch (\DomainException $error) {
+            $this->jsonWithFreshCsrf(['ok' => false, 'error' => 'catalog_changed', 'message' => $error->getMessage()], 409);
+            return;
+        }
 
         $this->jsonWithFreshCsrf([
             'ok' => true,
@@ -248,7 +251,7 @@ final class PaymentController
         $statement = $this->db->prepare('SELECT * FROM products WHERE slug=:slug LIMIT 1');
         $statement->execute(['slug' => $slug]);
         $product = $statement->fetch(PDO::FETCH_ASSOC);
-        if (!$product) {
+        if (!$product || !empty($product['archived_at']) || str_starts_with((string)($product['sku'] ?? ''), 'BISBUILD-')) {
             return null;
         }
 
@@ -263,11 +266,18 @@ final class PaymentController
     {
         $catalog = CatalogPricing::configuration($this->db, (array)config('catalog', []));
         $expected ??= $this->amountForProduct($product);
+        $method = $product['payment_method'];
         $product = (new RunnerCheckoutVerifier($this->db, $catalog))->refresh((int)$product['id'], $force);
+        if ((int)$product['is_payment_product'] !== 1 || $method !== $product['payment_method']) {
+            throw new \DomainException('Metodo di pagamento non più disponibile');
+        }
         $reason = CatalogSaleGuard::reason($product, $catalog);
         if ($reason !== null) throw new \DomainException('Disponibilita o prezzo non confermati dal fornitore');
         if ($expected === null || !is_numeric($expected) || (int)round((float)$expected * 100) !== (int)round((float)$this->amountForProduct($product) * 100)) {
             throw new \DomainException('Il prezzo e cambiato: verifica il nuovo importo');
+        }
+        if (!$force && CaptureLedger::unreservedStock($this->db, $product) < 1) {
+            throw new \DomainException('Disponibilità esaurita');
         }
         return $product;
     }
@@ -277,8 +287,8 @@ final class PaymentController
      */
     private function amountForProduct(array $product): ?string
     {
-        $amount = $product['sale_price'] ?: $product['price'];
-        if ($amount === null || !is_numeric($amount) || (float)$amount <= 0) {
+        $amount = CatalogPricing::effectivePrice($product);
+        if (!is_finite($amount) || $amount <= 0) {
             return null;
         }
 
@@ -304,34 +314,52 @@ final class PaymentController
     /**
      * @param array<string,mixed> $product
      */
-    private function insertLocalOrder(string $publicId, array $product, string $paymentMethod, string $deliveryMethod, string $amount, string $status): int
+    private function insertLocalOrder(string $publicId, array $product, string $paymentMethod, string $deliveryMethod, string $amount, string $status, mixed $requestId): array
     {
+        if ($requestId !== null && (!is_string($requestId) || !preg_match('/^[a-f0-9]{32}$/D', $requestId))) {
+            throw new \DomainException('Riferimento richiesta non valido');
+        }
+        $requestKey = hash('sha256', session_id() . ':' . ($requestId ?? $publicId));
+        $currency = strtoupper((string)config('paypal.currency', 'EUR'));
         $stmt = $this->db->prepare(
             'INSERT INTO product_payment_orders
-                (public_id, product_id, product_name, product_slug, payment_method, delivery_method, status, currency, amount)
+                (public_id, product_id, product_id_snapshot, product_sku, product_name, product_slug, payment_method, delivery_method, status, currency, amount, request_key)
              VALUES
-                (:public_id, :product_id, :product_name, :product_slug, :payment_method, :delivery_method, :status, :currency, :amount)'
+                (:public_id, :product_id, :id_snapshot, :sku, :product_name, :product_slug, :payment_method, :delivery_method, :status, :currency, :amount, :request_key)
+             ON DUPLICATE KEY UPDATE id=id'
         );
         $stmt->execute([
             'public_id' => $publicId,
             'product_id' => (int)$product['id'],
+            'id_snapshot' => (int)$product['id'],
+            'sku' => $product['sku'] ?? null,
+            'request_key' => $requestKey,
             'product_name' => (string)$product['name'],
             'product_slug' => (string)$product['slug'],
             'payment_method' => $paymentMethod,
             'delivery_method' => $deliveryMethod,
             'status' => $status,
-            'currency' => strtoupper((string)config('paypal.currency', 'EUR')),
+            'currency' => $currency,
             'amount' => $amount,
         ]);
 
-        return (int)$this->db->lastInsertId();
+        $read = $this->db->prepare('SELECT * FROM product_payment_orders WHERE request_key=?');
+        $read->execute([$requestKey]);
+        $order = $read->fetch(PDO::FETCH_ASSOC);
+        if (!$order || (int)$order['product_id'] !== (int)$product['id'] || $order['currency'] !== $currency
+            || $order['payment_method'] !== $paymentMethod || $order['delivery_method'] !== $deliveryMethod
+            || $order['amount'] !== $amount) {
+            throw new \DomainException('La richiesta precedente usa condizioni diverse');
+        }
+        return $order;
     }
 
     private function markOrderFailed(int $orderId, string $reason): void
     {
         try {
             $stmt = $this->db->prepare(
-                'UPDATE product_payment_orders SET status = :status, raw_response_json = :raw_response_json WHERE id = :id'
+                "UPDATE product_payment_orders SET status = :status, raw_response_json = :raw_response_json
+                    WHERE id = :id AND status='created' AND paypal_order_id IS NULL"
             );
             $stmt->execute([
                 'status' => 'failed',

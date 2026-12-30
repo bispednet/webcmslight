@@ -18,215 +18,128 @@ $macros = [
     'accessori'     => ['label' => 'Accessori',      'sub' => 'Tablet, cavi, mouse, webcam, UPS',          'icon' => 'M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z'],
 ];
 
-$totalCount = array_sum($counts);
+use App\Core\View;
+use App\Support\CatalogPage;
+use App\Support\I18n;
 
-function macroIcon(string $path): string
-{
-    return '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="' . $path . '"/></svg>';
+$en = I18n::currentLocale() === 'en';
+$h = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$filters = $catalog['filters'];
+$link = static fn(array $changes): string => $h(CatalogPage::url($changes + ['page' => 1] + $filters));
+if ($en) {
+    $labels = [
+        'smartphone' => ['Smartphones', 'Mobile phones and smartwatches'],
+        'notebook' => ['Laptops', 'For work, study and travel'],
+        'pc-assemblati' => ['PCs', 'Desktops, all-in-ones and mini PCs'],
+        'pc-custom' => ['Custom PCs', 'Built and configured by Bisped'],
+        'componenti' => ['Components', 'CPUs, memory, SSDs, motherboards and cases'],
+        'monitor' => ['Monitors', 'Displays for work, design and home'],
+        'gaming' => ['Gaming', 'Graphics cards, rigs and peripherals'],
+        'connettivita' => ['Connectivity', 'Routers, switches, access points and security'],
+        'server' => ['Servers', 'Servers, NAS, racks and enterprise storage'],
+        'stampa' => ['Printing', 'Printers, multifunction devices and scanners'],
+        'audio-video' => ['Audio & TV', 'Headphones, speakers, TVs and projectors'],
+        'accessori' => ['Accessories', 'Tablets, cables, mice, webcams and UPS units'],
+    ];
+    foreach ($labels as $key => [$title, $text]) {
+        $macros[$key]['label'] = $title;
+        $macros[$key]['sub'] = $text;
+    }
 }
+foreach ($counts as $key => $count) {
+    $macros[$key] ??= ['label' => ucfirst((string)$key), 'sub' => '', 'icon' => ''];
+}
+$totalCount = array_sum($counts);
+$selected = $macros[$filters['cat']] ?? null;
+$subs = $subcats[$filters['cat']] ?? [];
+$sorts = $en
+    ? ['featured'=>'Sort by relevance', 'price_asc'=>'Price low to high', 'price_desc'=>'Price high to low', 'name_asc'=>'Product A-Z', 'newest'=>'Newest']
+    : ['featured'=>'Ordina per rilevanza', 'price_asc'=>'Prezzo crescente', 'price_desc'=>'Prezzo decrescente', 'name_asc'=>'Prodotto A-Z', 'newest'=>'Ultimi inseriti'];
+$all = $en ? 'All' : 'Tutti';
+$client = [
+    'filters' => $filters,
+    'subcats' => $subcats,
+    'macros' => array_map(static fn(array $m): array => ['label' => $m['label'], 'sub' => $m['sub']], $macros),
+    'base' => I18n::localizedUrl('/products', I18n::currentLocale()),
+    'all' => $all,
+];
 ?>
-
-<!-- Header -->
 <section data-animate>
     <div class="mb-2 section-label">Shop Bisped</div>
     <h1 class="font-display text-4xl font-black md:text-5xl lg:text-6xl leading-none" style="color:var(--c-acc)">
-        Catalogo<br>
-        <span style="color:var(--bisped-red)"><?= number_format($totalCount, 0, ',', '.') ?> prodotti disponibili.</span>
+        <?= $en ? 'Catalog' : 'Catalogo' ?><br>
+        <span class="catalog-title"><?= number_format($totalCount, 0, ',', $en ? ',' : '.') ?> <?= $en ? 'products available.' : 'prodotti disponibili.' ?></span>
     </h1>
     <p class="mt-5 max-w-2xl text-muted text-lg">
-        Scegli un reparto, affina per sotto-categoria o cerca direttamente. Disponibilità reale, spedizione rapida.
+        <?= $en ? 'Pick a department, filter by category or search by name. Check availability and delivery options.' : 'Scegli un reparto, affina per sotto-categoria o cerca direttamente. Disponibilità reale, spedizione rapida.' ?>
     </p>
-
-    <!-- Search / sort -->
-    <div class="mt-6 grid max-w-3xl gap-3 sm:grid-cols-[1fr_220px]">
+    <form method="get" action="<?= $client['base'] ?>" role="search" id="catalog-search" class="mt-6 grid max-w-3xl gap-3 sm:grid-cols-[1fr_220px]">
+        <input type="hidden" name="cat" value="<?= $h($filters['cat']) ?>">
+        <input type="hidden" name="sub" value="<?= $h($filters['sub']) ?>">
         <div class="relative">
-            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
-            <input id="product-search" type="search" placeholder="Cerca prodotto, marca, categoria…"
-                   class="form-input pl-9 w-full text-sm" autocomplete="off">
+            <svg aria-hidden="true" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
+            <label for="product-search" class="sr-only"><?= $en ? 'Search products' : 'Cerca prodotti' ?></label>
+            <input id="product-search" type="search" name="q" value="<?= $h($filters['q']) ?>" maxlength="160" placeholder="<?= $en ? 'Search product, brand, category…' : 'Cerca prodotto, marca, categoria…' ?>" class="form-input pl-9 w-full text-sm" autocomplete="off">
         </div>
-        <select id="product-sort" class="form-input text-sm" aria-label="Ordina prodotti">
-            <option value="featured">Ordina: rilevanza</option>
-            <option value="price_asc">Prezzo crescente</option>
-            <option value="price_desc">Prezzo decrescente</option>
-            <option value="name_asc">Prodotto A-Z</option>
-            <option value="newest">Ultimi inseriti</option>
+        <select id="product-sort" name="sort" class="form-input text-sm" aria-label="<?= $en ? 'Sort products' : 'Ordina prodotti' ?>">
+            <?php foreach ($sorts as $value => $label): ?>
+                <option value="<?= $value ?>"<?= $filters['sort'] === $value ? ' selected' : '' ?>><?= $h($label) ?></option>
+            <?php endforeach; ?>
         </select>
-    </div>
-
-    <!-- Macro pills -->
+        <noscript><button type="submit" class="btn-primary"><?= $en ? 'Search' : 'Cerca' ?></button></noscript>
+    </form>
     <div class="mt-5 flex flex-wrap gap-2" id="cat-pills">
-        <button type="button" class="cat-pill active" data-filter="all">
-            Tutti
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(209,25,32,.15);color:var(--bisped-red)"><?= $totalCount ?></span>
-        </button>
-        <?php foreach ($macros as $key => $m): if (empty($counts[$key])) continue; ?>
-            <button type="button" class="cat-pill" data-filter="<?= htmlspecialchars($key, ENT_QUOTES, 'UTF-8') ?>">
-                <?= macroIcon($m['icon']) ?>
-                <?= htmlspecialchars($m['label'], ENT_QUOTES, 'UTF-8') ?>
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(255,255,255,.07);color:var(--c-muted)"><?= (int)$counts[$key] ?></span>
-            </button>
+        <?php foreach (['all' => ['label'=>$all, 'icon'=>'']] + $macros as $key => $m):
+            if ($key !== 'all' && empty($counts[$key])) continue;
+            $active = $filters['cat'] === $key;
+        ?>
+            <a href="<?= $link(['cat'=>$key,'sub'=>'all']) ?>" class="cat-pill<?= $active ? ' active' : '' ?>" data-filter="<?= $h($key) ?>" <?= $active ? 'aria-current="true"' : '' ?>>
+                <?php if ($m['icon'] !== ''): ?>
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="<?= $h($m['icon']) ?>"/></svg>
+                <?php endif; ?>
+                <?= $h($m['label']) ?>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(255,255,255,.07)"><?= (int)($key === 'all' ? $totalCount : $counts[$key]) ?></span>
+            </a>
         <?php endforeach; ?>
     </div>
-
-    <!-- Sub-category pills (popolati via JS) -->
-    <div class="mt-3 flex flex-wrap gap-2" id="sub-pills" hidden></div>
-</section>
-
-<!-- Active reparto heading -->
-<section data-animate>
-    <div id="reparto-head" class="mb-6" hidden>
-        <div class="section-label mb-2" id="reparto-label"></div>
-        <p class="text-muted text-sm" id="reparto-sub"></p>
+    <div class="mt-3 flex flex-wrap gap-2" id="sub-pills" <?= count($subs) < 2 ? 'hidden' : '' ?>>
+        <?php foreach (array_merge([['slug'=>'all','label'=>$all]], $subs) as $sub):
+            $active = $sub['slug'] === $filters['sub'];
+        ?>
+            <a href="<?= $link(['sub'=>$sub['slug']]) ?>" data-sub="<?= $h($sub['slug']) ?>" class="cat-pill cat-pill--sub<?= $active ? ' active' : '' ?>" <?= $active ? 'aria-current="true"' : '' ?>><?= $h($sub['label']) ?><?= isset($sub['n']) ? ' (' . (int)$sub['n'] . ')' : '' ?></a>
+        <?php endforeach; ?>
     </div>
-
-    <!-- Product grid (lazy loaded) -->
-    <div id="product-grid" class="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"></div>
-
-    <!-- Loading / load more / empty -->
+</section>
+<section>
+    <div id="reparto-head" class="mb-6" <?= $selected ? '' : 'hidden' ?>>
+        <h2 class="section-label mb-2" id="reparto-label"><?= $h($selected['label'] ?? '') ?></h2>
+        <p class="text-muted text-sm" id="reparto-sub"><?= $h($selected['sub'] ?? '') ?></p>
+    </div>
+    <div id="product-grid" class="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <?php View::renderPartial('public/partials/product-grid', ['items' => $catalog['items']]); ?>
+    </div>
     <div class="mt-8 text-center">
-        <div id="grid-loading" class="text-sm text-muted" hidden>Caricamento…</div>
-        <button id="load-more" type="button" class="btn-outline" hidden>Carica altri prodotti</button>
-        <p id="no-results" class="text-sm" style="color:var(--c-muted)" hidden>
-            Nessun prodotto trovato. <a href="/contatti" style="color:var(--bisped-red)">Richiedicelo →</a>
+        <div id="grid-loading" class="text-sm text-muted" role="status" hidden><?= $en ? 'Loading…' : 'Caricamento…' ?></div>
+        <div id="grid-count" role="status" class="sr-only"></div>
+        <a id="previous-page" href="<?= $link(['page'=>max(1,$filters['page']-1)]) ?>" class="btn-outline" <?= $filters['page'] <= 1 ? 'hidden' : '' ?>><?= $en ? 'Previous page' : 'Pagina precedente' ?></a>
+        <a id="load-more" href="<?= $link(['page'=>$filters['page']+1]) ?>" class="btn-outline" <?= $catalog['hasMore'] ? '' : 'hidden' ?>><?= $en ? 'Load more products' : 'Carica altri prodotti' ?></a>
+        <p id="no-results" class="text-sm text-muted" <?= $catalog['items'] ? 'hidden' : '' ?>>
+            <?= $en ? 'No products found.' : 'Nessun prodotto trovato.' ?> <a href="/contatti" class="text-pri"><?= $en ? 'Ask us →' : 'Richiedicelo →' ?></a>
         </p>
+        <div id="catalog-error" role="alert" hidden>
+            <?= $en ? 'Could not load products.' : 'Errore di caricamento.' ?>
+            <button type="button" class="btn-outline" id="catalog-retry"><?= $en ? 'Retry' : 'Riprova' ?></button>
+        </div>
     </div>
 </section>
-
-<!-- CTA -->
 <section class="cta-strip" data-animate>
     <div class="grid md:grid-cols-[1fr_auto] gap-6 items-center">
         <div>
-            <h2 class="font-display text-2xl font-black" style="color:var(--c-acc)">Non trovi quello che cerchi?</h2>
-            <p class="mt-2 text-muted">Bisped può ordinare qualsiasi prodotto tech. Contattaci con marca, modello o utilizzo previsto.</p>
+            <h2 class="font-display text-2xl font-black" style="color:var(--c-acc)"><?= $en ? 'Can’t find what you need?' : 'Non trovi quello che cerchi?' ?></h2>
+            <p class="mt-2 text-muted"><?= $en ? 'Tell us the model, brand or how you plan to use it. We can order it for you.' : 'Bisped può ordinare qualsiasi prodotto tech. Contattaci con marca, modello o utilizzo previsto.' ?></p>
         </div>
-        <a href="/contatti" class="btn-primary">Richiedi un prodotto</a>
+        <a href="/contatti" class="btn-primary"><?= $en ? 'Request a product' : 'Richiedi un prodotto' ?></a>
     </div>
 </section>
-
-<script>
-(function () {
-    const SUBCATS = <?= json_encode($subcats, JSON_UNESCAPED_UNICODE) ?>;
-    const macroLabels = <?= json_encode(array_map(fn($m) => $m, $macros), JSON_UNESCAPED_UNICODE) ?>;
-
-    const search   = document.getElementById('product-search');
-    const sortSel  = document.getElementById('product-sort');
-    const catPills = document.querySelectorAll('#cat-pills [data-filter]');
-    const subWrap  = document.getElementById('sub-pills');
-    const grid     = document.getElementById('product-grid');
-    const loading  = document.getElementById('grid-loading');
-    const loadMore = document.getElementById('load-more');
-    const noRes    = document.getElementById('no-results');
-    const head     = document.getElementById('reparto-head');
-    const headLbl  = document.getElementById('reparto-label');
-    const headSub  = document.getElementById('reparto-sub');
-
-    let activeCat = 'all', activeSub = 'all', page = 1, busy = false, hasMore = false, q = '', sort = 'featured';
-    let searchTimer = null;
-
-    function fetchPage(reset) {
-        if (busy) return;
-        busy = true;
-        if (reset) { page = 1; grid.innerHTML = ''; }
-        loading.hidden = false;
-        loadMore.hidden = true;
-        noRes.hidden = true;
-
-        const url = `/products/load?cat=${encodeURIComponent(activeCat)}&sub=${encodeURIComponent(activeSub)}&q=${encodeURIComponent(q)}&sort=${encodeURIComponent(sort)}&page=${page}`;
-        fetch(url)
-            .then(r => r.json())
-            .then(data => {
-                grid.insertAdjacentHTML('beforeend', data.html);
-                hasMore = data.hasMore;
-                loadMore.hidden = !hasMore;
-                noRes.hidden = !(data.total === 0);
-                if (window.bispedAnimate) window.bispedAnimate();
-            })
-            .catch(() => { noRes.hidden = false; noRes.textContent = 'Errore di caricamento. Riprova.'; })
-            .finally(() => { loading.hidden = true; busy = false; });
-    }
-
-    function buildSubPills() {
-        subWrap.innerHTML = '';
-        const subs = SUBCATS[activeCat] || [];
-        if (activeCat === 'all' || subs.length <= 1) { subWrap.hidden = true; return; }
-        subWrap.appendChild(makeSubPill('all', 'Tutti', true));
-        subs.forEach(s => subWrap.appendChild(makeSubPill(s.slug, s.label + ' (' + s.n + ')', false)));
-        subWrap.hidden = false;
-    }
-
-    function makeSubPill(slug, label, active) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'cat-pill cat-pill--sub' + (active ? ' active' : '');
-        b.textContent = label;
-        b.addEventListener('click', () => {
-            subWrap.querySelectorAll('button').forEach(p => p.classList.remove('active'));
-            b.classList.add('active');
-            activeSub = slug;
-            fetchPage(true);
-        });
-        return b;
-    }
-
-    function updateHead() {
-        if (activeCat === 'all') { head.hidden = true; return; }
-        const m = macroLabels[activeCat];
-        if (!m) { head.hidden = true; return; }
-        headLbl.textContent = m.label;
-        headSub.textContent = m.sub;
-        head.hidden = false;
-    }
-
-    catPills.forEach(pill => {
-        pill.addEventListener('click', () => {
-            catPills.forEach(p => p.classList.remove('active'));
-            pill.classList.add('active');
-            activeCat = pill.dataset.filter;
-            activeSub = 'all';
-            buildSubPills();
-            updateHead();
-            fetchPage(true);
-            window.scrollTo({ top: head.offsetTop - 90, behavior: 'smooth' });
-        });
-    });
-
-    search.addEventListener('input', () => {
-        clearTimeout(searchTimer);
-        searchTimer = setTimeout(() => { q = search.value.trim(); fetchPage(true); }, 300);
-    });
-
-    sortSel.addEventListener('change', () => {
-        sort = sortSel.value;
-        fetchPage(true);
-    });
-
-    loadMore.addEventListener('click', () => { page++; fetchPage(false); });
-
-    // Deep-link: ?cat=gaming&sub=schede-video pre-seleziona reparto/sotto-categoria
-    const params  = new URLSearchParams(window.location.search);
-    const initCat = params.get('cat');
-    const initSub = params.get('sub');
-    const initSort = params.get('sort');
-    if (initSort && sortSel.querySelector(`[value="${CSS.escape(initSort)}"]`)) {
-        sort = initSort;
-        sortSel.value = initSort;
-    }
-    if (initCat && macroLabels[initCat]) {
-        activeCat = initCat;
-        catPills.forEach(p => p.classList.toggle('active', p.dataset.filter === initCat));
-        buildSubPills();
-        updateHead();
-        if (initSub) {
-            activeSub = initSub;
-            subWrap.querySelectorAll('button').forEach(b => {
-                const match = (b.textContent.trim().toLowerCase().startsWith(
-                    (SUBCATS[initCat] || []).find(s => s.slug === initSub)?.label.toLowerCase() || '\0'));
-                b.classList.toggle('active', match);
-            });
-        }
-    }
-
-    // Caricamento iniziale
-    fetchPage(true);
-})();
-</script>
+<script type="application/json" id="catalog-data"><?= json_encode($client, JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) ?></script>
+<script defer src="/assets/js/catalog.js?v=frontend-2"></script>

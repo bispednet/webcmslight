@@ -52,12 +52,24 @@ final class AiConciergeController extends Controller
     private function advance(?string $choice): void
     {
         try {
+            Session::ensureStarted();
+            $raw = $this->payload();
+            $key = is_string($raw['request_id'] ?? null) ? $raw['request_id'] : '';
+            $retry = preg_match('/^[a-f0-9]{32}$/D',$key) === 1;
+            $digest = hash('sha256',json_encode([$key,$raw['conversation_id'] ?? '',$raw['message'] ?? '',$raw['choice'] ?? '',$raw['consent_privacy'] ?? null]));
+            $previous = $_SESSION['concierge_last'] ?? [];
+            if ($retry && ($previous['until'] ?? 0)>time() && hash_equals($previous['digest'],$digest)) {
+                Response::json($previous['response'] + ['csrf'=>Csrf::token()]);
+                return;
+            }
             $payload = $this->authorizedPayload();
             if ($choice === null) {
                 $choice = is_string($payload['choice'] ?? null) ? $payload['choice'] : null;
             }
             $message = is_string($payload['message'] ?? null) ? $payload['message'] : '';
-            $result = $this->service()->advance((string)($payload['conversation_id'] ?? ''), session_id(), $message, $choice ?: null);
+            $result = $this->service()->advance((string)($payload['conversation_id'] ?? ''), session_id(), $message, $choice ?: null,
+                is_bool($payload['consent_privacy'] ?? null) ? $payload['consent_privacy'] : null);
+            if ($retry) $_SESSION['concierge_last'] = ['digest'=>$digest,'until'=>time()+600,'response'=>$result];
             Response::json($result + ['csrf' => Csrf::token()]);
         } catch (\Throwable $e) {
             $this->error($e);
@@ -105,6 +117,8 @@ final class AiConciergeController extends Controller
     private function error(\Throwable $e): void
     {
         $status = $e instanceof \InvalidArgumentException ? 422 : 400;
-        Response::json(['error' => $e->getMessage(), 'csrf' => Csrf::token()], $status);
+        $message = in_array($e->getMessage(),['Sessione scaduta. Riapri il concierge.','Troppe richieste ravvicinate. Attendi un minuto.','Scrivi un messaggio.'],true)
+            ? $e->getMessage() : ($this->locale()==='en' ? 'Unable to send. Please try again.' : 'Invio non riuscito. Riprova.');
+        Response::json(['error' => $message, 'csrf' => Csrf::token()], $status);
     }
 }

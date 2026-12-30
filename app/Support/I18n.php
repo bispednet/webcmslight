@@ -5,60 +5,153 @@ namespace App\Support;
 
 final class I18n
 {
+    /** Canonical public routes. Do not invent translations for brand pages. */
+    private const ROUTES = [
+        '/' => '/en/',
+        '/azienda' => '/en/company',
+        '/dove' => '/en/find-us',
+        '/servizi' => '/en/services',
+        '/ai' => '/en/ai',
+        '/ai-locale' => '/en/local-ai',
+        '/sostenibilita' => '/en/sustainability',
+        '/contatti' => '/en/contact',
+        '/appuntamenti' => '/en/appointments',
+        '/teleassistenza' => '/en/remote-support',
+        '/aiuto' => '/en/help',
+        '/invita' => '/en/invite',
+        '/area-clienti' => '/en/customer-area',
+        '/products' => '/en/products',
+        '/register' => '/en/register',
+        '/login' => '/en/login',
+        '/legal' => '/en/legal',
+        '/ritiro' => '/en/ritiro',
+        '/recesso' => '/en/withdrawal',
+        '/blog' => '/en/blog',
+        '/faq' => '/en/faq',
+        '/newsletter' => '/en/newsletter',
+        '/newsletter/confirm' => '/en/newsletter/confirm',
+        '/newsletter/unsubscribe' => '/en/newsletter/unsubscribe',
+    ];
+
+    private const ALIASES = [
+        '/it' => '/', '/chi-siamo' => '/azienda', '/dove-siamo' => '/dove',
+        '/negozio' => '/products', '/prodotti' => '/products',
+        '/contact' => '/contatti', '/appointments' => '/appuntamenti',
+    ];
+
     public static function currentLocale(): string
     {
         $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-        return str_starts_with($path, '/en') ? 'en' : 'it';
+        return $path === '/en' || str_starts_with($path, '/en/') ? 'en' : 'it';
     }
 
-    public static function translateHtml(string $html): string
+    /** @return array{it:string,en:string}|null */
+    public static function routePair(string $url): ?array
     {
-        if (self::currentLocale() !== 'en' || str_starts_with(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/admin')) {
-            return $html;
+        if (!str_starts_with($url, '/') || str_starts_with($url, '//')) {
+            return null;
         }
-
-        $html = strtr($html, self::dictionary());
-        return preg_replace_callback(
-            '/\b(href|action)="(\/[^"]*)"/',
-            static fn(array $match): string => $match[1] . '="' . self::localizedUrl($match[2], 'en') . '"',
-            $html
-        ) ?? $html;
+        $path = rtrim(substr($url, 0, strcspn($url, '?#')), '/') ?: '/';
+        if (str_starts_with($path, '/it/')) {
+            $path = substr($path, 3);
+        }
+        $path = self::ALIASES[$path] ?? $path;
+        if ($path === '/en') {
+            $path = '/en/';
+        }
+        if (preg_match('~^/(?:en/)?(products|prodotti|blog)/([^/]+)(/quote)?$~D', $path, $parts)) {
+            if ($parts[1] === 'blog' && isset($parts[3])) {
+                return null;
+            }
+            $it = ($parts[1] === 'blog' ? '/blog/' : '/products/') . $parts[2] . ($parts[3] ?? '');
+            return ['it' => $it, 'en' => '/en' . $it];
+        }
+        $it = isset(self::ROUTES[$path]) ? $path : array_search($path, self::ROUTES, true);
+        return $it === false ? null : ['it' => $it, 'en' => self::ROUTES[$it]];
     }
 
     public static function localizedUrl(string $url, string $locale): string
     {
-        if ($locale !== 'en' || str_starts_with($url, '/en') || str_starts_with($url, '//') || str_contains($url, 'lang=it')) {
-            return $url;
+        $pair = self::routePair($url);
+        return isset($pair[$locale]) ? $pair[$locale] . substr($url, strcspn($url, '?#')) : $url;
+    }
+
+    public static function translateHtml(string $html): string
+    {
+        if (self::currentLocale() !== 'en') {
+            return $html;
         }
-        $map = [
-            '/aiuto' => '/en/help',
-            '/invita' => '/en/invite',
-            '/teleassistenza' => '/en/remote-support',
-            '/sostenibilita' => '/en/sustainability',
-            '/appuntamenti' => '/en/appointments',
-            '/area-clienti' => '/en/customer-area',
-            '/contatti' => '/en/contact',
-            '/azienda' => '/en/company',
-            '/servizi' => '/en/services',
-            '/products' => '/en/products',
-            '/register' => '/en/register',
-            '/login' => '/en/login',
-            '/legal' => '/en/legal',
-            '/ritiro' => '/en/ritiro',
-            '/dove' => '/en/find-us',
-            '/blog' => '/en/blog',
-            '/faq' => '/en/faq',
-            '/' => '/en/',
+
+        // Translate legacy labels without changing scripts, form values, signed
+        // links, product identifiers or text typed into a textarea.
+        $dictionary = self::dictionary();
+        $dictionary['Altro'] = 'More';
+        $dictionary += [
+            'Bisped WhatsApp guidato' => 'Bisped guided WhatsApp',
+            'WhatsApp guidato' => 'Guided WhatsApp',
+            'Apri WhatsApp' => 'Open WhatsApp',
+            'Scrivici su WhatsApp' => 'Contact us on WhatsApp',
+            'Scrivi il problema...' => 'Describe the issue...',
+            'Chiudi' => 'Close',
+            'Invia' => 'Send',
         ];
-        foreach ($map as $it => $en) {
-            if ($url === $it) {
-                return $en;
-            }
-            if ($it !== '/' && str_starts_with($url, $it) && in_array($url[strlen($it)] ?? '', ['/', '?', '#'], true)) {
-                return $en . substr($url, strlen($it));
-            }
-        }
-        return $url;
+        return preg_replace_callback(
+            '~<(script|style|textarea)\b[^>]*>.*?</\1\s*>|<[^>]+>|[^<]+~is',
+            static function (array $match) use ($dictionary): string {
+                $part = $match[0];
+                if (isset($match[1])) {
+                    return $part;
+                }
+                if ($part[0] !== '<') {
+                    $text = trim($part);
+                    if ($text === '') return $part;
+                    if (isset($dictionary[$text])) {
+                        return str_replace($text, $dictionary[$text], $part);
+                    }
+                    // English copy and product model numbers can contain words
+                    // from the old UI dictionary (e.g. Smartphone, Data, Ora).
+                    $part = strtr($part, self::phrases());
+                    if (str_contains($part, ' · ') || str_contains($part, ' | ')) {
+                        $parts = preg_split('/( [·|] )/u', $part, -1, PREG_SPLIT_DELIM_CAPTURE);
+                        if ($parts !== false) {
+                            foreach ($parts as $index => $segment) {
+                                $key = trim($segment);
+                                if (isset($dictionary[$key])) {
+                                    $parts[$index] = str_replace($key, $dictionary[$key], $segment);
+                                }
+                            }
+                            return implode('', $parts);
+                        }
+                    }
+                    return $part;
+                }
+                return preg_replace_callback(
+                    '/\s(href|action|placeholder|aria-label|alt|title|content)="([^"]*)"/',
+                    static function (array $attr) use ($dictionary): string {
+                        [$all, $name, $value] = $attr;
+                        if ($name === 'href' || $name === 'action') {
+                            if (str_contains($value, 'lang=it')) {
+                                return $all;
+                            }
+                            $value = self::localizedUrl($value, 'en');
+                        } else {
+                            $value = $dictionary[$value] ?? $value;
+                        }
+                        return ' ' . $name . '="' . $value . '"';
+                    },
+                    $part
+                ) ?? $part;
+            },
+            $html
+        ) ?? $html;
+    }
+
+    /** Translate multi-word fragments in legacy paragraphs only. */
+    private static function phrases(): array
+    {
+        static $phrases;
+        return $phrases ??= array_filter(self::dictionary(), static fn(string $key): bool =>
+            str_contains($key, ' ') && !str_contains($key, '<'), ARRAY_FILTER_USE_KEY);
     }
 
     /**

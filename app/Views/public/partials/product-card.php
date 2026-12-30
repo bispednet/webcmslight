@@ -1,6 +1,10 @@
 <?php
 /** @var array $product */
 use App\Support\AdminMode;
+use App\Services\Catalog\CatalogSaleGuard;
+use App\Services\Catalog\CatalogPricing;
+
+$cardEnglish = \App\Support\I18n::currentLocale() === 'en';
 
 if (!function_exists('bisped_product_category_label')) {
     function bisped_product_category_label(string $category): string
@@ -20,13 +24,15 @@ $categoryLabel = bisped_product_category_label($category);
 $imgUrl   = trim((string)($product['image_url'] ?? ''));
 $sku      = trim((string)($product['sku'] ?? ''));
 $paymentMethod = (string)($product['payment_method'] ?? 'none');
-$payLaterEnabled = (int)($product['is_payment_product'] ?? 0) === 1
+$canPay = (int)($product['is_payment_product'] ?? 0) === 1
+    && CatalogSaleGuard::hasStock($product) && CatalogPricing::effectivePrice($product) > 0;
+$payLaterEnabled = $canPay
     && $paymentMethod === 'paypal'
     && !empty($product['paypal_pay_later_enabled']);
 
 // Price logic
 $regularPrice = $product['price'] ?? null;
-$salePrice    = $product['sale_price'] ?? null;
+$salePrice    = (float)($product['sale_price'] ?? 0) ?: null;
 $isConfigurablePc = $category === 'pc-custom';
 $displayPrice = $isConfigurablePc ? $regularPrice : ($salePrice ?: $regularPrice);
 $isSale       = !$isConfigurablePc && $salePrice && $regularPrice && (float)$salePrice < (float)$regularPrice;
@@ -34,15 +40,15 @@ $isSale       = !$isConfigurablePc && $salePrice && $regularPrice && (float)$sal
 // Stock
 $rawStock = strtolower(trim((string)($product['stock_status'] ?? '')));
 $stockQty = (int)($product['stock_qty'] ?? 0);
-if (in_array($rawStock, ['instock', 'in-stock', 'disponibile', '1', 'true'], true)) {
+if (CatalogSaleGuard::hasStock($product)) {
     $stockClass = 'badge-stock--in';
-    $stockLabel = $stockQty > 0 ? 'Disponibile · ' . $stockQty . ' pz' : 'Disponibile';
+    $stockLabel = $cardEnglish ? 'In stock · ' . $stockQty : 'Disponibile · ' . $stockQty . ' pz';
 } elseif ($rawStock === '' || in_array($rawStock, ['onrequest', 'su richiesta'], true)) {
     $stockClass = 'badge-stock--ask';
-    $stockLabel = 'Su richiesta';
+    $stockLabel = $cardEnglish ? 'On request' : 'Su richiesta';
 } else {
     $stockClass = 'badge-stock--out';
-    $stockLabel = 'Non disp.';
+    $stockLabel = $cardEnglish ? 'Unavailable' : 'Non disp.';
 }
 
 $priceFormatted = $displayPrice ? '€ ' . number_format((float)$displayPrice, 2, ',', '.') : null;
@@ -90,8 +96,8 @@ foreach ($catSlugs as $k => $v) {
     <div class="product-card__body">
         <div class="product-card__cat"><?= htmlspecialchars($categoryLabel, ENT_QUOTES, 'UTF-8') ?></div>
         <?php if ($payLaterEnabled): ?>
-            <div class="mt-1 text-[10px] font-bold uppercase tracking-wide" style="color:var(--bisped-red)">PayPal 3 rate</div>
-        <?php elseif ((int)($product['is_payment_product'] ?? 0) === 1 && $paymentMethod === 'crypto'): ?>
+            <div class="mt-1 text-[10px] font-bold uppercase tracking-wide" style="color:var(--bisped-red)"><?= $cardEnglish ? 'PayPal Pay in 3' : 'PayPal 3 rate' ?></div>
+        <?php elseif ($canPay && $paymentMethod === 'crypto'): ?>
             <div class="mt-1 text-[10px] font-bold uppercase tracking-wide" style="color:var(--c-stock-ok)">Crypto</div>
         <?php endif; ?>
 
@@ -107,13 +113,13 @@ foreach ($catSlugs as $k => $v) {
                 <?php endif; ?>
                 <?php if ($priceFormatted): ?>
                     <div class="product-card__price"><?= htmlspecialchars($priceFormatted, ENT_QUOTES, 'UTF-8') ?></div>
-                    <div class="price-iva">IVA incl.</div>
+                    <div class="price-iva"><?= $cardEnglish ? 'VAT incl.' : 'IVA incl.' ?></div>
                 <?php else: ?>
-                    <div class="product-card__price" style="font-size:14px;color:var(--c-muted)">Richiedi prezzo</div>
+                    <div class="product-card__price" style="font-size:14px;color:var(--c-muted)"><?= $cardEnglish ? 'Request a price' : 'Richiedi prezzo' ?></div>
                 <?php endif; ?>
                 <div class="badge-stock <?= $stockClass ?>" style="margin-top:6px"><?= htmlspecialchars($stockLabel, ENT_QUOTES, 'UTF-8') ?></div>
             </div>
-            <span class="product-card__cta">Dettagli →</span>
+            <span class="product-card__cta"><?= $cardEnglish ? 'Details' : 'Dettagli' ?> →</span>
         </div>
     </div>
 </div>

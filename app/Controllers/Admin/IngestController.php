@@ -13,19 +13,18 @@ use PDO;
 final class IngestController extends Controller
 {
     private PDO $db;
-    private string $ingestScript;
 
     public function __construct()
     {
         $this->db           = Database::connection();
-        $this->ingestScript = dirname(__DIR__, 3) . '/scripts/auto-update/ingest.php';
     }
 
     public function index(): void
     {
         $log     = $this->getRecentLog();
         $sources = $this->loadSources();
-        $this->view('admin/ingest', compact('log', 'sources'));
+        $runs = $this->db->query('SELECT * FROM editorial_runs ORDER BY id DESC LIMIT 10')->fetchAll();
+        $this->view('admin/ingest', compact('log', 'sources', 'runs'));
     }
 
     public function run(): void
@@ -43,16 +42,10 @@ final class IngestController extends Controller
             $category = 'all';
         }
 
-        $phpBin = escapeshellarg(dirname(__DIR__, 3) . '/runtime/bin/frankenphp');
-        $script = escapeshellarg($this->ingestScript);
-        $flag   = $category === 'all' ? '--all' : '--source=' . escapeshellarg($category);
-
-        // Run async — output to log file
-        $logFile = dirname(__DIR__, 3) . '/storage/ingest-' . date('Ymd-His') . '.log';
-        $cmd     = "{$phpBin} php-cli {$script} {$flag} --verbose > " . escapeshellarg($logFile) . " 2>&1 &";
-        exec($cmd);
-
-        Flash::set('ingest_ok', "Ingestion avviata in background (categoria: {$category}). Aggiorna tra qualche minuto.");
+        $query = $this->db->prepare("INSERT INTO editorial_runs(source,item_limit,created_at)
+            SELECT ?,5,UTC_TIMESTAMP() WHERE NOT EXISTS (SELECT 1 FROM editorial_runs WHERE source=? AND state IN ('queued','running'))");
+        $query->execute([$category,$category]);
+        Flash::set('ingest_ok', $query->rowCount() ? 'Richiesta in coda. Controlla qui gli esiti e verifica le bozze nel blog.' : 'Richiesta già in coda o in lavorazione.');
         $this->redirect('/admin/ingest');
     }
 

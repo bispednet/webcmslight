@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import net from 'node:net';
+import { runtimeProfile } from './runtime-profile.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const local = path.join(root, '.local');
@@ -23,9 +24,9 @@ if (!fs.existsSync(secretsFile)) fs.writeFileSync(secretsFile, JSON.stringify({
   agent_api_key: crypto.randomBytes(32).toString('hex'), allow_ai: false,
 }, null, 2), { mode: 0o600 });
 const config = JSON.parse(fs.readFileSync(secretsFile, 'utf8'));
-const normalized = value => value.replaceAll('\\', '/');
-fs.writeFileSync(path.join(root, 'runtime/mysql.ini'), `[mysqld]\nbasedir="${normalized(mysql)}"\ndatadir="${normalized(path.join(root, 'runtime/mysql-data'))}"\nport=${config.mysql_port}\nbind-address=127.0.0.1\nmysqlx=0\nskip-name-resolve=1\ncharacter-set-server=utf8mb4\ncollation-server=utf8mb4_unicode_ci\nmax_allowed_packet=64M\nlocal-infile=0\nlog-error="${normalized(path.join(local, 'logs/mysql.log'))}"\n`);
-fs.writeFileSync(path.join(root, 'runtime/php/php.ini'), `[PHP]\nextension_dir="${normalized(path.join(root, 'runtime/php/ext'))}"\nextension=curl\nextension=ftp\nextension=fileinfo\nextension=gd\nextension=intl\nextension=mbstring\nextension=mysqli\nextension=openssl\nextension=pdo_mysql\nextension=zip\ndate.timezone=Europe/Rome\nmemory_limit=256M\nmax_execution_time=120\npost_max_size=32M\nupload_max_filesize=24M\ndisplay_errors=Off\nlog_errors=On\nerror_log="${normalized(path.join(local, 'logs/php.log'))}"\nsession.save_path="${normalized(path.join(local, 'sessions'))}"\nsession.use_strict_mode=1\nSMTP=127.0.0.1\nsmtp_port=${config.smtp_port}\nsendmail_from=noreply@bisped.local\nmail.log="${normalized(path.join(local, 'logs/mail.log'))}"\ncurl.cainfo="${normalized(path.join(root, 'runtime/php/cacert.pem'))}"\nopenssl.cafile="${normalized(path.join(root, 'runtime/php/cacert.pem'))}"\n`);
+const profile = runtimeProfile(root, config, 'offline');
+fs.writeFileSync(path.join(root, 'runtime/mysql.ini'), profile.mysqlIni);
+fs.writeFileSync(path.join(root, 'runtime/php/php.ini'), profile.phpIni);
 if (fs.existsSync(path.join(root, '.env.php')) && !fs.readFileSync(path.join(root, '.env.php'), 'utf8').includes('scripts/dev/local-config.php')) throw new Error('.env.php preesistente: conservarlo e verificare prima di sostituirlo');
 fs.writeFileSync(path.join(root, '.env.php'), "<?php\nreturn require __DIR__ . '/scripts/dev/local-config.php';\n", { mode: 0o600 });
 fs.writeFileSync(path.join(local, 'mysql-client.ini'), `[client]\nhost=127.0.0.1\nport=${config.mysql_port}\nuser=bisped_local\npassword=${config.database_password}\ndefault-character-set=utf8mb4\n`, { mode: 0o600 });

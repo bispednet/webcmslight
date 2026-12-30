@@ -23,6 +23,8 @@ Options -Indexes
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    RewriteRule ^(public/)?(install|_setup-check)\.php$ - [F,L]
+
     # Blocca accesso diretto alle cartelle applicative (mai servite dal web)
     RewriteRule ^(app|database|docs|scripts|storage|runtime|\.git|\.github)(/|$) - [F,L]
 

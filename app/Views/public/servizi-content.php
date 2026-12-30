@@ -102,6 +102,10 @@ $services = [
                     Non solo tecnologia da scaffale:<br class="hidden md:block"> software e AI che lavorano per la tua azienda.
                 </h2>
                 <p class="mt-5 max-w-2xl text-base leading-7" style="color:var(--c-muted)">Progettiamo applicativi su misura e soluzioni di intelligenza artificiale pensate per i processi reali delle imprese: automatizzare attività ripetitive, rispondere ai clienti, presidiare i canali online e liberare tempo alle persone. Dall'idea al rilascio, seguiamo tutto noi.</p>
+                <div class="mt-5 flex flex-wrap gap-5 font-bold" style="color:var(--c-acc)">
+                    <a class="underline" href="/ai"><?= \App\Support\I18n::currentLocale() === 'en' ? 'AI consulting' : 'Consulenza AI' ?></a>
+                    <a class="underline" href="/ai-locale"><?= \App\Support\I18n::currentLocale() === 'en' ? 'Local AI' : 'AI locale' ?></a>
+                </div>
             </div>
         </div>
 

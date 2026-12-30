@@ -39,7 +39,7 @@ $db->exec(
     "CREATE TABLE IF NOT EXISTS product_payment_orders (
         id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
         public_id CHAR(32) NOT NULL UNIQUE,
-        product_id INT UNSIGNED NOT NULL,
+        product_id INT UNSIGNED NULL,
         product_name VARCHAR(190) NOT NULL,
         product_slug VARCHAR(150) NOT NULL,
         payment_method ENUM('paypal','crypto') NOT NULL,
@@ -54,11 +54,13 @@ $db->exec(
         raw_response_json JSON NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+        FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL,
         INDEX idx_product_payment_orders_product (product_id),
         INDEX idx_product_payment_orders_status (status),
         INDEX idx_product_payment_orders_paypal_order (paypal_order_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
 );
 
+$upgrade = require dirname(__DIR__) . '/database/migrations/002-commerce.php';
+$upgrade($db);
 fwrite(STDOUT, "Payments schema ready.\n");

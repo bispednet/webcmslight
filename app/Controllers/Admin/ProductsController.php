@@ -113,17 +113,27 @@ final class ProductsController extends Controller
         unset($input['features']);
         unset($input['_upload_error']);
 
-        $errors = $this->validate($input, $features, (int)$id);
+        $automatic = \App\Services\Catalog\CatalogSaleGuard::managed($product) || str_starts_with((string)$product['sku'], 'BISBUILD-');
+        if ($automatic) {
+            // Stale admin forms must never write stock or prices over a newer sync.
+            foreach (['stock_qty','stock_status','price','sale_price','sku'] as $field) {
+                unset($input[$field]);
+            }
+        }
+        $errors = $this->validate($input + $product, $features, (int)$id);
         if ($uploadError !== null) {
             $errors[] = $uploadError;
         }
         if ($errors) {
-            $this->renderForm($input + ['id' => $id], $features, $errors, 'Edit Product', "/admin/products/update/{$id}", 'edit');
+            $this->renderForm($input + $product, $features, $errors, 'Edit Product', "/admin/products/update/{$id}", 'edit');
             return;
         }
 
         $this->products->update($id, $input);
         $this->syncFeatures((int)$id, $features);
+        if (!empty($product['archived_at']) && ($_POST['restore_archived'] ?? null) === '1') {
+            $this->db->prepare('UPDATE products SET archived_at=NULL WHERE id=?')->execute([$id]);
+        }
 
         Flash::set('admin.products.notice', 'Product updated successfully.');
         $this->redirect('/admin/products');
@@ -139,10 +149,8 @@ final class ProductsController extends Controller
             $this->redirect('/admin/products');
         }
 
-        $this->syncFeatures((int)$id, []);
-        $this->products->delete($id);
-
-        Flash::set('admin.products.notice', 'Product deleted.');
+        $this->db->prepare('UPDATE products SET archived_at=UTC_TIMESTAMP(),is_payment_product=0 WHERE id=? AND archived_at IS NULL')->execute([$id]);
+        Flash::set('admin.products.notice', 'Prodotto archiviato. Lo storico degli ordini è stato conservato.');
         $this->redirect('/admin/products');
     }
 
@@ -215,6 +223,9 @@ final class ProductsController extends Controller
             'sale_price' => $this->decimalOrNull($source['sale_price'] ?? null),
             'campaign_label' => trim((string)($source['campaign_label'] ?? '')),
             'stock_status' => trim((string)($source['stock_status'] ?? '')),
+            'stock_qty' => filter_var($source['stock_qty'] ?? 0, FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 0, 'max_range' => 4294967295],
+            ]),
             'featured_order' => max(0, (int)($source['featured_order'] ?? 0)),
             'content_html' => (string)($source['content_html'] ?? ''),
             'is_payment_product' => $isPaymentProduct,
@@ -261,14 +272,20 @@ final class ProductsController extends Controller
             $errors[] = 'Icon key is required.';
         }
 
+        if (($product['stock_qty'] ?? null) === false) {
+            $errors[] = 'Indica una quantità intera maggiore o uguale a zero.';
+        }
         if (empty($features)) {
             $errors[] = 'Add at least one feature.';
         }
 
         if (($product['is_payment_product'] ?? 0) && in_array($product['payment_method'], ['paypal', 'crypto'], true)) {
-            $amount = $product['sale_price'] ?: $product['price'];
-            if ($amount === null || (float)$amount <= 0) {
+            $amount = \App\Services\Catalog\CatalogPricing::effectivePrice($product);
+            if ($amount <= 0) {
                 $errors[] = 'A payable product needs a price greater than zero.';
+            }
+            if (str_starts_with((string)($product['sku'] ?? ''), 'BISBUILD-')) {
+                $errors[] = 'Per i PC configurabili è necessario richiedere un preventivo con la distinta selezionata.';
             }
             if (($product['image_url'] ?? '') === '') {
                 $errors[] = 'A payable product needs an image URL or uploaded photo.';
@@ -368,6 +385,7 @@ final class ProductsController extends Controller
             'sale_price' => null,
             'campaign_label' => '',
             'stock_status' => '',
+            'stock_qty' => 0,
             'featured_order' => 0,
             'content_html' => '',
             'is_payment_product' => 0,

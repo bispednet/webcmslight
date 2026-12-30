@@ -11,6 +11,7 @@ View::renderPartial('layouts/admin', [
     'contentData' => [
         'stats' => $stats,
         'recentSessions' => $recentSessions,
+        'warnings' => $warnings,
         'catalogHealth' => $catalogHealth,
     ],
 ]);

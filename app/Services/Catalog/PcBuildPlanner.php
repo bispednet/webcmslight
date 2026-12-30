@@ -619,7 +619,7 @@ final class PcBuildPlanner
      */
     private function commercialBuildIsValid(array $selected, array $profile, array $quantities = []): bool
     {
-        if (!$this->compatibility->selectionIsValid($selected)) {
+        if (!$this->compatibility->selectionIsValid($selected, $quantities)) {
             return false;
         }
 
