@@ -2,9 +2,26 @@
 use App\Services\Contact\PublicForm;
 $draft = PublicForm::draft('appointment');
 [$suggestedType, $serviceHint] = require __DIR__ . '/partials/service-context.php';
-if ($suggestedType === 'Soluzioni aziendali') $suggestedType = 'Soluzioni business';
-if ($suggestedType === 'Connettività') $suggestedType = 'Connettivita';
-$selectedType = $draft['service_type'] ?? (is_string($_GET['service_type'] ?? null) ? $_GET['service_type'] : $suggestedType);
+// Contact topics and appointment values differ. Translate only the visible labels.
+$services = [
+    'Assistenza tecnica' => PublicForm::text('Assistenza tecnica', 'Technical support'),
+    'Consulenza acquisto' => PublicForm::text('Consulenza acquisto', 'Buying advice'),
+    'Telefonia' => PublicForm::text('Telefonia', 'Mobile services'),
+    'Connettivita' => PublicForm::text('Connettività', 'Connectivity'),
+    'Energia' => PublicForm::text('Energia', 'Energy'),
+    'Soluzioni business' => PublicForm::text('Soluzioni business', 'Business solutions'),
+    'AI Agent' => PublicForm::text('Software e AI', 'Software and AI'),
+];
+$appointmentType = static fn(string $topic): string => match ($topic) {
+    'Preventivo prodotto' => 'Consulenza acquisto',
+    'Soluzioni aziendali' => 'Soluzioni business',
+    'Connettività' => 'Connettivita',
+    default => $topic,
+};
+$suggestedType = $appointmentType($suggestedType);
+$requestedType = $draft['service_type'] ?? $_GET['service_type'] ?? '';
+$selectedType = is_string($requestedType) ? $appointmentType(trim($requestedType)) : '';
+if (!isset($services[$selectedType])) $selectedType = $suggestedType;
 if ($selectedType !== $suggestedType) $serviceHint = '';
 $old = static fn(string $field): string => PublicForm::escape($draft[$field] ?? '');
 /** @var string $csrfToken */
@@ -61,12 +78,9 @@ $tomorrow = (new DateTimeImmutable('tomorrow', new DateTimeZone('Europe/Rome')))
                 <label class="block">
                     <span class="form-label">Motivo</span>
                     <select class="form-select" name="service_type" style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)">
-                        <option value="Assistenza tecnica"<?= $selectedType === 'Assistenza tecnica' ? ' selected' : '' ?>>Assistenza tecnica</option>
-                        <option value="Consulenza acquisto"<?= $selectedType === 'Consulenza acquisto' ? ' selected' : '' ?>>Consulenza acquisto</option>
-                        <option value="Telefonia"<?= $selectedType === 'Telefonia' ? ' selected' : '' ?>>Telefonia</option>
-                        <option value="Connettivita"<?= $selectedType === 'Connettivita' ? ' selected' : '' ?>><?= PublicForm::text('Connettività', 'Connectivity') ?></option>
-                        <option value="Energia"<?= $selectedType === 'Energia' ? ' selected' : '' ?>>Energia</option>
-                        <option value="Soluzioni business"<?= $selectedType === 'Soluzioni business' ? ' selected' : '' ?>>Soluzioni business</option>
+                        <?php foreach ($services as $value => $label): ?>
+                            <option value="<?= PublicForm::escape($value) ?>"<?= $selectedType === $value ? ' selected' : '' ?>><?= PublicForm::escape($label) ?></option>
+                        <?php endforeach; ?>
                     </select>
                 </label>
             </div>

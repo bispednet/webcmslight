@@ -93,6 +93,7 @@ final class ContactController extends Controller
             }
             $reference = (new Submissions($db))->create($kind, PublicForm::key($kind), $locale, [
                 'name'=>$fields['name'], 'email'=>$fields['email'], 'message'=>$message,
+                'topic'=>$withdrawal ? 'Altro' : $topic,
                 'ip'=>@inet_pton($_SERVER['REMOTE_ADDR'] ?? '') ?: null,
                 'agent'=>mb_substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 250),
             ], $campaign);

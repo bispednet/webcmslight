@@ -23,22 +23,30 @@ final class Submissions
             $reference = strtoupper(bin2hex(random_bytes(8)));
             $fields['campaign'] = $kind !== 'withdrawal' && isset(Campaigns::all()[$campaign]) ? $campaign : 'ND';
             if ($kind === 'appointment') {
+                $sector = Departments::sector($fields['service']);
                 $this->db->prepare("INSERT INTO appointment_requests
                     (name,email,phone,service_type,meeting_type,starts_at,ends_at,notes,status,campaign_code)
                     VALUES (:name,:email,:phone,:service,:meeting,:starts,:ends,:notes,'pending',:campaign)")
                     ->execute($fields);
             } else {
+                $sector = $fields['sector'] = Departments::sector(match ($kind) {
+                    'support' => 'Teleassistenza',
+                    'contact' => (string)($fields['topic'] ?? ''),
+                    default => 'Altro',
+                });
+                unset($fields['topic']);
                 $fields['message'] = "Pratica #{$reference}\n" . $fields['message'];
-                $this->db->prepare("INSERT INTO contact_messages (name,email,message,ip_address,user_agent,status,campaign_code)
-                    VALUES (:name,:email,:message,:ip,:agent,'new',:campaign)")->execute($fields);
+                $this->db->prepare("INSERT INTO contact_messages (name,email,message,ip_address,user_agent,status,campaign_code,sector)
+                    VALUES (:name,:email,:message,:ip,:agent,'new',:campaign,:sector)")->execute($fields);
             }
             $entity = (int)$this->db->lastInsertId();
             $this->db->prepare('INSERT INTO web_submissions
                 (request_key,reference,kind,entity_id,locale,created_at) VALUES (?,?,?,?,?,UTC_TIMESTAMP())')
                 ->execute([$key, $reference, $kind, $entity, $locale]);
-            foreach (['staff', 'customer'] as $recipient) {
-                Outbox::enqueue($this->db, $kind . '.' . $recipient, $entity);
+            foreach (array_keys(Departments::staff($sector)) as $target) {
+                Outbox::enqueue($this->db, $kind . '.staff', $entity, $target);
             }
+            Outbox::enqueue($this->db, $kind . '.customer', $entity);
             return $reference;
         });
     }

@@ -35,10 +35,20 @@ final class Delivery
         $data = $kind === 'appointment'
             ? "{$row['service_type']} – {$row['meeting_type']}\n{$row['starts_at']} (Europe/Rome)\n{$row['phone']}\n{$row['notes']}"
             : $row['message'];
+        if ($kind === 'appointment' && $row['meeting_type'] === 'negozio') {
+            $data = ($en ? 'Meeting location' : 'Sede appuntamento') . ' · '
+                . Appointments::location($row['service_type'], $row['meeting_type']) . "\n" . $data;
+        }
         $staff = $recipient === 'staff';
         if ($staff) {
-            $to = (string)config('admin_emails.0', 'negozio@bisped.net');
-            $subject = match ($kind) {
+            $sector = match ($kind) {
+                'appointment' => Departments::sector($row['service_type']),
+                'support' => 'assistenza',
+                default => $row['sector'] ?? 'altro',
+            };
+            $to = Departments::staff($sector)[$job['target'] ?? '']
+                ?? throw new \RuntimeException('Department destination no longer configured.');
+            $subject = '[' . Departments::label($sector) . '] ' . match ($kind) {
                 'support' => 'Teleassistenza', 'contact' => 'Contatto',
                 'appointment' => 'Richiesta appuntamento', 'withdrawal' => 'Recesso online',
             };
@@ -55,7 +65,8 @@ final class Delivery
                 'appointment' => $en ? 'Your request is pending confirmation.' : 'La richiesta è in attesa di conferma.',
                 default => $en ? 'Thank you. We received your request.' : 'Grazie, abbiamo ricevuto la tua richiesta.',
             };
-            $body = "{$intro}\n{$reference}\n\n{$data}\n\nbisp&d s.r.l.\nPiazza della Costituzione 68, Piombino\n"
+            $address = $kind === 'appointment' ? '' : "Piazza della Costituzione 68, Piombino\n";
+            $body = "{$intro}\n{$reference}\n\n{$data}\n\nbisp&d s.r.l.\n{$address}"
                 . "+39 0565 31136 · negozio@bisped.net · bisped@pec.it";
         }
         return $this->send((int)$job['id'], $to, $subject . ' ' . $reference, $body, $staff ? $row['email'] : null);

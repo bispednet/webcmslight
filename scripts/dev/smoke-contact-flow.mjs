@@ -79,6 +79,9 @@ const cases = [
     ['/contatti?mobile=sim&attuale=tim&gestore=fastweb','/contatti','contact',['Telefonia','TIM','Fastweb']],
     ['/appuntamenti?service=EN&utenza=power&motivo=change','/appuntamenti','appointment',['Energia','Cambiare fornitore']],
     ['/en/contact?service=EN&fornitore=iren&motivo=bill','/en/contact','contact',['Energia','Iren']],
+    ['/appuntamenti?service=GM','/appuntamenti','appointment',['Consulenza acquisto']],
+    ['/en/appointments?service=AI','/en/appointments','appointment',['AI Agent']],
+    ['/en/appointments?mobile=fibra','/en/appointments','appointment',['Connettivita']],
 ];
 try {
     const sessions = await Promise.all(cases.map(([route,action])=>session(route,action)));
@@ -136,6 +139,7 @@ try {
             assert.equal(Number(rows[0].jobs),2);
             if (retail) {
                 if(kind==='appointment')assert.equal(rows[0].service_type,retail[0]);
+                else assert.equal(rows[0].sector,{'Preventivo prodotto':'it',Telefonia:'tlc',Energia:'energia'}[retail[0]]);
                 for(const word of retail.slice(1)){
                     assert.ok((kind==='appointment'?rows[0].notes:rows[0].message).includes(word),route+' store needs');
                 }

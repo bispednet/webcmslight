@@ -487,6 +487,7 @@ CREATE TABLE IF NOT EXISTS contact_messages (
     message TEXT NOT NULL,
     ip_address VARBINARY(16) NULL,
     user_agent VARCHAR(255) NULL,
+    sector VARCHAR(24) NULL,
     status ENUM('new','read','archived') NOT NULL DEFAULT 'new',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

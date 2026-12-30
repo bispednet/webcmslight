@@ -12,6 +12,14 @@ final class Appointments
     {
     }
 
+    public static function location(string $service, string $meeting): string
+    {
+        if ($meeting !== 'negozio') return ucfirst($meeting);
+        return $service === 'Energia'
+            ? 'bisp&d, Via Pascoli 2, Piombino'
+            : 'bisp&d, Piazza della Costituzione 68, Piombino';
+    }
+
     public function decide(int $id, bool $accept): string
     {
         return Outbox::transaction($this->db, function () use ($id, $accept) {
@@ -81,7 +89,7 @@ final class Appointments
             'start' => (new \DateTimeImmutable($row['starts_at'], $zone))->format(DATE_RFC3339),
             'end' => (new \DateTimeImmutable($row['ends_at'], $zone))->format(DATE_RFC3339),
             'attendee_email' => $row['email'],
-            'location' => $meeting === 'negozio' ? 'bisp&d, Piazza della Costituzione 68, Piombino' : ucfirst($meeting),
+            'location' => self::location($row['service_type'], $meeting),
             'meeting_type' => $meeting,
         ]);
         if (($event['id'] ?? '') !== $target || ($event['status'] ?? '') === 'cancelled') {

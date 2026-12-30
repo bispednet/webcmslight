@@ -12,6 +12,14 @@ messaggi distinti, ciascuno con il proprio esito.
 4. Pianificare ogni cinque minuti via PHP CLI il comando `php scripts/process-contact-outbox.php` dalla radice della release. Il processo accetta solo `app.env=production`. In produzione usare i percorsi effettivi dell’interprete e del progetto. Non avviare questo comando nei test.
 5. Monitorare la coda in **Appuntamenti** e nella tabella `contact_outbox`. Se le pratiche sono presenti ma la coda non avanza, controllare il cron e le uscite del processo.
 
+## Reparti
+
+Applicare anche la migrazione 009 prima di distribuire i file. Il reparto dei nuovi messaggi deriva dalla scelta del modulo e rimane separato dalla campagna. Le assegnazioni manuali nel CMS hanno la precedenza. Per gli appuntamenti in negozio la sede Energia è in Via Pascoli 2.
+
+La casella principale riceve una copia di ogni richiesta. Per le copie aggiuntive di telefonia e fibra (`tlc`) ed energia (`energia`) usare soltanto il file privato `.env.departments.php`, accanto a `.env.php`, con permessi 0600. Deve restituire un array PHP associativo con una lista di indirizzi interni per ciascuna chiave. Non versionare la configurazione e non inserirla nei contenuti pubblici. In assenza del file resta attiva la casella principale.
+
+Ogni destinatario ha un invio distinto. Prima di rimuovere un recapito verificare la coda. Se la destinazione sparisce durante un nuovo tentativo, il processo segnala un errore per quella singola copia. Lo stato `sent` indica accettazione dal trasporto e va distinto dalla conferma nella casella finale. La ricevuta del cliente resta unica. Provare in locale con `scripts/test-departments.php` e `scripts/dev/smoke-contact-flow.mjs`.
+
 ## Collegamento Google Calendar
 
 In produzione entrare con l’account Google amministratore autorizzato in

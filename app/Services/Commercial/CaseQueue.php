@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services\Commercial;
 
+use App\Services\Contact\Departments;
 use PDO;
 use InvalidArgumentException;
 
@@ -14,13 +15,13 @@ final class CaseQueue
     private const SOURCES = <<<'SQL'
         SELECT 'contact' AS channel, m.id, m.name, m.email, NULL AS phone, m.message AS note,
             m.created_at, m.campaign_code, 0 AS held, IF(m.status='archived','archived','new') AS initial_stage, NULL AS permission,
-            IF(m.message REGEXP 'AI locale|local AI|AI consulting|consulenza AI','ai',
+            COALESCE(m.sector, IF(m.message REGEXP 'AI locale|local AI|AI consulting|consulenza AI','ai',
                 IF(m.message REGEXP 'fibra|telefonia|operatore|connettivit','tlc',
-                IF(m.message REGEXP 'energia|bolletta|luce|gas','energia','altro'))) AS area
+                IF(m.message REGEXP 'energia|bolletta|luce|gas','energia','altro')))) AS area
         FROM contact_messages m WHERE m.message NOT LIKE '[AI Concierge Lead]%'
         UNION ALL
         SELECT 'appointment',id,name,email,phone,CONCAT_WS(' · ',service_type,starts_at,notes),created_at,campaign_code,status='completed',
-            IF(status='cancelled','archived','new'),NULL,'assistenza' FROM appointment_requests
+            IF(status='cancelled','archived','new'),NULL,{appointment_sector} FROM appointment_requests
         UNION ALL
         SELECT 'chat',l.id,l.name,l.email,l.phone,COALESCE(NULLIF(l.need_summary,'Da approfondire'),c.summary,l.need_summary),
             l.created_at,l.campaign_code,0,l.status,IF(c.privacy_decided_at IS NOT NULL,c.consent_privacy,0),
@@ -30,9 +31,14 @@ final class CaseQueue
 
     public function __construct(private PDO $db) {}
 
+    private function sources(): string
+    {
+        return str_replace('{appointment_sector}', Departments::appointmentSql($this->db), self::SOURCES);
+    }
+
     public function page(string $term, string $sector, string $stage, int $page, string $campaign = ''): array
     {
-        $base = " FROM (".self::SOURCES.") s LEFT JOIN commercial_cases c ON s.channel=c.source AND s.id=c.source_id WHERE 1=1";
+        $base = " FROM (".$this->sources().") s LEFT JOIN commercial_cases c ON s.channel=c.source AND s.id=c.source_id WHERE 1=1";
         $params=[];
         if ($term !== '') {
             $base .= " AND CONCAT_WS(' ',s.name,s.note,s.email,s.phone,c.owner,c.parent_ref,CONCAT(s.channel,'-',s.id)) LIKE ?";
@@ -70,7 +76,7 @@ final class CaseQueue
     {
         if (!preg_match('/^(contact|appointment|chat)-([1-9]\d{0,17})$/D',$ref,$m)) throw new InvalidArgumentException('Riferimento non valido.');
         $key=[$m[1],(int)$m[2]];
-        $q=$this->db->prepare('SELECT id FROM ('.self::SOURCES.') s WHERE channel=? AND id=?');
+        $q=$this->db->prepare('SELECT id FROM ('.$this->sources().') s WHERE channel=? AND id=?');
         $q->execute($key);
         if (!$q->fetchColumn()) throw new InvalidArgumentException('Pratica inesistente.');
         return $key;
