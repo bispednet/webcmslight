@@ -1,0 +1,112 @@
+/* Shop colours, typography and buttons intentionally follow app.css. */
+.mobile-shop {
+    --phone-wash:color-mix(in srgb,var(--c-link) 6%,var(--c-surface));
+    --phone-edge:color-mix(in srgb,var(--c-muted) 72%,var(--c-bg));
+    color:var(--c-txt);
+    display:grid;
+    gap:clamp(2rem,4vw,3.8rem);
+    padding-top:1.75rem;
+    overflow-wrap:anywhere;
+}
+.mobile-shop > * {min-width:0;scroll-margin-top:100px}
+.mobile-shop :is(h1,h2,h3,legend) {font-weight:900;color:var(--c-acc);line-height:1.12;letter-spacing:-.025em}
+.mobile-shop h1 {font-size:clamp(2.6rem,4.6vw,4.1rem);line-height:1.02;letter-spacing:-.045em}
+.mobile-shop h1 span,.phone-link {color:var(--c-link)}
+.mobile-shop h2 {font-size:clamp(1.7rem,2.7vw,2.3rem)}
+.mobile-shop :is(h3,legend) {font-size:clamp(1.1rem,1.65vw,1.45rem)}
+.mobile-shop :is(h1,h2,h3)+p,.phone-guide p:not(.section-label) {color:var(--c-muted);font-size:1.025rem;line-height:1.6;margin-top:1rem;max-width:62ch}
+.mobile-shop .section-label {margin-bottom:1rem;letter-spacing:.18em}
+.mobile-shop .phone-link {display:inline-flex;align-items:center;min-height:40px;font-size:.95rem;font-weight:700;text-decoration:underline;text-underline-offset:.2em}
+.mobile-shop :focus-visible {outline:3px solid var(--c-link);outline-offset:4px}
+.phone-start,.phone-guide,.phone-visit {display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);align-items:center;gap:clamp(1.6rem,3.5vw,4rem)}
+.phone-start {padding:clamp(1.5rem,3.25vw,3rem);background-color:var(--c-surface);border:1px solid var(--c-border);border-radius:.5rem}
+.phone-intro .phone-trail {margin-top:1.4rem}
+.phone-trail,.phone-actions {display:flex;flex-wrap:wrap;align-items:center;gap:.45rem 1.15rem}
+.phone-trail {font-size:.92rem;font-weight:700}
+.phone-trail a {color:var(--c-link);min-height:38px;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:.25em}
+.phone-trail + .phone-start {margin-top:-1.6rem}
+.phone-actions {gap:.6rem}
+.phone-actions :is(a,button) {font-size:.8rem;padding:.84rem 1rem;min-height:46px;flex:1 1 auto;white-space:normal;text-align:center;justify-content:center;line-height:1.35}
+.phone-provider > span {white-space:nowrap;flex-shrink:0}
+.mobile-shop .phone-provider select {min-width:0;flex:1}
+.phone-advisor {background:var(--c-surface);padding:clamp(1rem,2vw,1.6rem);border-radius:8px;border:1px solid var(--c-border);box-shadow:0 6px 26px rgb(0 0 0 / .055)}
+.phone-advisor fieldset,.phone-calc fieldset {min-width:0}
+.phone-picks {display:flex;flex-wrap:wrap;gap:7px;margin:1.1rem 0}
+.phone-picks label {display:flex;gap:.5rem;align-items:center;font-size:.89rem;min-height:42px;padding:.6rem .76rem;cursor:pointer;background:var(--c-bg);color:var(--c-acc);border-radius:6px;border:1px solid var(--c-border);font-weight:600;line-height:1.25}
+.phone-picks label:is(:hover,:has(:checked)) {border-color:var(--c-link);background:var(--phone-wash)}
+.phone-picks input {accent-color:var(--bisped-red);width:16px;height:16px;flex:none}
+.phone-provider {display:flex;align-items:center;gap:1rem;font-weight:650;font-size:.91rem;margin:1rem 0}
+.phone-provider select,.phone-calc input {display:block;min-width:0;width:100%;border:1px solid var(--phone-edge);color:var(--c-txt);background:var(--c-surface);padding:.6rem .7rem;border-radius:5px;font:inherit;font-weight:500;min-height:44px}
+.phone-networks {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:.5rem}
+.phone-networks .phone-provider {flex-direction:column;align-items:stretch;gap:.45rem;min-width:0}
+.phone-advisor:not(:has(input[value="sim"]:checked)) .phone-from {display:none}
+.phone-advisor:not(:has(input[value="sim"]:checked)) .phone-provider {flex-direction:row;align-items:center}
+.mobile-shop .phone-networks .phone-provider select {flex-basis:auto;padding-inline:.35rem}
+.phone-brands {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin-top:1.4rem}
+.phone-brands a {display:flex;flex-direction:column;gap:.55rem;border:1px solid var(--c-border);background:var(--c-surface);border-radius:8px;padding:1.16rem;line-height:1.25;transition:border-color .15s,background .15s}
+.phone-brands a:hover {border-color:var(--c-link);background:var(--phone-wash)}
+.phone-brands span {font-size:1.2rem;font-weight:900;color:var(--c-acc);display:flex;justify-content:space-between;align-items:center;gap:4px}
+.phone-brands span::after {content:"→";color:var(--c-link);font:700 1.25rem/1 system-ui}
+.phone-brands small {font-size:.92rem;color:var(--c-muted);line-height:1.45}
+.phone-guide > div:nth-child(2) {border-left:3px solid var(--c-link);padding-left:1.5rem}
+.phone-offers,.phone-comparison {margin:1.2rem 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:1.15rem}
+.phone-offers article,.phone-calc {border:1px solid var(--c-border);background:var(--c-surface);border-radius:8px}
+.phone-offers article {padding:1.4rem;max-width:650px}
+.phone-offers article p:not(.section-label) {margin:1rem 0;line-height:1.5}
+.phone-more summary {color:var(--c-link);font-weight:700;cursor:pointer;padding:.7rem 0}
+.mobile-shop [data-use-plan][hidden] {display:none}
+.mobile-shop [data-use-plan] {display:flex;margin-top:.5rem}
+.phone-calc {scroll-margin-top:90px}
+.phone-total {font-size:1.08rem;color:var(--c-acc)}
+.phone-expiry {font-size:.9rem}
+.phone-calc {margin-top:1.1rem}
+.phone-calc summary {color:var(--c-acc);padding:1.2rem;cursor:pointer;font-size:1.15rem;font-weight:800}
+.phone-calc summary::marker {color:var(--c-link)}
+.phone-calc > :is(div,noscript) {padding:0 1.2rem 1.2rem}
+.phone-calc .phone-provider {max-width:270px}
+.phone-calc legend {font-size:1rem}
+.phone-calc fieldset {padding:.85rem 1rem;border:1px solid var(--c-border);border-radius:8px}
+.phone-calc fieldset label {display:flex;align-items:center;gap:.6rem;justify-content:space-between;margin:.65rem 0;font-size:.94rem}
+.phone-calc input {max-width:47%;text-align:right;font-variant-numeric:tabular-nums}
+.phone-calc input[aria-invalid=true] {border-color:var(--c-link)}
+.phone-calc fieldset span {display:flex;justify-content:space-between;gap:.5rem;padding-top:.7rem;border-top:1px solid var(--c-border)}
+.phone-calc [data-result] {color:var(--c-acc);font-weight:700}
+.phone-calc small {display:block;margin-top:.4rem;color:var(--c-muted);font-size:.9rem}
+.phone-visit {padding:clamp(1.25rem,3vw,2.5rem);border-top:3px solid var(--bisped-red);background:var(--c-surface);border-radius:6px}
+@media(max-width:1000px){
+    .phone-start {grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:1.4rem}
+    .phone-brands {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .phone-visit {display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between}
+}
+@media(max-width:760px){
+    .mobile-shop {padding-top:.8rem}
+    .phone-start,.phone-guide {grid-template-columns:minmax(0,1fr)}
+    .phone-start {padding:1.2rem}
+    .phone-intro .phone-trail {margin-top:.5rem}
+    .phone-intro h1+p {margin-top:.7rem}
+    .phone-start {gap:1rem}
+    .phone-advisor .phone-provider {margin:.15rem 0 .65rem}
+    .phone-networks {gap:.4rem}
+    .phone-advisor:not(:has(input[value="sim"]:checked)) .phone-provider select {max-width:65%}
+    .phone-advisor .phone-picks {margin:.85rem 0 .9rem}
+    .phone-advisor legend {padding:0}
+    .phone-intro h1 br {display:none}
+    .phone-intro h1 span {white-space:nowrap}
+    .mobile-shop h1 {font-size:clamp(2rem,7.9vw,2.8rem);text-wrap:balance}
+    .mobile-shop .section-label {font-size:.65rem;letter-spacing:.13em}
+    .phone-trail {gap:0 .8rem;font-size:.85rem}
+    .phone-picks {gap:.4rem;margin:.9rem 0}
+    .phone-picks label {font-size:.87rem;flex-grow:1;padding:.55rem}
+    .phone-advisor {padding:1rem;margin:0 -.55rem -.5rem}
+    .phone-provider {flex-wrap:wrap;gap:.4rem}
+    .mobile-shop .phone-provider select {flex-basis:12rem}
+    .phone-provider select,.phone-calc input {font-size:1rem}
+    .phone-brands {gap:.65rem}
+    .phone-brands a {padding:1rem .75rem}
+    .phone-brands small {font-size:.85rem}
+    .phone-brands span {font-size:1rem}
+    .phone-actions :is(a,button) {font-size:.81rem;padding:.8rem}
+    .phone-calc > :is(div,noscript) {padding:0 .82rem 1rem}
+    .phone-calc fieldset {padding:.6rem}
+}
+@media(max-width:370px){.phone-brands{grid-template-columns:minmax(0,1fr)}}

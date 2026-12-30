@@ -55,7 +55,7 @@ final class ConversationSupervisor
         $extracted = $this->extractor->extract($message, $existingData);
 
         // 2. Optionally enrich with LLM if available and sector unclear
-        if ($verified === null && $this->analyzer && ($memory->mainSector === null || $memory->mainSector === 'guidance')) {
+        if ($verified === null && !$this->isMobileTurn($extracted) && $this->analyzer && ($memory->mainSector === null || $memory->mainSector === 'guidance')) {
             $enriched = $this->analyzer->enrich($message, $extracted);
             $extracted = array_merge($extracted, $enriched);
         }
@@ -99,6 +99,8 @@ final class ConversationSupervisor
             $customerMessage = $this->repair->repairMessage($correctionField, $memory);
         } elseif ($plan['action'] === 'handoff') {
             $customerMessage = $this->composer->composeHandoff($memory, $plan);
+        } elseif ($this->isMobileTurn($extracted)) {
+            $customerMessage = TelephonyIntent::guidance($memory->facts['request_type'], $locale, $memory->usefulTurnCount, $memory->facts);
         } else {
             // Try LLM-based response with Bisped business context first
             $customerMessage = $this->composeLlmResponse($memory, $plan, $message);
@@ -180,6 +182,12 @@ final class ConversationSupervisor
         ];
     }
 
+    private function isMobileTurn(array $extracted): bool
+    {
+        return ($extracted['detected_sector'] ?? null) === 'tlc'
+            && TelephonyIntent::mobileRequest($extracted['request_type'] ?? null);
+    }
+
     private function composeLlmResponse(ConversationMemory $memory, array $plan, string $userMessage): ?string
     {
         if (!$this->analyzer) {
@@ -199,7 +207,8 @@ final class ConversationSupervisor
             }
             // Validate: must be plain text, not JSON, not empty
             $text = trim($raw);
-            if (preg_match('/€|\beuro\b|[0-9]+[,.]?[0-9]*\s*(?:gb|giga|%|eur)|in stock|disponibile in negozio|\bpromozion/iu',$text)
+            if (preg_match('/€|\beuro\b|[0-9]+[,.]?[0-9]*\s*(?:gb|giga|%|eur)|in stock|disponibile in negozio|\bpromozion|rivenditor[ei] autorizzat|assistenza ufficiale|risparmio garantito|finanziamento approvato/iu',$text)
+                || TelephonyIntent::mentionsOtherNetwork($text)
                 || str_starts_with($text, '{') || str_starts_with($text, '[')) {
                 return null;
             }

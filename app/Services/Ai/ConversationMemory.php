@@ -58,7 +58,7 @@ final class ConversationMemory
         $self->customerEmotion = $data['customer_emotion'] ?? null;
 
         // Carry forward facts from legacy structured_data format
-        foreach (['operator', 'access_type', 'service_kind', 'request_type', 'usage_context', 'symptoms', 'trigger', 'commodity'] as $key) {
+        foreach (['operator', 'requested_operator', 'access_type', 'service_kind', 'request_type', 'usage_context', 'symptoms', 'trigger', 'commodity'] as $key) {
             if (isset($data[$key])) {
                 $self->facts[$key] = $data[$key];
             }
@@ -102,7 +102,7 @@ final class ConversationMemory
             $this->painPoints = array_merge($this->painPoints, (array)$extracted['pain_points']);
         }
         foreach ([
-            'operator', 'access_type', 'service_kind', 'request_type', 'trigger', 'commodity',
+            'operator', 'requested_operator', 'access_type', 'service_kind', 'request_type', 'trigger', 'commodity',
             'usage_context', 'symptoms', 'device_type', 'device_brand', 'pc_brand', 'gpu_request',
             'use_case', 'budget_eur', 'purchase_method', 'trade_in', 'it_request', 'hardware_signals',
             'connectivity_signals', 'topic_correction',
@@ -192,6 +192,7 @@ final class ConversationMemory
             'customer_emotion' => $this->customerEmotion,
             // Legacy fields for backward compat
             'operator' => $this->facts['operator'] ?? null,
+            'requested_operator' => $this->facts['requested_operator'] ?? null,
             'access_type' => $this->facts['access_type'] ?? null,
             'service_kind' => $this->facts['service_kind'] ?? null,
             'request_type' => $this->facts['request_type'] ?? null,

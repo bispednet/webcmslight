@@ -141,7 +141,7 @@ final class ResponseComposer
         if ($intent === 'collect_budget') {
             $devType = $memory->facts['device_type'] ?? null;
             if ($devType === 'foldable') {
-                return 'Il Z Fold parte intorno ai 1700€ in acquisto diretto, ma con operatori si scende parecchio. Hai un budget in mente?';
+                return 'Per il Galaxy Z Fold il prezzo va verificato sul modello esatto. Hai un budget in mente?';
             }
 
             return 'Hai un budget in mente? Così ti guido meglio.';
@@ -151,7 +151,7 @@ final class ResponseComposer
             $budget = $memory->facts['budget_eur'] ?? null;
             $budgetStr = $budget ? " con {$budget}€ di budget" : '';
 
-            return "Ok{$budgetStr}. Lo preferisci in acquisto diretto o ti interessa abbinarlo a un piano operatore? Spesso il costo scende parecchio.";
+            return "Ok{$budgetStr}. Lo preferisci in acquisto diretto o ti interessa abbinarlo a un piano operatore?";
         }
 
         if ($slot === 'phone' || str_contains($intent, 'callback') || str_contains($intent, 'whatsapp')) {

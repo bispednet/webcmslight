@@ -97,6 +97,12 @@ $router->get('/dove', [PageController::class, 'dove']);
 $router->get('/dove-siamo', [PageController::class, 'dove']);
 $router->get('/en/find-us', [PageController::class, 'dove']);
 $router->get('/dove/', [PageController::class, 'dove']);
+foreach (['/telefonia','/en/mobile-services'] as $base) {
+    $router->get($base, [\App\Controllers\TelephonyController::class, 'index']);
+    $router->get($base.'/{slug}', [\App\Controllers\TelephonyController::class, 'index']);
+    $router->get($base.'/', [\App\Controllers\TelephonyController::class, 'index']);
+    $router->get($base.'/{slug}/', [\App\Controllers\TelephonyController::class, 'index']);
+}
 $router->get('/servizi', [PageController::class, 'servizi']);
 foreach (['/ai', '/en/ai', '/ai-locale', '/en/local-ai'] as $path) {
     $router->get($path, [PageController::class, 'aiServices']);

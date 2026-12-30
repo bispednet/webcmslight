@@ -11,6 +11,7 @@ final class I18n
         '/azienda' => '/en/company',
         '/dove' => '/en/find-us',
         '/servizi' => '/en/services',
+        '/telefonia' => '/en/mobile-services',
         '/ai' => '/en/ai',
         '/ai-locale' => '/en/local-ai',
         '/sostenibilita' => '/en/sustainability',
@@ -57,6 +58,10 @@ final class I18n
             $path = substr($path, 3);
         }
         $path = self::ALIASES[$path] ?? $path;
+        if (preg_match('~^/(?:telefonia|en/mobile-services)/([a-z0-9-]+)$~D',$path,$match)
+            && isset(\App\Services\Telephony\Operators::all()[$match[1]])) {
+            return ['it'=>'/telefonia/'.$match[1], 'en'=>'/en/mobile-services/'.$match[1]];
+        }
         if ($path === '/en') {
             $path = '/en/';
         }

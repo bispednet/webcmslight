@@ -36,7 +36,8 @@ if ($metaPixelId === '' && preg_match('/^\d{6,22}$/D', $layoutSettings['marketin
 
 $siteName = $layoutSettings['site_name'] ?? 'Bisped';
 $seoBaseTitle = $layoutSettings['seo_meta_title'] ?? $siteName;
-$pageTitle = isset($title) && $title !== '' ? $title . ' | ' . $seoBaseTitle : $seoBaseTitle;
+$isTelephony = $contentTemplate === 'public/telephony-content';
+$pageTitle = isset($title) && $title !== '' ? $title . ' | ' . ($isTelephony?'Bisped':$seoBaseTitle) : $seoBaseTitle;
 $metaDescription = isset($metaDescription) && $metaDescription !== ''
     ? (string)$metaDescription
     : ($layoutSettings['seo_meta_description'] ?? ($layoutSettings['site_tagline'] ?? ''));
@@ -47,9 +48,9 @@ $seoSocialDescription = isset($seoSocialDescription) && $seoSocialDescription !=
     ? (string)$seoSocialDescription
     : ($layoutSettings['seo_social_description'] ?? $metaDescription);
 $articlePage = !empty($isBlogArticle);
-$seoTwitterDescription = $articlePage ? $seoSocialDescription : $layoutSettings['seo_twitter_description'] ?? $seoSocialDescription;
-$seoTelegramDescription = $articlePage ? $seoSocialDescription : $layoutSettings['seo_telegram_description'] ?? $seoSocialDescription;
-$seoDiscordDescription = $articlePage ? $seoSocialDescription : $layoutSettings['seo_discord_description'] ?? $seoSocialDescription;
+$seoTwitterDescription = ($articlePage || $isTelephony) ? $seoSocialDescription : $layoutSettings['seo_twitter_description'] ?? $seoSocialDescription;
+$seoTelegramDescription = ($articlePage || $isTelephony) ? $seoSocialDescription : $layoutSettings['seo_telegram_description'] ?? $seoSocialDescription;
+$seoDiscordDescription = ($articlePage || $isTelephony) ? $seoSocialDescription : $layoutSettings['seo_discord_description'] ?? $seoSocialDescription;
 
 $assetUrl = static function (string $path) use ($baseUrl): string {
     if ($path === '') {
@@ -200,9 +201,13 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
     <link rel="icon" href="<?= htmlspecialchars($faviconPath, ENT_QUOTES, 'UTF-8'); ?>">
     <link rel="apple-touch-icon" href="<?= htmlspecialchars($faviconPath, ENT_QUOTES, 'UTF-8'); ?>">
     <link rel="stylesheet" href="/assets/fonts/public.css?v=1">
-    <link rel="stylesheet" href="/assets/css/utilities.css?v=marketing-1">
+    <link rel="stylesheet" href="/assets/css/utilities.css?v=mobile-1">
     <link rel="stylesheet" href="/assets/css/app.css?v=frontend-2">
     <link rel="stylesheet" href="/assets/css/ai-concierge.css?v=frontend-2">
+    <?php if ($isTelephony): ?>
+        <link rel="stylesheet" href="/assets/css/telephony.css?v=2">
+        <script defer src="/assets/js/telephony.js?v=2"></script>
+    <?php endif ?>
     <script type="module" src="/assets/js/animate.js?v=frontend-2" defer></script>
     <?php if ($isAdmin && $adminCsrf): ?>
         <meta name="csrf-token" content="<?= htmlspecialchars($adminCsrf, ENT_QUOTES, 'UTF-8'); ?>">

@@ -12,7 +12,7 @@ final class AdminMenu
             'dashboard'=>'Panoramica','commercial'=>'Pratiche commerciali','messages'=>'Messaggi',
             'appointments'=>'Appuntamenti','marketing'=>'Marketing e social',
         ],
-        'Vendite'=>['products'=>'Prodotti','payments'=>'Pagamenti','ingest'=>'Catalogo e notizie'],
+        'Vendite'=>['products'=>'Prodotti','telephony'=>'Offerte telefoniche','payments'=>'Pagamenti','ingest'=>'Catalogo e notizie'],
         'Redazione'=>[
             'posts'=>'Articoli','media'=>'Libreria media','knowledge'=>'Fonti AI e offerte',
             'ai-concierge'=>'Assistente AI','faq'=>'Domande frequenti',
@@ -42,6 +42,7 @@ final class AdminMenu
             'appointments'=>'M3 5h18v16H3zM3 10h18M7 3v4M17 3v4M8 15h1M13 15h1',
             'marketing'=>'M3 9h5l11-5v16l-11-5H3zM8 9v6l2 6H6l-2-6M21 10v4',
             'products'=>'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
+            'telephony'=>'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM10 5h4M11 19h2',
             'payments'=>'M2 5h20v14H2zM2 10h20M6 15h3',
             'ingest'=>'M4 10a8 8 0 0 1 14-4l2 3M20 4v5h-5M20 14a8 8 0 0 1-14 4l-2-3M4 20v-5h5',
             'media'=>'M3 3h18v18H3zM3 17l5-5 4 4 3-3 6 6M16 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0',

@@ -1,0 +1,55 @@
+/* Reuse the storefront product card and both public colour schemes. */
+.tel-devices {scroll-margin-top:6rem;container-type:inline-size}
+.tel-devices__head,.tel-devices__filters {display:flex;align-items:center;flex-wrap:wrap;gap:.7rem}
+.tel-devices__head {justify-content:space-between;align-items:flex-end;gap:1.15rem}
+.tel-devices__head h2 {margin-top:.85rem;color:var(--c-acc)}
+.tel-devices__head .btn-outline {color:var(--c-txt)}
+.tel-devices__filters {margin:1.4rem 0 1.15rem;gap:.55rem}
+.tel-devices__filters a {
+    display:inline-flex;
+    align-items:center;
+    padding:.48rem .95rem;
+    min-height:2.6rem;
+    border-radius:2rem;
+    border:1px solid var(--c-border);
+    background:var(--c-bg2);
+    color:var(--c-txt);
+    font-size:.875rem;
+    font-weight:650;
+    line-height:1.35;
+    text-decoration:none;
+}
+.tel-devices__filters a:hover {color:var(--c-link);border-color:var(--c-border-h)}
+.tel-devices__grid {
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:1rem;
+    margin:0;
+    padding:0;
+    list-style:none;
+}
+.tel-devices__item {display:block;height:100%;text-decoration:none;overflow-wrap:anywhere;border-radius:.5rem}
+.tel-devices a:focus-visible {outline:3px solid var(--c-link);outline-offset:3px}
+.tel-devices .product-card__img-wrap {aspect-ratio:5 / 4}
+.tel-devices .product-card__name {font-size:.92rem;line-height:1.4}
+.tel-devices .product-card__cat {font-size:.74rem;letter-spacing:.1em}
+.tel-devices .product-card__cta {color:var(--c-link)}
+.tel-devices .badge-stock {font-size:.76rem;letter-spacing:0}
+.tel-devices .price-iva {font-size:.75rem}
+.tel-devices__note {margin:1rem 0 0;color:var(--c-muted);font-size:.875rem;line-height:1.55}
+@container (max-width:60rem) {
+    .tel-devices__grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (max-width:32rem) {
+    .tel-devices__grid {grid-template-columns:1fr}
+    .tel-devices .product-card {display:grid;grid-template-columns:32% 1fr;align-items:stretch}
+    .tel-devices .product-card__img-wrap {aspect-ratio:auto;min-width:0}
+    .tel-devices .product-card__img {position:absolute;inset:0;padding:.45rem}
+    .tel-devices .product-card__body {padding:.9rem;min-width:0}
+    .tel-devices .product-card__name {font-size:.86rem}
+    .tel-devices .product-card__price {font-size:1.12rem}
+    .tel-devices .product-card__cta {font-size:.75rem}
+}
+@media (prefers-reduced-motion:reduce) {
+    .tel-devices .product-card,.tel-devices .product-card__img {transition:none;transform:none}
+}

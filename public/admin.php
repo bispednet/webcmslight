@@ -13,6 +13,7 @@ use App\Middleware\RequireAdmin;
 use App\Controllers\Admin\DashboardController;
 use App\Controllers\Admin\CommercialController;
 use App\Controllers\Admin\MarketingController;
+use App\Controllers\Admin\TelephonyController;
 use App\Controllers\Admin\ProductsController;
 use App\Controllers\Admin\AdminInlineController;
 use App\Middleware\AdminApiGuard;
@@ -45,6 +46,8 @@ $router->get('/admin/commercial', [CommercialController::class, 'index'], [$requ
 $router->post('/admin/commercial', [CommercialController::class, 'save'], [$requireAdmin]);
 $router->get('/admin/marketing', [MarketingController::class, 'index'], [$requireAdmin]);
 $router->post('/admin/marketing', [MarketingController::class, 'save'], [$requireAdmin]);
+$router->get('/admin/telephony', [TelephonyController::class, 'index'], [$requireAdmin]);
+$router->post('/admin/telephony', [TelephonyController::class, 'save'], [$requireAdmin]);
 $router->get('/admin/knowledge', [CommercialController::class, 'knowledge'], [$requireAdmin]);
 $router->post('/admin/knowledge', [CommercialController::class, 'review'], [$requireAdmin]);
 $router->post('/admin/notifications/{id}/retry', [AppointmentsController::class, 'retry'], [$requireAdmin]);

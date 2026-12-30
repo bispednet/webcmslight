@@ -98,11 +98,18 @@ final class VerifiedKnowledge
                 $phrase = trim($phrase);
                 if (mb_strlen($phrase)<3 || !preg_match('/(?<!\w)'.preg_quote($phrase,'/').'(?!\w)/iu',$text)) continue;
                 $request = true;
-                if ($row['current_offer']) $matches[]=$row;
+                if ($row['current_offer'] && !TelephonyIntent::mentionsOtherNetwork($row['title'].' '.$row['content'])) $matches[]=$row;
                 break;
             }
         }
-        if (count($matches)!==1) return $request ? $unknown : null;
+        $mobile = TelephonyIntent::detect($text);
+        if ($mobile['network_only'] && $request) return TelephonyIntent::guidance('current_network', $locale);
+        if (count($matches)!==1) {
+            if (!$request) return null;
+            return $mobile['request_type'] !== null
+                ? TelephonyIntent::guidance($mobile['request_type'], $locale, 1, $mobile)
+                : $unknown;
+        }
         $row = $matches[0];
         $end = $row['valid_until'] ? ($en ? ' Until ' : ' Fino al ').substr($row['valid_until'],0,16).'.' : '';
         return $row['content'].$end.($en?' Source · ':' Fonte · ').$row['title'].' '.$row['url'];

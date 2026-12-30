@@ -9,6 +9,7 @@ final class Campaigns
         'PC'=>['aiuto','Assistenza Windows'],
         'NU'=>['cambio','PC e smartphone'],
         'GM'=>['build','PC assemblati'],
+        'MB'=>['telefonia','Telefonia multibrand'],
         'WF'=>['rete','Fibra e telefonia'],
         'BB'=>['stagione','Ospitalità e negozi'],
         'EN'=>['bolletta','Energia'],

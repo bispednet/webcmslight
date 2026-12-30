@@ -53,20 +53,12 @@ final class LeadExtractor
 
         // Name: "sono Marco", "mi chiamo Marco"
         if (preg_match('/\b(?:sono|mi chiamo|mi chiamano|chiamami)\s+([A-ZÀÈÌÒÙ][a-zàèìòùA-ZÀÈÌÒÙ]{2,})/u', $message, $match)) {
-            $data['name'] = $match[1];
+            if (!TelephonyIntent::detect($match[1])['signal']) $data['name'] = $match[1];
         }
 
-        // Operators (TLC)
-        foreach ([
-            'vodafone' => 'Vodafone', 'windtre' => 'WindTre', 'wind tre' => 'WindTre', 'w3' => 'WindTre',
-            'fastweb' => 'Fastweb', 'tim' => 'TIM', 'iliad' => 'Iliad',
-            'sky wifi' => 'Sky Wifi', 'eolo' => 'Eolo', 'linkem' => 'Linkem', 'opnet' => 'OpNet',
-        ] as $needle => $label) {
-            if (str_contains($text, $needle)) {
-                $data['operator'] = $label;
-                break;
-            }
-        }
+        $mobile = $evidence['telephony'];
+        if ($mobile['operator']) $data['operator'] = $mobile['operator'];
+        if ($mobile['requested_operator']) $data['requested_operator'] = $mobile['requested_operator'];
 
         // Access type
         if (preg_match('/\b(fwa|wireless|radio)\b/u', $text)) {
@@ -78,7 +70,7 @@ final class LeadExtractor
         }
 
         // Mobile/data signals
-        if (preg_match('/giga|sim|rete mobile|dati mobil/u', $text)) {
+        if (preg_match('/\b(?:giga|(?:e-?)?sim|rete mobile|dati mobili?)\b/u', $text)) {
             $data['service_kind'] = 'mobile_data';
         }
 
@@ -96,6 +88,12 @@ final class LeadExtractor
         }
         if (preg_match('/linea (?:internet )?nuova|nuova linea|attivare (?:una )?linea/u', $text)) {
             $data['request_type'] = 'new_line';
+        }
+
+        if ($mobile['request_type'] !== null && $evidence['sector'] === 'tlc') {
+            if ($mobile['request_type'] !== 'mobile_info' || !TelephonyIntent::mobileRequest($data['request_type'] ?? null)) {
+                $data['request_type'] = $mobile['request_type'];
+            }
         }
 
         // IT request type
@@ -160,7 +158,7 @@ final class LeadExtractor
         }
 
         // Connectivity signals
-        if (preg_match('/\b(connessione|internet|fibra|fwa|modem|ping|lag|operatore|vodafone|fastweb|tim|windtre|linea)\b/u', $text)) {
+        if ($mobile['signal'] || preg_match('/\b(connessione|internet|fibra|fwa|modem|ping|lag|operatore|linea)\b/u', $text)) {
             $data['connectivity_signals'] = true;
         }
 
@@ -209,7 +207,7 @@ final class LeadExtractor
         if (!$isPhoneOnlyMessage) {
             $newSummary = $this->summarize($data, $message);
             // Only overwrite if the new summary is more specific than what we have
-            if ($this->isBetterSummary($newSummary, $data['need_summary'] ?? '')) {
+            if (TelephonyIntent::mobileRequest($data['request_type'] ?? null) || $this->isBetterSummary($newSummary, $data['need_summary'] ?? '')) {
                 $data['need_summary'] = $newSummary;
             } elseif (empty($data['need_summary'])) {
                 $data['need_summary'] = $newSummary;
@@ -337,6 +335,18 @@ final class LeadExtractor
         $sector = $data['detected_sector'] ?? $data['main_sector'] ?? '';
 
         if ($sector === 'tlc') {
+            if (TelephonyIntent::mobileRequest($data['request_type'] ?? null)) {
+                $need = match ($data['request_type']) {
+                    'phone_installments' => 'Valutazione telefono a rate',
+                    'portability' => 'Verifica portabilità numero',
+                    'mobile_plan' => 'Confronto tariffe telefoniche',
+                    'current_network' => 'Verifica alternative alla rete attuale',
+                    default => 'Informazioni telefonia',
+                };
+                if (!empty($data['operator'])) $need .= ' · ' . $data['operator'];
+                if (!empty($data['requested_operator'])) $need .= ' · interesse per ' . $data['requested_operator'];
+                return $need;
+            }
             $parts = [];
             if (!empty($data['operator'])) {
                 $parts[] = $data['operator'];
@@ -421,6 +431,7 @@ final class LeadExtractor
     {
         return array_filter([
             'operator'             => $data['operator'] ?? null,
+            'requested_operator'   => $data['requested_operator'] ?? null,
             'access_type'          => $data['access_type'] ?? null,
             'service_kind'         => $data['service_kind'] ?? null,
             'request_type'         => $data['request_type'] ?? null,

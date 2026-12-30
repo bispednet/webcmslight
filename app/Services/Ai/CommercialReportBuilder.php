@@ -150,8 +150,14 @@ final class CommercialReportBuilder
         return $facts;
     }
 
+    private function isMobileRequest(ConversationMemory $memory): bool
+    {
+        return $memory->mainSector === 'tlc' && TelephonyIntent::mobileRequest($memory->facts['request_type'] ?? null);
+    }
+
     private function commercialLever(ConversationMemory $memory): string
     {
+        if ($this->isMobileRequest($memory)) return 'Confrontare il costo complessivo e le condizioni applicabili prima di proporre il cambio.';
         if ($memory->mainSector === 'tlc') {
             if ($memory->getGamingContext() && !empty($memory->facts['access_type']) && $memory->facts['access_type'] === 'FWA') {
                 return 'Non vendere solo velocità nominale. Puntare su stabilità, ping, verifica copertura fibra o alternativa più affidabile.';
@@ -178,6 +184,7 @@ final class CommercialReportBuilder
 
     private function crossSell(ConversationMemory $memory): array
     {
+        if ($this->isMobileRequest($memory)) return [];
         $cs = [];
         if ($memory->mainSector === 'tlc') {
             if ($memory->getGamingContext()) {
@@ -205,10 +212,10 @@ final class CommercialReportBuilder
             if (!$memory->has('operator')) {
                 $missing[] = 'Operatore attuale';
             }
-            if (!$memory->has('access_type')) {
-                $missing[] = 'Tipo linea (fibra/FWA/ADSL)';
+            if (!$this->isMobileRequest($memory)) {
+                if (!$memory->has('access_type')) $missing[] = 'Tipo linea (fibra/FWA/ADSL)';
+                $missing[] = 'Indirizzo/zona per verifica copertura';
             }
-            $missing[] = 'Indirizzo/zona per verifica copertura';
         }
         if ($memory->mainSector === 'energia_amministrativo') {
             if (empty($memory->facts['commodity'])) {
@@ -227,6 +234,13 @@ final class CommercialReportBuilder
 
     private function nextAction(ConversationMemory $memory): string
     {
+        if ($this->isMobileRequest($memory)) {
+            return match ($memory->facts['request_type']) {
+                'phone_installments' => 'Verificare modello, anticipo, durata, costo totale e requisiti per le rate.',
+                'portability' => 'Verificare gestore di provenienza, eventuali vincoli e condizioni di portabilità.',
+                default => 'Verificare in negozio la tariffa e i requisiti per la SIM richiesta.',
+            };
+        }
         if ($memory->mainSector === 'tlc') {
             return 'Rispondere subito su WhatsApp o chiamare. Prima domanda umana: indirizzo/zona per verifica copertura.';
         }

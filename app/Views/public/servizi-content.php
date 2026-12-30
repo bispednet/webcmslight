@@ -1,11 +1,14 @@
 <?php
 use App\Core\View;
+use App\Services\Commercial\Campaigns;
+use App\Services\Telephony\Operators;
 
 /** @var array $settings */
 /** @var array $products */
 
 $en = \App\Support\I18n::currentLocale() === 'en';
 $services = require __DIR__ . '/partials/service-offers.php';
+$mobileHref = htmlspecialchars(Campaigns::carry(Operators::path($en ? 'en' : 'it')), ENT_QUOTES, 'UTF-8');
 $icons = [
     'PC' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0H3"/>',
     'WF' => '<path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 0 1 7.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 0 1 1.06 0Z"/>',
@@ -28,8 +31,12 @@ $icons = [
             <?= $en ? 'How can we help?' : 'Come possiamo aiutarti?' ?>
         </h1>
         <p class="mt-3 max-w-3xl text-base leading-7" style="color:var(--c-muted)">
-            <?= $en ? 'We agree on timing and cost with you before we start.' : 'Prima di iniziare concordiamo tempi e costi.' ?>
+            <?= $en ? 'Switching networks or choosing a phone? Compare SIM plans, instalments and total costs with us in store.' : 'Cambi gestore o smartphone? Al banco confrontiamo tariffe SIM, rate e costi totali.' ?>
         </p>
+        <div class="mt-5 flex flex-wrap items-center gap-4">
+            <a href="<?= $mobileHref ?>" class="btn-primary"><?= $en ? 'Phones &amp; SIMs' : 'Telefonia e SIM' ?></a>
+            <a href="<?= $mobileHref ?>#consiglio" class="text-sm font-bold underline" style="color:var(--c-link)"><?= $en ? 'Ask for advice' : 'Chiedi un consiglio' ?> →</a>
+        </div>
     </section>
 
     <!-- Service cards -->
@@ -60,6 +67,10 @@ $icons = [
                         <a class="underline" href="<?= htmlspecialchars($service['href'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($service['cta'], ENT_QUOTES, 'UTF-8') ?> →</a>
                         <?php if ($code === 'BB'): ?>
                             <a class="underline" href="/media/bisped/guida-ospitalita.pdf"><?= $en ? 'Hospitality guide (PDF)' : 'Guida per l’ospitalità (PDF)' ?></a>
+                        <?php elseif ($code === 'NU'): ?>
+                            <a class="underline" href="<?= $mobileHref ?>#dispositivi"><?= $en ? 'Phones and accessories' : 'Smartphone e accessori' ?></a>
+                        <?php elseif ($code === 'WF'): ?>
+                            <a class="underline" href="<?= htmlspecialchars(Campaigns::carry(Operators::path($en ? 'en' : 'it', 'sky')), ENT_QUOTES, 'UTF-8') ?>"><?= $en ? 'TV and streaming' : 'TV e streaming' ?></a>
                         <?php endif; ?>
                     </div>
                 </article>

@@ -16,10 +16,12 @@ final class NeedClassifier
         $scores = ['tlc' => 0, 'informatica' => 0, 'energia_amministrativo' => 0];
 
         $this->score($scores, 'tlc', $text, [
-            5 => ['giga', 'sim', 'portabil', 'fibra', 'fwa', 'copertura', 'offerta mobile', 'linea internet', 'rete mobile'],
-            4 => ['connessione', 'internet', 'modem', 'router', 'vodafone', 'windtre', 'wind tre', 'fastweb', 'tim', 'iliad', 'sky wifi', 'eolo', 'linkem', 'opnet'],
+            5 => ['fibra', 'fwa', 'copertura', 'offerta mobile', 'linea internet', 'rete mobile'],
+            4 => ['connessione', 'internet', 'modem', 'router'],
             2 => ['ping', 'lag', 'mobile', 'telefonia', 'lentezza', 'lenta', 'lento', 'instabil'],
         ]);
+        $mobile = TelephonyIntent::detect($text);
+        if ($mobile['signal']) $scores['tlc'] += $mobile['request_type'] === null ? 4 : 7;
         $this->score($scores, 'informatica', $text, [
             5 => ['schermo rotto', 'telefono rotto', 'non si accende', 'virus', 'recupero dati', 'backup', 'teleassistenza', 'ripar'],
             3 => ['pc', 'computer', 'notebook', 'stampante', 'configur', 'smartphone', 'cellulare'],
@@ -36,7 +38,7 @@ final class NeedClassifier
         $hasGaming = preg_match('/\b(gioc|gaming|giocare|partite online)\b/u', $text) === 1;
         if ($hasGaming) {
             $hasTlcSignal = $scores['tlc'] >= 2
-                || preg_match('/\b(connessione|internet|fibra|fwa|modem|ping|lag|operatore|vodafone|fastweb|tim|windtre|linea)\b/u', $text) === 1;
+                || preg_match('/\b(connessione|internet|fibra|fwa|modem|ping|lag|operatore|linea)\b/u', $text) === 1;
             $hasHardwareSignal = preg_match('/\b(pc|computer|notebook|scheda video|fps|driver|hardware|temperatura|windows)\b/u', $text) === 1;
 
             if ($hasTlcSignal && !$hasHardwareSignal) {
@@ -62,6 +64,7 @@ final class NeedClassifier
             'sector' => $top >= 3 && $top > $runnerUp ? $sector : 'guidance',
             'confidence' => $top === 0 ? 0 : min(100, 45 + ($top * 8) - ($runnerUp * 4)),
             'scores' => $scores,
+            'telephony' => $mobile,
             'routing_reason' => $this->buildReason($sector, $top, $runnerUp, $hasGaming),
         ];
     }

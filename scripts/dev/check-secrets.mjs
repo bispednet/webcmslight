@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const mode = process.argv[2] ?? '--working';
 function git(args) {
-  const result = spawnSync('git', args, { cwd: root, encoding: 'utf8', windowsHide: true });
+  // Inspect the entire vendored PDF worker as well as regular application files.
+  const result = spawnSync('git', args, { cwd: root, encoding: 'utf8', windowsHide: true, maxBuffer: 8 * 1024 * 1024 });
   if (result.status !== 0) throw new Error('Verifica Git non riuscita: aggiornare i riferimenti prima del push');
   return result.stdout;
 }

@@ -13,7 +13,7 @@ $contactEmail = $settings['contact_email'] ?? 'negozio@bisped.net';
 $prefill = [];
 if (is_string($_GET['prodotto'] ?? null)) $prefill['prodotto'] = mb_substr($_GET['prodotto'], 0, 300);
 if (is_string($_GET['sku'] ?? null)) $prefill['sku'] = mb_substr($_GET['sku'], 0, 90);
-$defaultMessage = '';
+$defaultMessage = $advice['note'] ?? '';
 $pcQuote = is_string($_GET['pc_quote'] ?? null) ? trim($_GET['pc_quote']) : '';
 $quote = null;
 if ($pcQuote !== '') {

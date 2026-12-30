@@ -44,7 +44,7 @@ const test=async()=>{
         await Promise.all([p.waitForNavigation(),p.locator('form:has(input[name=password]) button[type=submit]').first().click()]);
         await go('/admin/marketing?theme=BB&channel=LI');
         await check('editor');
-        assert.equal(await p.locator('.mk-topics a').count(),9);
+        assert.equal(await p.locator('.mk-topics a').count(),10);
         if(name==='chrome')await p.screenshot({path:'.local/marketing.png',fullPage:true});
         await p.fill('textarea[name=body]','Contenuto sintetico offline, '+name);
         await submit('draft');

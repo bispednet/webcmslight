@@ -38,15 +38,28 @@ if (empty($primaryItems)) $primaryItems = $defaultPrimary;
 $moreItems  = $navMap['header_more'] ?? $defaultMore;
 if (empty($moreItems)) $moreItems = $defaultMore;
 
+// Keep mobile services beside Home even when an older CMS menu is in use.
+$isEnglish = I18n::currentLocale() === 'en';
+$isMobileHub = static fn(array $item): bool => empty($item['is_external'])
+    && in_array(rtrim((string)($item['url'] ?? ''), '/'), ['/telefonia', '/en/mobile-services'], true);
+$hubItems = array_filter(array_merge($primaryItems, $moreItems), $isMobileHub);
+$hub = reset($hubItems) ?: ['label' => $isEnglish ? 'Mobile' : 'Telefonia', 'is_external' => false];
+$hub['url'] = '/telefonia';
+$primaryItems = array_values(array_filter($primaryItems, static fn(array $item): bool => !$isMobileHub($item)));
+$moreItems = array_values(array_filter($moreItems, static fn(array $item): bool => !$isMobileHub($item)));
+array_splice($primaryItems, ($primaryItems[0]['url'] ?? '') === '/' ? 1 : 0, 0, [$hub]);
+
 if (!in_array('/contatti', array_column(array_merge($primaryItems, $moreItems), 'url'), true)) {
     $moreItems[] = ['label' => 'Contatti', 'url' => '/contatti', 'is_external' => false];
 }
 $mobileItems = array_merge($primaryItems, $moreItems);
+if (count($primaryItems) > 6) {
+    $moreItems = array_merge(array_splice($primaryItems, 6), $moreItems);
+}
 
 $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $userName  = $_SESSION['user_name'] ?? null;
 $userRole  = $_SESSION['user_role'] ?? null;
-$isEnglish = I18n::currentLocale() === 'en';
 $accountUrl = ($userRole === 'admin' || $userRole === 'commesso') ? '/admin/dashboard' : ($isEnglish ? '/en/customer-area' : '/area-clienti');
 $loginUrl = $isEnglish ? '/en/login' : '/login';
 $accountLabel = $userName
@@ -116,7 +129,8 @@ $linkAttrs = static function (array $item): string {
                     <div class="hidden absolute left-0 mt-1 w-48 border rounded-md shadow-lg z-50"
                          style="background:var(--c-surface);border-color:var(--c-border)"
                          data-dropdown-panel id="more-nav">
-                        <?php foreach ($moreItems as $item): ?>
+                        <?php foreach ($moreItems as $item):
+                            $active = $isActive($item['url'] ?? '/'); ?>
                             <a<?= $linkAttrs($item) ?><?= $active ? ' aria-current="page"' : '' ?>
                                class="block px-4 py-2.5 text-sm text-muted hover:text-pri hover:bg-white/5 transition-colors">
                                 <?= htmlspecialchars($item['label'] ?? '', ENT_QUOTES, 'UTF-8') ?>

@@ -25,7 +25,7 @@ function refused(callable $run): bool
     return false;
 }
 $all = Campaigns::all();
-check(count($all)===172 && Campaigns::utm('BB-GD01') === [
+check(count($all)===191 && Campaigns::utm('BB-GD01') === [
     'utm_source'=>'guida','utm_medium'=>'qr','utm_campaign'=>'piombino_stagione','utm_content'=>'gd_01',
 ], 'Kit social, guida, SmartAssist e CTA interne');
 foreach ($all as $code=>$row) {

@@ -92,10 +92,10 @@ try {
         assert.ok(!/\/admin\/(?:products|posts)\/(?:create|edit|delete)|\/calendar\/connect|\/admin\/notifications\//.test(html),
             'Privileged controls visible on '+route);
     }
-    for (const route of ['settings','payments','knowledge','products/create','posts/create','ingest','ai-concierge']) {
+    for (const route of ['telephony','settings','payments','knowledge','products/create','posts/create','ingest','ai-concierge']) {
         await s.request('/admin/'+route,403);
     }
-    for (const [route,action] of [['marketing','profiles'],['marketing','approve'],['commercial','campaign_cost'],
+    for (const [route,action] of [['telephony','approve'],['telephony','draft'],['marketing','profiles'],['marketing','approve'],['commercial','campaign_cost'],
         ['media/upload',''],['notifications/1/retry',''],['appointments/calendar/connect','']]) {
         await s.request('/admin/'+route,403,{action,csrf_token:csrf(await s.request('/admin/appointments'),'/auth/logout')});
     }

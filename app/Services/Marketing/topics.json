@@ -32,6 +32,17 @@
         "ask": "una configurazione per il mio monitor",
         "week": 2
     },
+    "MB": {
+        "title": "Cambiare tariffa o anche telefono?",
+        "body": "Porta in negozio il costo del piano attuale e il modello che usi. Confrontiamo insieme canone, attivazione e rate, anche se vuoi tenere il tuo numero.",
+        "cta": "Scegli cosa confrontare a Piombino",
+        "path": "/telefonia",
+        "photo": "Usa un telefono dimostrativo e il prospetto dei costi senza dati personali.",
+        "check": "Conferma operatore di provenienza, scadenze e disponibilità al banco. Usa solo condizioni approvate.",
+        "kpi": "Appuntamenti svolti e attivazioni concluse",
+        "ask": "confrontare tariffa e smartphone",
+        "week": 1
+    },
     "WF": {
         "title": "Fibra veloce, Wi-Fi lento?",
         "body": "Vicino al router il video scorre, in fondo al corridoio si blocca. Prima di cambiare contratto, prova lo stesso dispositivo nelle due stanze. Raccontaci cosa cambia. Ti aiutiamo a distinguere copertura interna e linea.",

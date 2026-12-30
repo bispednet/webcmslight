@@ -2,7 +2,7 @@
 
 ## Iniziare dal banco
 
-Apri [Marketing e social](https://bisped.net/admin/marketing) con un account amministratore o commesso. Per ciascuno dei nove temi puoi preparare contenuti per 18 destinazioni. Sono disponibili sette pagine Facebook, due profili LinkedIn, Instagram, TikTok, cinque schede Google, lo Stato WhatsApp e la vetrina. I collegamenti del kit di dicembre restano validi. Il tema SA presenta Birdesk ai laboratori. Per aggiornamenti sulle riparazioni il sito indica soltanto il recapito del negozio.
+Apri [Marketing e social](https://bisped.net/admin/marketing) con un account amministratore o commesso. Per ciascuno dei dieci temi puoi preparare contenuti per 18 destinazioni. Sono disponibili sette pagine Facebook, due profili LinkedIn, Instagram, TikTok, cinque schede Google, lo Stato WhatsApp e la vetrina. I collegamenti del kit di dicembre restano validi. Il tema SA presenta Birdesk ai laboratori. Per aggiornamenti sulle riparazioni il sito indica soltanto il recapito del negozio.
 
 1. Scegli tema e canale e premi **Prepara testo**. In alternativa usa **Crea post social** dal blog o dal catalogo. Il link è generato dal CMS. Una fonte deve essere pubblica. Il catalogo applica le stesse verifiche delle schede di vendita e ricontrolla prezzi, scorte e distinta dei PC.
 2. Adatta il testo, scegli una foto del negozio dalla mediateca, annota data di uscita e scadenza. Salva. La scadenza impedisce di utilizzare materiale superato dal CMS. I post già usciti su un social richiedono una verifica sulla piattaforma.

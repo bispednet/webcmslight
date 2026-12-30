@@ -92,7 +92,7 @@ $tomorrow = (new DateTimeImmutable('tomorrow', new DateTimeZone('Europe/Rome')))
 
             <label class="block">
                 <span class="form-label">Note utili</span>
-                <textarea class="form-textarea" name="notes" aria-describedby="notes-guidance" maxlength="4000" rows="5" placeholder="<?= PublicForm::text('Cosa vuoi verificare durante l’incontro?', 'What would you like to cover during the meeting?') ?>" style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)"><?= $old('notes') ?></textarea>
+                <textarea class="form-textarea" name="notes" aria-describedby="notes-guidance" maxlength="4000" rows="5" placeholder="<?= PublicForm::text('Cosa vuoi verificare durante l’incontro?', 'What would you like to cover during the meeting?') ?>" style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)"><?= PublicForm::escape($draft['notes'] ?? $advice['note'] ?? '') ?></textarea>
                 <span id="notes-guidance" class="block mt-2 text-sm text-muted">
                     <?= PublicForm::escape($serviceHint) ?>
                     <?= PublicForm::text('Evita password e codici di accesso.', 'Leave out passwords and access codes.') ?>

@@ -12,7 +12,7 @@ const colors = admin ? {
 };
 
 module.exports = {
-    content: ['./app/Views/**/*.php', './app/Support/**/*.php', './public/assets/**/*.js'],
+    content: ['./app/Views/**/*.php', './app/Support/**/*.php', './public/assets/**/*.js', '!./public/assets/vendor/price-lists/**'],
     safelist: ['hidden', 'pointer-events-none', 'max-h-full', 'max-w-full', 'object-contain',
         'text-muted', 'hover:underline', 'sm:grid-cols-3', 'lg:grid-cols-4', 'xl:grid-cols-5',
         ...(admin ? ['text-cy'] : ['text-pri', 'hover:text-pri'])],

@@ -1,5 +1,6 @@
 <?php
 use App\Core\View;
+use App\Services\Commercial\Campaigns;
 use App\Support\I18n;
 
 $en = I18n::currentLocale() === 'en';
@@ -36,6 +37,9 @@ $canReview = is_string($reviewUrl ?? null) && str_starts_with($reviewUrl, 'https
         <p class="mt-4 max-w-2xl text-lg" style="color:var(--c-muted)">
             <?= htmlspecialchars($address . ' · ' . $city, ENT_QUOTES, 'UTF-8') ?>
         </p>
+        <a href="<?= htmlspecialchars(Campaigns::carry('/telefonia#consiglio'), ENT_QUOTES, 'UTF-8') ?>" class="inline-flex py-2 text-sm font-bold underline" style="color:var(--c-link)">
+            <?= $en ? 'Ask about mobile plans in store' : 'Chiedi consiglio al banco telefonia' ?> →
+        </a>
     </section>
 
     <!-- Grid: mappa + info -->

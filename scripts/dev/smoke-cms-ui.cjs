@@ -27,7 +27,7 @@ async function exercise(name) {
         await Promise.all([p.waitForNavigation(),p.locator('form:has(input[name=password]) button[type=submit]').first().click()]);
         await go('/admin/dashboard');
         const paths=await p.locator('#cms-nav a').evaluateAll(nodes=>nodes.map(a=>a.pathname));
-        assert.equal(new Set(paths).size,24);
+        assert.equal(new Set(paths).size,25);
         await p.keyboard.press('Control+k');
         assert.equal(await p.evaluate(()=>document.activeElement.id),'cms-search');
         await p.fill('#cms-search','non-esiste');

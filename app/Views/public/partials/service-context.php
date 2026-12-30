@@ -4,7 +4,9 @@ use App\Services\Contact\PublicForm;
 
 // Service intent is separate from the referring campaign. A customer who arrived
 // via a PC advert can still choose a different service without losing attribution.
-return (static function (): array {
+$advice = \App\Services\Telephony\Advisor::request($_GET,\App\Support\I18n::currentLocale());
+return (static function () use ($advice): array {
+    if ($advice) return [$advice['topic'],$advice['hint']];
     $source = substr(Campaigns::fromUtm($_GET), 0, 2);
     $code = is_string($_GET['service'] ?? null) ? $_GET['service'] : $source;
     return match ($code) {
@@ -16,6 +18,7 @@ return (static function (): array {
             'Indica giochi o programmi, monitor e budget.',
             'List your games or apps, monitor and budget.'
         )],
+        'MB' => ['Telefonia', PublicForm::text('Quale tariffa vuoi cambiare?', 'Which plan would you like to change?')],
         'WF' => ['Connettività', PublicForm::text(
             'Dove cade la connessione? Le chiamate funzionano?',
             'Where does the connection drop? Do calls work?'
