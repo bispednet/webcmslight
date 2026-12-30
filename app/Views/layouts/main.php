@@ -227,7 +227,7 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
         <link rel="stylesheet" href="/assets/css/home.css?v=1">
     <?php endif ?>
     <?php if ($isTelephony): ?>
-        <link rel="stylesheet" href="/assets/css/telephony.css?v=3">
+        <link rel="stylesheet" href="/assets/css/telephony.css?v=4">
     <?php endif ?>
     <script type="module" src="/assets/js/animate.js?v=frontend-2" defer></script>
     <?php if ($isAdmin && $adminCsrf): ?>

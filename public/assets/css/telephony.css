@@ -127,3 +127,15 @@ html[data-theme="light"] .energy-brand[data-supplier="a2a"] .provider-mark {filt
     .energy-brands {grid-template-columns:repeat(2,minmax(0,1fr))}
     .energy-brand {--provider-w:96px;--provider-h:39px}
 }
+/* Keep WhatsApp beside the menu so it never covers a provider or a form field.
+   The mobile chat panel itself stays anchored to the bottom of the viewport. */
+@media(max-width:520px){
+    html[data-theme] .site-header .mobile-tools .quick-help {margin-right:56px}
+    .ai-concierge {top:10px;bottom:auto;right:64px}
+    .ai-concierge__launcher {width:44px;height:44px;box-shadow:0 2px 6px #0002}
+    .ai-concierge__launcher svg {width:25px;height:25px}
+    .ai-concierge__pulse {width:10px;height:10px;right:0;bottom:0}
+}
+@media(max-width:359px){
+    html[data-theme] .site-header .mobile-tools .quick-help {font-size:13px;padding-inline:8px}
+}

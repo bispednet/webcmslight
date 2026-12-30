@@ -16,6 +16,23 @@ const bases=['/telefonia','/en/mobile-services'];
 const providers=['','/tim','/fastweb','/sky','/windtre','/iliad','/kena','/very-mobile'];
 await go('/telefonia');
 await p.locator('[data-consent="essential"]').click();
+for(const path of [...bases,'/energia','/en/energy']){
+    await go(path);
+    await p.evaluate(()=>document.fonts.ready);
+    for (const width of [320,360,390,430,520]) {
+        await p.setViewportSize({width,height:568});
+        const ok=await p.evaluate(()=>{
+            const box=sel=>document.querySelector(sel).getBoundingClientRect();
+            const chat=box('[data-ai-open]'), menu=box('[data-toggle-mobile-nav]');
+            const help=box('.mobile-tools .quick-help'), logo=box('.header-row img');
+            return logo.right<=help.left && help.right<=chat.left && chat.right<=menu.left
+                && menu.right<=innerWidth && chat.bottom<=box('.site-header').bottom
+                && chat.width>=44 && chat.height>=44 && document.documentElement.scrollWidth<=innerWidth;
+        });
+        assert(ok, name+' '+path+' '+width+' WhatsApp and header controls');
+    }
+}
+await p.setViewportSize({width:1380,height:940});
 const snap=async (filename,fullPage=false)=>{
     if (name!=='chrome')return;
     await p.evaluate(()=>document.fonts.ready);
