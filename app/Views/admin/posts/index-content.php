@@ -1,8 +1,11 @@
 <?php
+use App\Services\Cms\EditorialCover;
+
 /** @var array $posts */
 /** @var string|null $notice */
 /** @var string|null $error */
 /** @var string $csrfToken */
+$covers = new EditorialCover(BASE_PATH . '/public');
 ?>
 
 <section class="space-y-6">
@@ -45,6 +48,13 @@
                     <?php foreach ($posts as $post): ?>
                         <tr>
                             <td class="py-3 font-medium text-acc">
+                                <?php $cover = (string)($post['image_url'] ?? ''); ?>
+                                <?php if ($covers->available($cover)): ?>
+                                    <img src="<?= htmlspecialchars($cover, ENT_QUOTES, 'UTF-8') ?>" alt="" loading="lazy"
+                                         width="96" height="54" class="rounded-md mb-2" style="width:96px;height:54px;object-fit:contain;background:#fff">
+                                <?php elseif (!empty($post['auto_generated'])): ?>
+                                    <p class="text-sm text-red-400">Check cover image</p>
+                                <?php endif; ?>
                                 <?= htmlspecialchars($post['title'], ENT_QUOTES, 'UTF-8') ?>
                             </td>
                             <td class="py-3 text-muted">

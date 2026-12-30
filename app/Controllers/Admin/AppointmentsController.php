@@ -6,6 +6,7 @@ namespace App\Controllers\Admin;
 use App\Core\Controller;
 use App\Core\Database;
 use App\Services\Calendar\GoogleCalendarClient;
+use App\Services\Calendar\CalendarConnection;
 use App\Services\Contact\Appointments;
 use App\Services\Contact\Outbox;
 use App\Services\Security\Csrf;
@@ -24,6 +25,7 @@ final class AppointmentsController extends Controller
             'title' => 'Appuntamenti',
             'appointments' => $rows,
             'queue' => $queue,
+            'canConnect' => (new CalendarConnection())->canConnect(),
             'calendarReady' => GoogleCalendarClient::configuredClient()->isConfigured(),
             'notice' => Flash::pull('admin.appointments.notice'),
             'error' => Flash::pull('admin.appointments.error'),

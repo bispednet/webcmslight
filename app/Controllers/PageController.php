@@ -82,6 +82,11 @@ final class PageController extends Controller
         $product = $this->content->getProductBySlug($slug);
 
         if (!$product) {
+            $current = $this->content->currentPcSlug($slug);
+            if ($current !== null) {
+                $language = str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/en/') ? '/en' : '';
+                $this->redirect($language . '/products/' . rawurlencode($current));
+            }
             http_response_code(404);
             $this->view('public/not-found');
             return;

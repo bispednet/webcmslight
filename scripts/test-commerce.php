@@ -71,6 +71,15 @@ foreach (['2026-03-29','2026-10-25'] as $date) {
         'completed_at'=>gmdate('Y-m-d H:i:s', $start+100), 'input_count'=>1000,
         'stats_json'=>'{"errors":0,"image_errors":0}'];
     $check(CatalogJobGuard::eligible($job, $start+1800, 7200), 'Ciclo delle 04:15 valido al cambio ora ' . $date);
+    $images = ['errors'=>0, 'image_errors'=>1, 'commercial_complete'=>true, 'snapshot_utc'=>$job['started_at'],
+        'coverage'=>['articles'=>1000, 'matched_skus'=>998]];
+    $warning = array_replace($job, ['status'=>'degraded', 'stats_json'=>json_encode($images)]);
+    $check(CatalogJobGuard::eligible($warning, $start+1800, 7200), 'Solo allarme immagini con copertura confermata ' . $date);
+    foreach ([['errors'=>1], ['commercial_complete'=>false], ['coverage'=>['articles'=>1000,'matched_skus'=>400]],
+        ['snapshot_utc'=>gmdate('Y-m-d H:i:s', $start-3600)]] as $fault) {
+        $warning['stats_json'] = json_encode(array_replace($images, $fault));
+        if (CatalogJobGuard::eligible($warning, $start+1800, 7200)) throw new RuntimeException('Ciclo commerciale incompleto accettato');
+    }
     foreach ([['mode'=>'commercial'], ['status'=>'partial'], ['status'=>'degraded'], ['status'=>'failed'],
         ['input_count'=>0], ['completed_at'=>null], ['started_at'=>gmdate('Y-m-d H:i:s', $start-60)],
         ['stats_json'=>'{"errors":0,"image_errors":1}']] as $fault) {

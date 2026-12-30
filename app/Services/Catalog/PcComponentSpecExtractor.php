@@ -35,6 +35,12 @@ final class PcComponentSpecExtractor
     private const EXCLUDED_RUNNER_CATEGORIES = [
         'case-accessori',
         'hard-disk-accessori',
+        'ssd-esterni',
+        'hard-disk-esterni',
+        'hub-usb',
+        'cavi-usb',
+        'docking-station',
+        'wall-mount',
         'tastiere-e-mouse-accessori',
         'ram-per-server',
         'hard-disk-server',
@@ -43,6 +49,44 @@ final class PcComponentSpecExtractor
 
     public function __construct(private PDO $db)
     {
+    }
+
+    public static function requiresCooler(string $name): bool
+    {
+        return (bool)preg_match('/\b(?:no[\s-]*(?:fan|cooler)|without\s+(?:fan|cooler)|senza\s+(?:ventola|dissipatore))\b/iu', $name);
+    }
+
+    public static function requiresDiscreteGpu(string $name): bool
+    {
+        // Includes titles like "INTEL CPU ULTRA 5, 225F" and "i5-14600KF".
+        return (bool)preg_match('/\b(?:i[3579]|(?:core\s+)?ultra\s+[3579]|core\s+[3579])[\s,-]*\d{3,5}\s*k?f\b/iu', $name)
+            || (bool)preg_match('/\bryzen\b.*\b\d{4}\s*f\b/iu', $name);
+    }
+
+    public static function isSystemStorage(array $product): bool
+    {
+        $metadata = json_decode((string)($product['metadata_json'] ?? ''), true);
+        $text = str_replace('_', ' ', implode(' ', [
+            $product['name'] ?? '', $product['category'] ?? '', $product['subcategory'] ?? '', $product['subcategory_label'] ?? '',
+            $product['interface_type'] ?? '', $metadata['raw_name'] ?? '', $metadata['runner_category'] ?? '',
+        ]));
+        // A portable enclosure can contain an NVMe drive. Neither that fact nor
+        // an incorrect supplier category makes it an internal system disk.
+        return !preg_match('/\b(?:ssd|hdd)?(?:estern[oaie]|external|portatil[ei]|portable|snapback|magsafe|thunderbolt|docking|enclosure|usb)(?![a-z])/iu', $text)
+            && !preg_match('/\b(?:type[\s-]*c|box\s+(?:ssd|hdd)|(?:ssd|hdd)\s+box)\b/iu', $text);
+    }
+
+    public static function isCpuCooler(array $product): bool
+    {
+        $name = (string)($product['name'] ?? '');
+        $description = strip_tags((string)($product['description'] ?? ''));
+        if (in_array($product['subcategory'] ?? '', ['wall-mount','case-ventole','case-accessori','docking-station'], true)) return false;
+        if (preg_match('/\b(?:braccio|docking|case\s+fans?|ventol[ae]\s+(?:per\s+)?case|(?:single|dual|triple)\s+pack|fan\s+kit)\b/iu', $name)) return false;
+        if (preg_match('/\b(?:tipo\s*:\s*ventilatore|correttore del fattore di potenza|connettore scheda madre\s*:\s*20\+4)\b/iu', $description)) return false;
+        // A standalone fan is not a cooler, but a complete AIO can include several fans.
+        if (preg_match('/\b(?:fans?|ventol[ae])\b/iu', $name)
+            && !preg_match('/\b(?:cpu|liquid[oa]?|aio|radiator|heatpipes?|aria|tdp|skt|socket|lga\s*\d+|am[45])\b/iu', $name)) return false;
+        return true;
     }
 
     /**
@@ -54,7 +98,8 @@ final class PcComponentSpecExtractor
             "SELECT id, name, sku, description, category, subcategory, subcategory_label, tags
              FROM products
              WHERE category IN ('componenti','gaming','monitor','accessori','server')
-                OR subcategory IN ('cpu','mainboard','memorie-ram','ssd-interni','hard-disk-interni','schede-video')"
+                OR subcategory IN ('cpu','mainboard','memorie-ram','ssd-interni','hard-disk-interni','schede-video')
+                OR EXISTS (SELECT 1 FROM pc_component_specs old_spec WHERE old_spec.product_id=products.id)"
         );
 
         $stats = ['synced' => 0, 'skipped' => 0];
@@ -94,7 +139,8 @@ final class PcComponentSpecExtractor
         $haystack = mb_strtolower(implode(' ', [$name, $description, $category, $subcategory, $label, $tags]), 'UTF-8');
 
         $type = $this->componentType($haystack, $category, $subcategory);
-        if ($type === null) {
+        if ($type === null || ($type === 'storage' && !self::isSystemStorage($product))
+            || ($type === 'cooler' && !self::isCpuCooler($product))) {
             return null;
         }
 
@@ -104,7 +150,7 @@ final class PcComponentSpecExtractor
         $formFactor = $this->formFactor($haystack, $type);
         $wattage = $this->wattage($haystack, $type);
         $capacity = in_array($type, ['ram', 'storage'], true) ? PcMemory::capacity($name, $description, $type === 'ram') : null;
-        $interface = $this->interfaceType($haystack, $type);
+        $interface = $this->interfaceType($nameHaystack, $type) ?? $this->interfaceType($haystack, $type);
         $platform = $this->platformBrand($haystack, $socket, $chipset);
         $metadata = [
             'extraction_version' => 2,
@@ -302,8 +348,8 @@ final class PcComponentSpecExtractor
         if ($type !== 'storage') {
             return null;
         }
-        if (str_contains($haystack, 'nvme') || str_contains($haystack, 'm.2')) return 'NVMe M.2';
         if (str_contains($haystack, 'sata')) return 'SATA';
+        if (str_contains($haystack, 'nvme') || preg_match('/\bm[.,]2\b/u', $haystack)) return 'NVMe M.2';
 
         return null;
     }
@@ -318,14 +364,11 @@ final class PcComponentSpecExtractor
 
     private function integratedGraphics(string $haystack, ?string $socket): ?bool
     {
-        if (preg_match('/\b(?:i[3579]|core\s+(?:ultra\s+)?[3579])[-\s]?\d{4,5}(?:kf|f)\b/u', $haystack)) {
+        if (self::requiresDiscreteGpu($haystack)) {
             return false;
         }
-        if (preg_match('/\b(?:i[3579]|core\s+(?:ultra\s+)?[3579])[-\s]?\d{4,5}[a-z]*\b/u', $haystack)) {
+        if (preg_match('/\b(?:i[3579]|(?:core\s+)?ultra\s+[3579]|core\s+[3579])[\s,-]*\d{3,5}[a-z]*\b/u', $haystack)) {
             return true;
-        }
-        if (preg_match('/\bryzen\b.*\b(?:7500f|8400f)\b/u', $haystack)) {
-            return false;
         }
         if (preg_match('/\bryzen\b.*\b(?:\d{4}g|apu|vega|radeon graphics)\b/u', $haystack)) {
             return true;

@@ -48,10 +48,14 @@ try {
         if (!$adapter instanceof RunnerAdapter) throw new InvalidArgumentException('Sync commerciale supportato solo per Runner');
         $stats = $importer->syncCommercial($adapter, $dryRun);
     }
-    if ($adapter instanceof RunnerAdapter) $stats['coverage'] = $adapter->coverage();
+    if ($adapter instanceof RunnerAdapter) {
+        $stats['coverage'] = $adapter->coverage();
+        $stats['snapshot_utc'] = gmdate('Y-m-d H:i:s', $adapter->capturedAt());
+    }
     if (!$dryRun) $stats['pc_builds'] = (new PcCompatibilityService($db))->refreshBuildProducts();
 
     $status = $mode === 'full' && $limit > 0 ? 'partial' : 'success';
+    $stats['commercial_complete'] = $status === 'success' && !$dryRun && $stats['errors'] === 0;
     $message = null;
     if (!empty($stats['errors']) || !empty($stats['image_errors'])) {
         $status = 'degraded';

@@ -5,6 +5,7 @@ use App\Core\Database;
 use App\Services\Calendar\GoogleCalendarClient;
 use App\Services\Contact\Delivery;
 use App\Services\Contact\Outbox;
+use App\Services\Contact\PhpMailTransport;
 
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -18,9 +19,7 @@ if (config('app.env') !== 'production') {
 }
 try {
     $db = Database::connection();
-    $deliver = new Delivery($db, GoogleCalendarClient::configuredClient(),
-        static fn(string $to, string $subject, string $text, array $headers): bool =>
-            mail($to, mb_encode_mimeheader($subject, 'UTF-8'), $text, $headers));
+    $deliver = new Delivery($db, GoogleCalendarClient::configuredClient(), PhpMailTransport::send(...));
     $stats = Outbox::process($db, $deliver);
     echo json_encode($stats, JSON_THROW_ON_ERROR) . PHP_EOL;
     exit($stats['failed'] || $stats['retry'] ? 2 : 0);

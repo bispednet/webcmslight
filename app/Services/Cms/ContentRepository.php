@@ -651,6 +651,17 @@ final class ContentRepository
         }
     }
 
+    public function currentPcSlug(string $previous): ?string
+    {
+        if (!preg_match('/^pc-[a-z0-9-]{1,149}$/D', $previous)) return null;
+        $query = $this->db->prepare("SELECT p.slug FROM pc_builds b JOIN products p ON p.id=b.product_id
+            WHERE p.sku LIKE 'BISBUILD-%' AND p.archived_at IS NULL AND p.stock_qty>0
+                AND JSON_CONTAINS(b.metadata_json, JSON_QUOTE(?), '$.previous_slugs')=1 LIMIT 2");
+        $query->execute([$previous]);
+        $matches = $query->fetchAll(PDO::FETCH_COLUMN);
+        return count($matches) === 1 && $matches[0] !== $previous ? $matches[0] : null;
+    }
+
     public function getProductBySlug(string $slug): ?array
     {
         $stmt = $this->db->prepare('SELECT * FROM products WHERE slug = :slug LIMIT 1');

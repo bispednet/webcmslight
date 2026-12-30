@@ -1,7 +1,6 @@
 {
   "_comment": "Brand sources registry for bisped.net auto-update system",
-  "_updated": "2026-05-27",
-
+  "_updated": "2026-12-30",
   "smartphone": [
     {
       "brand": "Samsung",
@@ -28,7 +27,8 @@
       "url": "https://blog.mi.com/en/feed",
       "category": "smartphone",
       "keywords": ["xiaomi", "redmi", "poco", "miui"],
-      "enabled": true
+      "enabled": false,
+      "note": "In attesa di un feed ufficiale raggiungibile (30/12/2026)."
     },
     {
       "brand": "Google",
@@ -38,15 +38,23 @@
       "category": "smartphone",
       "keywords": ["pixel", "android"],
       "enabled": true
+    },
+    {
+      "brand": "Samsung",
+      "name": "Samsung Newsroom Mobile",
+      "type": "rss",
+      "url": "https://news.samsung.com/global/category/products/mobile/feed",
+      "category": "smartphone",
+      "keywords": ["galaxy", "smartphone", "android"],
+      "enabled": true
     }
   ],
-
   "informatica": [
     {
       "brand": "ASUS",
-      "name": "ASUS ROG News",
+      "name": "ASUS Edge Up",
       "type": "rss",
-      "url": "https://rog.asus.com/articles/category/news/feed",
+      "url": "https://edgeup.asus.com/feed/",
       "category": "gaming",
       "keywords": ["rog", "tuf", "vivobook", "zenbook"],
       "enabled": true
@@ -72,9 +80,9 @@
     },
     {
       "brand": "AMD",
-      "name": "AMD Blog",
+      "name": "AMD Newsroom",
       "type": "rss",
-      "url": "https://community.amd.com/t5/blogs/blogarticlepage/blog-id/AMD_Official_Blog",
+      "url": "https://ir.amd.com/news-events/press-releases/rss",
       "category": "informatica",
       "keywords": ["ryzen", "radeon", "epyc"],
       "enabled": true
@@ -86,7 +94,8 @@
       "url": "https://press.hp.com/us/en/press-releases/rss.xml",
       "category": "informatica",
       "keywords": ["hp", "elitebook", "pavilion", "envy"],
-      "enabled": true
+      "enabled": false,
+      "note": "In attesa di un feed ufficiale raggiungibile (30/12/2026)."
     },
     {
       "brand": "Acer",
@@ -95,16 +104,25 @@
       "url": "https://www.acer.com/us-en/news/rss",
       "category": "informatica",
       "keywords": ["acer", "predator", "nitro", "aspire"],
+      "enabled": false,
+      "note": "In attesa di un feed ufficiale raggiungibile (30/12/2026)."
+    },
+    {
+      "brand": "Microsoft",
+      "name": "Windows Experience Blog",
+      "type": "rss",
+      "url": "https://blogs.windows.com/windowsexperience/feed/",
+      "category": "informatica",
+      "keywords": ["windows 11", "surface", "laptop", "copilot+ pc"],
       "enabled": true
     }
   ],
-
   "gaming": [
     {
       "brand": "NVIDIA",
-      "name": "NVIDIA Blog",
+      "name": "NVIDIA Gaming",
       "type": "rss",
-      "url": "https://blogs.nvidia.com/feed",
+      "url": "https://blogs.nvidia.com/blog/category/gaming/feed/",
       "category": "gaming",
       "keywords": ["rtx", "geforce", "dlss", "blackwell"],
       "enabled": true
@@ -113,7 +131,7 @@
       "brand": "itek",
       "name": "itek Gaming News",
       "type": "rss",
-      "url": "https://www.iteksport.it/feed",
+      "url": "https://www.itekevo.com/feed/",
       "category": "gaming",
       "keywords": ["itek", "gaming", "mouse", "tastiera"],
       "enabled": true
@@ -125,16 +143,16 @@
       "url": "https://www.sharkoon.com/news/rss.xml",
       "category": "gaming",
       "keywords": ["sharkoon", "gaming", "accessori"],
-      "enabled": true
+      "enabled": false,
+      "note": "In attesa di un feed ufficiale raggiungibile (30/12/2026)."
     }
   ],
-
   "connettivita": [
     {
       "brand": "TIM",
       "name": "TIM Offerte Residenziali",
       "type": "scrape",
-      "url": "https://www.tim.it/assistenza/tim-per-casa/offerte-tim-per-casa",
+      "url": "https://www.tim.it/fisso/wifi-fibra-internet-casa",
       "category": "connettivita",
       "keywords": ["tim", "fibra", "adsl", "5g home"],
       "enabled": true,
@@ -163,7 +181,7 @@
       "brand": "Iliad",
       "name": "Iliad Italia",
       "type": "scrape",
-      "url": "https://www.iliad.it/offerte/",
+      "url": "https://fibra.iliad.it/scopri-offerte-internet-casa.html",
       "category": "connettivita",
       "keywords": ["iliad", "giga", "5g"],
       "enabled": true
@@ -187,7 +205,6 @@
       "enabled": false
     }
   ],
-
   "energia": [
     {
       "brand": "Enel",
@@ -196,14 +213,15 @@
       "url": "https://www.enel.it/it/luce-e-gas/offerte",
       "category": "energia",
       "keywords": ["enel", "luce", "gas", "fotovoltaico"],
-      "enabled": true,
-      "arera_source": true
+      "enabled": false,
+      "arera_source": true,
+      "note": "Adattatore dati strutturati non configurato."
     },
     {
       "brand": "Iren",
       "name": "Iren Mercato",
       "type": "scrape",
-      "url": "https://www.irenmercato.it/offerte",
+      "url": "https://www.irenlucegas.it/casa/offerte-luce",
       "category": "energia",
       "keywords": ["iren", "luce", "gas"],
       "enabled": true,
@@ -213,7 +231,7 @@
       "brand": "Edison",
       "name": "Edison Energia Offerte",
       "type": "scrape",
-      "url": "https://www.edisonenergia.it/offerte/",
+      "url": "https://www.edisonenergia.it/edison/casa/luce-e-gas",
       "category": "energia",
       "keywords": ["edison", "luce", "gas", "dual fuel"],
       "enabled": true,
@@ -223,7 +241,7 @@
       "brand": "Optima",
       "name": "Optima Italia",
       "type": "scrape",
-      "url": "https://www.optimaitalia.com/privati/offerte",
+      "url": "https://www.optimaitalia.com/privati/",
       "category": "energia",
       "keywords": ["optima", "luce", "gas", "telefono"],
       "enabled": true,
@@ -247,8 +265,9 @@
       "url": "https://www.enegan.it/offerte",
       "category": "energia",
       "keywords": ["enegan", "luce", "gas"],
-      "enabled": true,
-      "arera_source": true
+      "enabled": false,
+      "arera_source": true,
+      "note": "In attesa di un feed ufficiale raggiungibile (30/12/2026)."
     },
     {
       "brand": "Eracom",
@@ -257,8 +276,9 @@
       "url": "https://www.eracom.it/offerte",
       "category": "energia",
       "keywords": ["eracom", "luce", "gas"],
-      "enabled": true,
-      "arera_source": true
+      "enabled": false,
+      "arera_source": true,
+      "note": "In attesa di un feed ufficiale raggiungibile (30/12/2026)."
     },
     {
       "brand": "TIM Energia",
@@ -267,8 +287,9 @@
       "url": "https://www.tim.it/luce-e-gas",
       "category": "energia",
       "keywords": ["tim energia", "luce", "gas", "tim"],
-      "enabled": true,
-      "arera_source": true
+      "enabled": false,
+      "arera_source": true,
+      "note": "In attesa di un feed ufficiale raggiungibile (30/12/2026)."
     },
     {
       "brand": "Wind3 Energia",
@@ -287,8 +308,8 @@
       "url": "https://www.ilportaleofferte.it/portaleOfferte/",
       "category": "energia",
       "keywords": ["mercato libero", "luce", "gas"],
-      "enabled": true,
-      "note": "Open data CSV — fonte primaria per comparazione prezzi"
+      "enabled": false,
+      "note": "Adattatore dati strutturati non configurato."
     }
   ]
 }

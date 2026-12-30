@@ -227,7 +227,7 @@ final class ProductImporter
         $pending = [];
         $existingBySku = [];
         try {
-            foreach ($this->db->query("SELECT id,sku,supplier_key FROM products WHERE sku IS NOT NULL AND sku<>''") as $existing) {
+            foreach ($this->db->query("SELECT id,sku,supplier_key,image_url,category,featured_order FROM products WHERE sku IS NOT NULL AND sku<>''") as $existing) {
                 $key = strtoupper(trim((string)$existing['sku']));
                 if (isset($existingBySku[$key]) && isset($seen[$key])) throw new \RuntimeException('SKU duplicato nel catalogo locale: sincronizzazione sospesa');
                 $existingBySku[$key] = $existing;
@@ -235,7 +235,11 @@ final class ProductImporter
             if (!$dryRun) $this->db->beginTransaction();
             foreach ($records as $raw) {
                 $existing = $existingBySku[strtoupper((string)$raw['sku'])] ?? null;
-                if ($existing && !empty($existing['supplier_key']) && $existing['supplier_key'] !== $supplier) { $stats['skipped']++; continue; }
+                if ($existing && (!CatalogSaleGuard::managed($existing)
+                    || (!empty($existing['supplier_key']) && $existing['supplier_key'] !== $supplier))) {
+                    $stats['skipped']++;
+                    continue;
+                }
                 if ((float)($raw['cost'] ?? 0) <= 0) $stats['invalid_prices']++;
                 if ($existing) {
                     if (!$dryRun) $this->saveCommercial((int)$existing['id'], $raw, $supplier, $capturedAt);
@@ -256,12 +260,19 @@ final class ProductImporter
                 $mapped['subcategory_label'] = $this->prettyLabel((string)$raw['category']);
                 try {
                     $image = $this->localizeImage((string)($raw['image_url'] ?? ''), (string)$raw['sku'], $dryRun);
-                    if ($image === null) $stats['missing_images']++;
+                } catch (\Throwable $error) {
+                    $stats['image_errors']++;
+                    $image = null;
+                    \App\Core\Logger::error('Supplier image update failed', ['supplier'=>$supplier,'sku'=>$raw['sku'],'type'=>get_class($error)]);
+                }
+                if ($image === null) $stats['missing_images']++;
+                try {
                     if ($existing) {
                         if (!$dryRun) {
                             $sets = ['category=:category','subcategory=:subcategory','subcategory_label=:label'];
                             $params = ['category'=>$mapped['category'],'subcategory'=>$mapped['subcategory'],'label'=>$mapped['subcategory_label'],'id'=>$existing['id']];
                             if ($image) { $sets[]='image_url=:image'; $params['image']=$image; }
+                            elseif ($existing['image_url'] === self::imagePath((string)$raw['sku'])) $sets[] = 'image_url=NULL';
                             $description = $this->cleanDescription((string)($raw['description'] ?? ''));
                             if ($description !== '') { $sets[]='description=:description'; $params['description']=$description; }
                             $this->db->prepare('UPDATE products SET '.implode(',',$sets).' WHERE id=:id')->execute($params);
@@ -274,8 +285,8 @@ final class ProductImporter
                         $stats['created']++;
                     } else $stats['skipped']++;
                 } catch (\Throwable $error) {
-                    $stats[$error instanceof \PDOException ? 'errors' : 'image_errors']++;
-                    \App\Core\Logger::error('Supplier image/details update failed', ['supplier'=>$supplier,'sku'=>$raw['sku'],'type'=>get_class($error)]);
+                    $stats['errors']++;
+                    \App\Core\Logger::error('Supplier details update failed', ['supplier'=>$supplier,'sku'=>$raw['sku'],'type'=>get_class($error)]);
                 }
             }
             return $stats;
@@ -495,6 +506,12 @@ final class ProductImporter
         ]);
     }
 
+    private static function imagePath(string $sku): string
+    {
+        $safeSku = preg_replace('/[^A-Za-z0-9._-]+/', '_', $sku) ?: 'item';
+        return self::IMAGE_DIR . '/' . $safeSku . '.jpg';
+    }
+
     /**
      * Scarica l'immagine prodotto dal fornitore, la valida (no placeholder) e la
      * salva in public/media/products/runner/{sku}.jpg. Cache: se esiste già, la
@@ -502,22 +519,20 @@ final class ProductImporter
      */
     private function localizeImage(string $url, string $sku, bool $dryRun): ?string
     {
-        if ($url === '' || !preg_match('#^https?://#i', $url)) {
-            return null;
-        }
-        $safeSku  = preg_replace('/[^A-Za-z0-9._-]+/', '_', $sku) ?: 'item';
-        $relPath  = self::IMAGE_DIR . '/' . $safeSku . '.jpg';
+        $relPath  = self::imagePath($sku);
         $absDir   = BASE_PATH . '/public' . self::IMAGE_DIR;
         $absPath  = BASE_PATH . '/public' . $relPath;
 
         // Cache: già scaricata e valida
-        if (is_file($absPath) && filesize($absPath) >= self::MIN_IMAGE_BYTES) {
+        if (is_file($absPath) && filesize($absPath) >= self::MIN_IMAGE_BYTES && @getimagesize($absPath)) {
             return $relPath;
         }
+        if ($url === '' || !preg_match('#^https?://#i', $url)) return null;
         if ($dryRun) {
             return $relPath; // in dry-run non scarichiamo, assumiamo ok
         }
 
+        if (!function_exists('curl_init')) throw new \RuntimeException('Download immagini non disponibile: manca cURL');
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
@@ -536,15 +551,20 @@ final class ProductImporter
         if (!$data || $code < 200 || $code >= 300 || !str_starts_with($type, 'image/')) {
             return null;
         }
-        if (strlen((string)$data) < self::MIN_IMAGE_BYTES) {
+        if (strlen((string)$data) < self::MIN_IMAGE_BYTES || !@getimagesizefromstring($data)) {
             return null; // placeholder "no foto"
         }
 
         if (!is_dir($absDir)) {
             @mkdir($absDir, 0755, true);
         }
-        if (@file_put_contents($absPath, $data) === false) {
-            throw new \RuntimeException('Scrittura immagine fornitore fallita');
+        $temporary = $absPath . '.' . bin2hex(random_bytes(6)) . '.tmp';
+        try {
+            if (@file_put_contents($temporary, $data) !== strlen($data) || !@rename($temporary, $absPath)) {
+                throw new \RuntimeException('Scrittura immagine fornitore fallita');
+            }
+        } finally {
+            if (is_file($temporary)) @unlink($temporary);
         }
 
         return $relPath;

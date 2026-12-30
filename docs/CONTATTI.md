@@ -12,13 +12,33 @@ messaggi distinti, ciascuno con il proprio esito.
 4. Pianificare ogni cinque minuti via PHP CLI il comando `php scripts/process-contact-outbox.php` dalla radice della release. Il processo accetta solo `app.env=production`. In produzione usare i percorsi effettivi dell’interprete e del progetto. Non avviare questo comando nei test.
 5. Monitorare la coda in **Appuntamenti** e nella tabella `contact_outbox`. Se le pratiche sono presenti ma la coda non avanza, controllare il cron e le uscite del processo.
 
+## Collegamento Google Calendar
+
+In produzione entrare con l’account Google amministratore autorizzato in
+`google.admin_emails` e aprire **Appuntamenti → Collega Google Calendar**.
+La destinazione deve essere `primary`, con Calendar attivo e callback HTTPS
+registrato su Google. Concedere l’accesso agli eventi dei calendari di proprietà
+dell’account. L’app usa quello principale. La verifica iniziale richiede solo il
+tipo della risorsa, senza contenuto degli appuntamenti. La sessione di autorizzazione
+è monouso, dura dieci minuti ed è separata dal login.
+
+Il worker e il sito leggono il refresh token cifrato in `.bisped-calendar/primary.bin`
+nella directory superiore a quella della release. La chiave applicativa e il client
+Google devono restare stabili. Una rotazione richiede un nuovo collegamento.
+Un token impostato esplicitamente in `calendar.google_refresh_token` ha precedenza.
+Per scollegare l’app revocare l’autorizzazione nelle impostazioni Google e rimuovere
+il token dal server. Ricontrollare la coda prima di una riconnessione.
+
+Sui server sendmail il mittente di busta è fisso a `negozio@bisped.net`.
+L’indirizzo inserito dal cliente è separato nel campo Reply-To.
+
 ## Interpretazione della coda
 
 - `pending` attende l’elaborazione, `running` indica un tentativo in corso e `retry` un nuovo tentativo programmato. Le date della coda sono UTC.
 - `sent` indica accettazione da parte del trasporto email o risposta del servizio Calendar. La consegna finale di un messaggio di posta richiede la verifica presso il gestore.
 - `skipped` indica un’attività superata, per esempio una richiesta di conferma dopo la revoca.
 - Dopo cinque esiti negativi la notifica passa a `failed`. Gli intervalli fra i tentativi sono 5, 10, 20 e 40 minuti. Un’interruzione durante l’invio email richiede riconciliazione manuale. Verificare il Message-ID nel registro del gestore prima di premere **Riprova invio**. Il worker evita un secondo invio automatico quando il primo potrebbe essere già riuscito.
-- Il worker usa un lock per database. In caso di timeout di Calendar riusa l’identificativo già assegnato. L’annullamento registra il riferimento dell’evento da eliminare nella coda stessa.
+- Il worker usa un lock per database. In caso di timeout di Calendar riusa l’identificativo già assegnato. Per le conferenze Meet attende un collegamento video valido. Se la risposta è ancora in preparazione, il tentativo successivo recupera lo stesso evento. L’annullamento registra il riferimento dell’evento da eliminare nella coda stessa.
 
 ## Newsletter
 
@@ -36,6 +56,7 @@ Il modulo gestisce adesione e revoca. La pianificazione di campagne resta separa
 ## Prove e ripristino
 
 - `php scripts/test-contact-outbox.php` usa tabelle temporanee sulla sola connessione locale con trasporti simulati. Verifica retry, consenso, conferma, revoca, annullamento e timeout.
+- `node scripts/dev/test-contact-transports.mjs` richiede Windows, PHP portatile con cURL, mbstring e pdo_mysql, configurazione locale e MySQL del laboratorio `bisped_refactor` su `127.0.0.1:3307`. Per un interprete esterno indicare il percorso in `BISPED_TEST_PHP`. Non richiede il server web. Usa tabelle temporanee e avvia due server effimeri vincolati al solo loopback. Il server SMTP riceve i messaggi prodotti da `mail()` nativo e verifica contenuto MIME, righe estese, UTF-8, risposte 450 e 550. Il server HTTP simula OAuth e Calendar con risposta persa, recupero 409, Meet in attesa, annullamento e risposte non valide. La prova verifica anche interruzioni e blocco del worker concorrente. Non invia nulla ai provider e non misura la consegna in casella.
 - `node scripts/dev/smoke-contact-flow.mjs` è riservato al laboratorio sintetico `bisped_refactor` su `127.0.0.1:18090`. Inserisce dati fittizi, richiede il file INI del laboratorio e ripristina il contatore antispam locale al termine. Eseguire senza altri client sullo stesso laboratorio.
 - Nel medesimo laboratorio `node scripts/dev/smoke-admin-flow.mjs` esegue il login di amministratore e commesso, verifica le pratiche di entrambi e il ciclo bozza, approvazione e ritiro. Controlla che l’ingestione resti in coda senza avviare il processo. La prova inserisce record sintetici e richiede che il worker editoriale sia spento.
 - Prima del ritorno a una release precedente sospendere il worker e verificare le attività in corso. Conservare le quattro tabelle e le pratiche già raccolte. Riconciliare la coda prima di riprendere gli invii. La vecchia release potrebbe inviare le email direttamente.

@@ -5,6 +5,7 @@ require dirname(__DIR__) . '/app/bootstrap.php';
 use App\Services\Catalog\PcComponentSpecExtractor;
 use App\Services\Catalog\PcCompatibilityService;
 use App\Services\Catalog\PcBuildPlanner;
+use App\Services\Catalog\PcCommercialPolicyService;
 use App\Services\Catalog\PcMemory;
 
 if (config('app.env') !== 'local' || config('database.host') !== '127.0.0.1' || (int)config('database.port') !== 3307) throw new RuntimeException('Test solo sul database locale');
@@ -29,6 +30,33 @@ try {
     $check(PcMemory::metadata($bad)['ram_form_factor'] === 'SO-DIMM' && !PcMemory::metadata($bad)['desktop_ram'], 'SO-DIMM riconosciuto anche incollato al nome');
     $ssd = $infer('KINGSTON SSD NV3 500GB M.2', 'ssd-interni', 'Disponibile fino a 4 TB, diverse capacita da 500 GB a 4 TB.');
     $check($ssd['capacity_gb'] === 500, 'SSD da 500 GB non diventa 4 TB');
+    foreach ([
+        ['VERBATIM SSD ESTERNO SNAPBACK 512GB USB-C + MAGSAFE', 'ssd-esterni'],
+        ['SSD portatile 512GB', 'ssd-interni'],
+        ['SSD NVMe 1TB USB3.2', 'ssd-interni'],
+        ['SSD NVMe 1TB', 'ssd-esterni'],
+        ['PORTABLE SSD 2TB', 'ssd-interni'],
+        ['HDD USB-C 2TB', 'hard-disk-interni'],
+        ['SSD NVMe esterno 512GB', 'ssd-interni'],
+        ['Docking station per SSD', 'docking-station'],
+    ] as [$title, $sub]) {
+        $check($infer($title, $sub, 'M.2 NVMe') === null, 'Escluso disco esterno o accessorio ' . $title);
+    }
+    $internal = $infer('WESTERN DIGITAL SSD BLUE INTERNO SA510 1TB M.2 SATA', 'ssd-interni');
+    $check($internal['interface_type'] === 'SATA', 'Western Digital interno preservato e SATA distinto da NVMe');
+    foreach (['ITEK VENTOLA PER CASE', 'CORSAIR RS120, 120MM FAN, SINGLE PACK', 'LINK BRACCIO DA TAVOLO'] as $nameInvalid) {
+        $check($infer($nameInvalid, 'cpu-dissipatori') === null, 'Escluso falso dissipatore ' . $nameInvalid);
+    }
+    $check($infer('COOLER MASTER DISSIPATORE SICKLEFLOW EDGE 360 ARGB', 'cpu-dissipatori', 'Tipo: Ventilatore') === null,
+        'Descrizione di sola ventola prevale sulla categoria dei dissipatori');
+    $check($infer('DARKFLASH DE360 AIO LIQUID CPU COOLER, 3X120MM ARGB FANS', 'cpu-dissipatori')['component_type'] === 'cooler',
+        'Un AIO completo rimane selezionabile insieme alle proprie ventole');
+    foreach (['INTEL CPU ULTRA 5, 225F, LGA 1851', 'INTEL CORE ULTRA 7 265KF', 'Intel Core i5-14600KF', 'AMD Ryzen 5, 8400F'] as $noGpu) {
+        $check(PcComponentSpecExtractor::requiresDiscreteGpu($noGpu)
+            && PcMemory::metadata($infer($noGpu, 'cpu'))['integrated_graphics'] === false, 'GPU richiesta per ' . $noGpu);
+    }
+    $check(PcMemory::metadata($infer('AMD CPU RYZEN 5 7400, AM5', 'cpu', 'Modello scheda grafica integrata AMD Radeon Graphics'))['integrated_graphics'] === true,
+        'Ryzen 5 7400 con Radeon integrata rimane proponibile');
     $check(PcMemory::capacity('SSD NVMe 1TB', 'gamma fino a 8 TB') === 1024, 'Priorita alla capacita del singolo SKU');
     $check(PcMemory::capacity('RAM FURY DDR5', 'Capacita fino a 64 GB', true) === null, 'Capacita sconosciuta conservata se esiste solo testo promozionale');
     $kit = $infer('CORSAIR RAM DIMM DDR5 32GB (2x16GB)', 'memorie-ram');
@@ -68,7 +96,64 @@ try {
     $limited = $add('MSI MB AM5 B650 4DDR5 ATX', 'mainboard', 90, 100, 'RAM massima supportata: 16 GB');
     $sodimm = $add('KINGSTON RAM IMPACTSO-DIMM DDR58GB', 'memorie-ram', 10);
     $kitId = $add('CORSAIR RAM DIMM DDR5 32GB (2x16GB)', 'memorie-ram', 100);
+    $policy = new PcCommercialPolicyService($db, null);
+    $reflection = new ReflectionClass($policy);
+    $db->beginTransaction();
+    $add('MSI MB AM5 B650 4DDR5 ATX', 'mainboard', 2000, 0);
+    $snapshot = $reflection->getMethod('catalogSnapshot')->invoke($policy);
+    $check($snapshot['motherboard'] === ['count'=>4,'p10'=>50.0,'p50'=>80.0,'p90'=>90.0],
+        'Percentili su tutti i componenti disponibili, escluso quello esaurito');
+    $check($snapshot['gpu'] === ['count'=>0], 'Categoria vuota senza prezzi inventati');
+    $prompt = $reflection->getMethod('policyPrompt')->invoke($policy);
+    $reserved = (int)ceil(mb_strlen($prompt, 'UTF-8') / 4) + $reflection->getConstant('POLICY_OUTPUT_TOKENS');
+    $check(mb_strlen($prompt, 'UTF-8') < 9000 && $reserved < 5000 && count(array_column($snapshot, 'example')) <= 4,
+        'Richiesta policy completa entro il limite dei 5000 token con massimo quattro esempi');
+    $normalize = $reflection->getMethod('normalizePolicy');
+    $minimal = ['summary'=>'Conferma delle soglie', 'profiles'=>[]];
+    $confirmed = $normalize->invoke($policy, $minimal);
+    $check($confirmed['source'] === 'llm' && count($confirmed['profiles']) === 10,
+        'Risposta compatta senza variazioni conserva i dieci profili locali');
+    $changed = $normalize->invoke($policy, ['summary'=>'Espansione RAM', 'profiles'=>['office-500'=>['min_ram_gb'=>16]]]);
+    $check($changed['profiles']['office-500']['min_ram_gb'] === 16
+        && $changed['profiles']['office-500']['allow_integrated_psu'] === true
+        && $confirmed['profiles']['gaming-3000'] === $changed['profiles']['gaming-3000'],
+        'Variazione mirata senza riscrivere gli altri profili o i vincoli tecnici');
+    foreach ([['min_psu_watt'=>900], ['allow_integrated_psu'=>'false'], ['min_storage_gb'=>[]]] as $invalid) {
+        $check($normalize->invoke($policy, ['summary'=>'Errata', 'profiles'=>['office-500'=>$invalid]]) === null,
+            'Risposta incoerente ignorata per ' . array_key_first($invalid));
+    }
+    $review = $reflection->getMethod('reviewPrompt')->invoke($policy, ['key'=>'office-500','use'=>'office','budget'=>500], [
+        'ram'=>['name'=>'DDR5 8GB', 'qty'=>2, 'price'=>40, 'capacity_gb'=>16],
+        'mouse'=>['name'=>'Mouse', 'qty'=>1, 'price'=>15],
+    ], 495.0, $changed);
+    $payload = json_decode(explode("\n", $review, 2)[1], true, 512, JSON_THROW_ON_ERROR);
+    $check($payload['rules'] === $changed['profiles']['office-500'] && !str_contains($review, 'gaming-3000')
+        && $payload['parts']['ram']['qty'] === 2 && $payload['parts']['ram']['gb'] === 16
+        && !isset($payload['parts']['mouse']) && $payload['extras_eur'] === 15
+        && ceil(mb_strlen($review, 'UTF-8') / 4) + $reflection->getConstant('REVIEW_OUTPUT_TOKENS') < 5000,
+        'Revisione del solo profilo scelto con quantità e capacità reali e costo delle periferiche');
+    $db->rollBack();
     $new = static fn() => new PcCompatibilityService($db);
+    // Simulate older inferred rows surviving a category or title change, without running extraction.
+    $db->beginTransaction();
+    $disk = (int)$selected['storage'];
+    $db->exec("UPDATE products SET subcategory='ssd-esterni' WHERE id={$disk}");
+    $staleDisk = $new()->selectionSummary($selected);
+    $check(!$staleDisk['valid'] && !in_array($disk, array_column($staleDisk['options']['storage'], 'id'), true),
+        'Specifiche NVMe obsolete non riammettono né ripropongono un disco esterno');
+    $db->exec("UPDATE products SET subcategory='ssd-interni',name='SSD ESTERNO USB-C' WHERE id={$disk}");
+    $check(!$new()->selectionIsValid($selected), 'Un titolo USB prevale sulla categoria interna anche con specifiche obsolete');
+    $db->exec("UPDATE products SET name='SSD NVMe M.2 1TB' WHERE id={$disk}");
+    $db->exec("UPDATE products SET name='Intel Ultra 5, 225F' WHERE id=" . (int)$selected['cpu']);
+    $check(!$new()->selectionIsValid($selected), 'CPU F senza GPU respinta anche con vecchi metadati iGPU');
+    $db->exec("UPDATE products SET name='Ryzen 5 7600, AM5, NO FAN' WHERE id=" . (int)$selected['cpu']);
+    $check(!$new()->selectionIsValid($selected), 'CPU NO FAN senza raffreddamento respinta');
+    $cooler = $add('ITEK DISSIPATORE AD ARIA ICY-4HB SKT UNIVERSALE 180W TDP 4 HP VENTOLA 12CM', 'cpu-dissipatori', 34);
+    $cooled = $selected + ['cooler'=>$cooler];
+    $check($new()->selectionIsValid($cooled), 'CPU con dissipatore universale idoneo accettata');
+    $db->exec("UPDATE products SET name='CORSAIR RS120, 120MM FAN, SINGLE PACK' WHERE id={$cooler}");
+    $check(!$new()->selectionIsValid($cooled), 'Una ventola per case non può sostituire il dissipatore anche con vecchie specifiche');
+    $db->rollBack();
     $one = $new()->selectionSummary($selected);
     $two = $new()->selectionSummary($selected, ['ram' => 2]);
     $check($one['valid'] && $two['valid'], 'Configurazione completa con uno o due moduli');
@@ -105,6 +190,14 @@ try {
     $stats = (new PcBuildPlanner($db, $new()))->generateDailyBuilds(false, true);
     $check($stats['created'] > 0 && $stats['removed'] === 1, 'Rigenerazione completa sostituisce le vecchie build automatiche');
     $check((int)$db->query("SELECT COUNT(*) FROM products WHERE id={$manual}")->fetchColumn() === 1, 'PC manuali preservati dalla rigenerazione');
+    $previous = $add('PC DA VERIFICARE', 'pc-configurabili', 999);
+    $db->exec("UPDATE products SET sku='BISBUILD-PREVIOUS' WHERE id={$previous}");
+    $db->exec("INSERT INTO pc_builds(product_id,profile_key,target_use,base_platform) VALUES ({$previous},'previous','office','amd')");
+    $incremental = (new PcBuildPlanner($db, $new()))->generateDailyBuilds();
+    $previousRow = $db->query("SELECT stock_qty,stock_status FROM products WHERE id={$previous}")->fetch();
+    $check($incremental['removed'] === 0 && $previousRow && !$previousRow['stock_qty'] && $previousRow['stock_status'] === 'sospeso',
+        'Un profilo senza sostituzione conserva la scheda e sospende la distinta non valida');
+    $db->exec("DELETE FROM products WHERE id={$previous}");
     $persisted = true;
     foreach ($db->query("SELECT p.id,p.name,p.price FROM products p JOIN pc_builds b ON b.product_id=p.id WHERE p.sku LIKE 'BISBUILD-%'")->fetchAll() as $build) {
         $config = $new()->configuratorForProduct((int)$build['id']);
@@ -125,6 +218,21 @@ try {
     $check((int)$db->query('SELECT stock_qty FROM products WHERE id=' . (int)$probe['id'])->fetchColumn() === 0, 'Refresh commerciale sospende il PC incompleto');
     $db->exec('UPDATE products SET stock_qty=100 WHERE id=' . $part);
     $new()->refreshBuildProducts();
+    $db->beginTransaction();
+    $db->exec('UPDATE pc_builds SET metadata_json=JSON_SET(metadata_json,\'$.selected.monitor\',999999) WHERE product_id=' . (int)$probe['id']);
+    $check((int)$db->query('SELECT COUNT(*) FROM products WHERE id=' . (int)$probe['id'] . ' AND ' . $visibility)->fetchColumn() === 0,
+        'Una distinta priva di una periferica salvata resta esclusa anche se il totale dei pezzi rimasti coincide');
+    $new()->refreshBuildProducts();
+    $check((int)$db->query('SELECT stock_qty FROM products WHERE id=' . (int)$probe['id'])->fetchColumn() === 0, 'Refresh non riattiva una distinta incompleta');
+    $db->rollBack();
+    $db->exec("INSERT INTO products(name,slug,description,icon_key,sku)
+        SELECT 'Manuale','test-manual-conflict','','desktop',sku FROM products WHERE id=" . (int)$probe['id']);
+    $conflict = false;
+    try { (new PcBuildPlanner($db, $new()))->generateDailyBuilds(false, true); }
+    catch (RuntimeException $error) { $conflict = str_contains($error->getMessage(), 'SKU PC'); }
+    $check($conflict && $db->query("SELECT name FROM products WHERE slug='test-manual-conflict'")->fetchColumn() === 'Manuale',
+        'Uno SKU PC gia assegnato a un prodotto manuale non viene sovrascritto');
+    $db->exec("DELETE FROM products WHERE slug='test-manual-conflict'");
     $before = serialize($db->query('SELECT * FROM products ORDER BY id')->fetchAll());
     $db->exec("CREATE TRIGGER reject_pc_insert BEFORE INSERT ON products FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='test rollback'");
     $failed = false; try { (new PcBuildPlanner($db, $new()))->generateDailyBuilds(false, true); } catch (Throwable) { $failed = true; }

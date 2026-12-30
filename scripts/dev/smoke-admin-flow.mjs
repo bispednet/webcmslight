@@ -131,6 +131,13 @@ try {
     await knowledge(admin);
     await commercial(admin,'admin');
     await queue(admin);
+    const appointments = await admin('/admin/appointments');
+    assert.ok(!appointments.includes('/calendar/connect'));
+    const formToken = form(appointments, '/auth/logout');
+    assert.equal(await admin('/admin/appointments/calendar/connect', formToken, 302), '/admin/appointments');
+    await admin('/auth/google/callback?state=cal.invalid&code=invalid', null, 302);
+    await admin('/admin/appointments');
+    console.log('PASS Calendar local disabled and invalid callback denied without losing login');
 } finally { await logout(admin); }
 
 const staffId=database("INSERT INTO users (email,password_hash,display_name) VALUES (?,?,'Staff test')",[staffEmail,staffPass],'staff');

@@ -5,10 +5,10 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const modulePath = path.join(root, '.local/browser-test/node_modules/playwright/index.mjs');
+const modulePath = path.resolve(process.env.BISPED_PLAYWRIGHT || path.join(root, '.local/browser-test/node_modules/playwright/index.mjs'));
 const {chromium} = await import(pathToFileURL(modulePath).href);
 const php = String.raw`<?php require 'app/bootstrap.php';if(config('app.env')!=='local')throw new RuntimeException('Local only');$d=\App\Core\Database::connection();$out=[];foreach($d->query("SELECT p.id,p.name,p.slug,p.price FROM pc_builds b JOIN products p ON p.id=b.product_id WHERE p.sku LIKE 'BISBUILD-%'")->fetchAll(PDO::FETCH_ASSOC)as$p){$s=(new \App\Services\Catalog\PcCompatibilityService($d))->configuratorForProduct((int)$p['id']);$out[]=$p+['summary'=>$s];}echo json_encode($out);`;
-const result = spawnSync(path.join(root, 'runtime/php/php.exe'), ['-c', path.join(root,'.local/managed/php.ini')], {cwd: root, input: php, encoding: 'utf8', windowsHide: true, maxBuffer: 10*1024*1024});
+const result = spawnSync(process.env.BISPED_TEST_PHP || path.join(root, 'runtime/php/php.exe'), ['-c', process.env.BISPED_TEST_INI || path.join(root,'.local/managed/php.ini')], {cwd: root, input: php, encoding: 'utf8', windowsHide: true, maxBuffer: 10*1024*1024});
 assert.equal(result.status, 0);
 const builds = JSON.parse(result.stdout);
 assert.ok(builds.length > 0);
@@ -23,7 +23,11 @@ const browser = await chromium.launch({executablePath: 'C:/Program Files/Google/
 try {
     const page = await browser.newPage({viewport: {width: 1365, height: 1000}});
     const errors = []; page.on('pageerror', error=>errors.push(error.message));
-    const base = 'http://127.0.0.1:8080';
+    const origin = new URL(process.env.BISPED_LOCAL_URL || 'http://127.0.0.1:8080');
+    assert.equal(origin.protocol, 'http:');
+    assert.equal(origin.hostname, '127.0.0.1');
+    const base = origin.origin;
+    await page.route('**/*', route => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
     const response = await page.goto(base+'/products/'+target.slug);
     assert.equal(response.status(),200);
     const quantity = page.locator('[data-ram-quantity]');

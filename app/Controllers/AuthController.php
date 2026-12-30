@@ -13,6 +13,8 @@ use App\Services\Auth\SessionGuard;
 use App\Services\Auth\SolanaVerifier;
 use App\Services\Auth\UserIdentityRepository;
 use App\Services\Auth\WalletVerifier;
+use App\Services\Calendar\CalendarConnection;
+use App\Services\Calendar\GoogleCalendarClient;
 use App\Services\Security\Csrf;
 use App\Support\AdminMode;
 use App\Support\Flash;
@@ -175,11 +177,50 @@ final class AuthController extends Controller
         $this->redirect('https://accounts.google.com/o/oauth2/v2/auth?' . $query);
     }
 
+    public function calendarConnect(): void
+    {
+        Session::ensureStarted();
+        $connection = new CalendarConnection();
+        if (!$this->verifyFormCsrf('admin.appointments.error') || !$connection->canConnect()) {
+            $this->redirect('/admin/appointments');
+        }
+        $this->redirect($connection->authorize());
+    }
+
+    private function calendarCallback(string $state, string $code): never
+    {
+        $connection = new CalendarConnection();
+        $message = 'Richiesta Calendar scaduta o annullata. Riprova dal pannello Appuntamenti.';
+        if ($connection->consume($state) && $code !== '') {
+            try {
+                $google = config('google', []);
+                $response = $this->exchangeGoogleCode($code, $google);
+                $profile = !empty($response['id_token'])
+                    ? $this->verifyGoogleToken($response['id_token'], $google['client_id']) : null;
+                if (!$profile || empty($response['access_token'])) {
+                    throw new \RuntimeException('Identità non confermata.');
+                }
+                GoogleCalendarClient::checkPrimaryAccess($response['access_token']);
+                $connection->save((string)$profile['email'], $response);
+                Flash::set('admin.appointments.notice', 'Accesso al calendario principale verificato. Sincronizzazione attiva.');
+                $this->redirect('/admin/appointments');
+            } catch (\Throwable) {
+                $message = 'Collegamento non completato. Verifica account amministratore, consenso e attivazione di Google Calendar API.';
+            }
+        }
+        Flash::set('admin.appointments.error', $message);
+        $this->redirect('/admin/appointments');
+        exit;
+    }
+
     public function googleCallback(): void
     {
         Session::ensureStarted();
         $state = (string)($_GET['state'] ?? '');
         $code = (string)($_GET['code'] ?? '');
+        if (str_starts_with($state, 'cal.')) {
+            $this->calendarCallback($state, $code);
+        }
         $expectedState = (string)($_SESSION['google_oauth_state'] ?? '');
         unset($_SESSION['google_oauth_state']);
 

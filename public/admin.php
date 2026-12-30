@@ -161,6 +161,7 @@ $router->post('/admin/messages/read/{id}', [MessagesController::class, 'markRead
 $router->post('/admin/messages/archive/{id}', [MessagesController::class, 'archive'], [$requireAdmin]);
 
 $router->get('/admin/appointments', [AppointmentsController::class, 'index'], [$requireAdmin]);
+$router->post('/admin/appointments/calendar/connect', [\App\Controllers\AuthController::class, 'calendarConnect'], [$requireAdmin]);
 $router->post('/admin/appointments/accept/{id}', [AppointmentsController::class, 'accept'], [$requireAdmin]);
 $router->post('/admin/appointments/reject/{id}', [AppointmentsController::class, 'reject'], [$requireAdmin]);
 $router->get('/admin/ai-concierge', [AdminAiConciergeController::class, 'index'], [$requireAdmin]);

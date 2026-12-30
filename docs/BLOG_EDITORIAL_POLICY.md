@@ -1,6 +1,6 @@
 # Blog editorial policy
 
-Il blog bisp&d deve essere utile anche senza aprire la fonte originale. Il cron non pubblica comunicati riassunti in due righe e non trasforma una pagina commerciale invariata in una nuova notizia quotidiana.
+Il blog bisp&d deve essere utile anche senza aprire la fonte originale. Il cron prepara esclusivamente bozze private. La pubblicazione richiede la revisione della redazione.
 
 ## Regole di pubblicazione
 
@@ -10,13 +10,49 @@ Il blog bisp&d deve essere utile anche senza aprire la fonte originale. Il cron 
 - Le pagine tariffarie vengono pubblicate solo se il contenuto estratto contiene una novita verificabile e cambia rispetto all'ultima acquisizione.
 - URL canonico e fingerprint impediscono duplicati della stessa fonte.
 - Il cron prova ad acquisire il testo pubblico della fonte oltre all'estratto RSS, senza accedere a URL locali o privati.
-- Le immagini remote vengono copiate in locale con nome normalizzato; in caso di errore si usa un'immagine locale coerente con la categoria.
+- Ogni bozza richiede una copertina locale verificata. Se manca, la generazione viene saltata e il problema compare nel registro.
 - La fonte originale appare in coda all'articolo, in piccolo, e si apre in una nuova scheda.
 - Il rendering decodifica le entita HTML prima dell'escape finale per evitare anteprime come `&amp;amp;` o `&#039;`.
 
-## Controllo qualita
+## Selezione e verifica delle copertine
 
-Il modello editoriale riceve prima un prompt strutturato in italiano. Solo se il testo supera il controllo qualita, una seconda richiesta traduce integralmente lo stesso articolo in inglese. Titolo e anteprima vengono derivati dalla rispettiva versione per evitare contenuti ibridi. Se il modello non e disponibile o restituisce contenuti sotto soglia, il cron salta la pubblicazione: il fallback prudente viene usato solo nelle simulazioni tecniche. Gli articoli legacy troppo brevi devono essere rimossi o riscritti prima della pubblicazione.
+Per una fonte del registro `scripts/auto-update/sources.json` è possibile specificare `approved_covers`. Le chiavi sono gli URL canonici degli articoli, privi di frammenti e parametri di tracciamento. Usare esclusivamente materiali per i quali si è documentata l'autorizzazione, verificando corrispondenza con l'articolo, eventuale attribuzione richiesta e scadenza dei diritti. Un esempio con file del negozio già presente è il seguente.
+
+```json
+{
+  "approved_covers": {
+    "https://example.invalid/articolo-notebook": "/media/banners/banner-notebook.jpg"
+  }
+}
+```
+
+Per un file remoto autorizzato, al posto del percorso si può indicare un oggetto con `url` HTTPS e `sha256` di 64 cifre esadecimali minuscole. Solo la generazione reale può procurarsi quel preciso file, senza reindirizzamenti. La copia verificata rimane in `public/media/blog`. Le immagini dichiarate nei feed, nel contenuto HTML e nei metadati social della fonte sono ignorate. Non abilitare interi domini.
+
+In assenza di una scelta esplicita utilizzabile, la redazione cerca fra le foto verificate del catalogo per marca e modello nel titolo, poi seleziona un'immagine illustrativa per argomento. Una notizia sui MacBook può provenire da una fonte dedicata agli smartphone. In assenza di un'illustrazione adatta si usa la vetrina del negozio. Queste immagini non implicano un'offerta commerciale o la disponibilità in negozio.
+
+La copertina deve essere un JPEG, PNG o WebP locale decodificabile con PHP GD, di almeno 320 × 180 pixel, entro 12 megapixel e 5 MiB. Si verificano il percorso pubblico, il formato reale e l'integrità del file. Il controllo si ripete quando si pubblica dal CMS una bozza automatica. Prima della pubblicazione verificare in amministrazione la miniatura, la pertinenza dell'immagine, la fonte e i due testi. Il dettaglio pubblico usa la copertina locale anche per Open Graph e Twitter.
+
+## Fonti e prove locali
+
+Il lettore RSS e Atom valuta fino a 50 risultati pertinenti per fonte, inclusi quelli successivi ai duplicati. Un errore di rete o di formato viene registrato e lascia spazio alle altre fonti. Le pagine tariffarie devono riportare elementi misurabili, per esempio un prezzo o una quantità di dati. Prima di salvare una bozza generata, il sistema confronta prezzi in euro, dollari o sterline e percentuali esplicite nei due testi con la fonte. Il controllo numerico non stabilisce a quale prodotto si riferisca una cifra, né verifica date o condizioni. Anche una variazione verificabile richiede il controllo della redazione. Il limite globale di generazione conta i tentativi editoriali e protegge il budget anche se il modello fallisce.
+
+Per il solo controllo delle foto usare PHP con GD e una cartella `.local` scrivibile.
+
+```bash
+php scripts/dev/test-editorial-covers.php
+```
+
+La prova integrata richiede il profilo isolato locale `bisped_refactor`, il server HTTP su `127.0.0.1:18090`, `.local/php.ini` e l'eseguibile PHP indicato da `BISPED_TEST_PHP` o già nel PATH.
+
+```bash
+node scripts/dev/test-editorial.mjs
+```
+
+Le prove usano dati sintetici con `--fixture` e verificano feed, deduplica, errori, copertine locali, anteprime social e risposte 404 per le bozze italiane e inglesi. Le bozze di prova vengono eliminate al termine e le esecuzioni restano nel registro locale. Per verificare anche la decodifica nei tre browser impostare `BISPED_TEST_PLAYWRIGHT` sul percorso del modulo Playwright con i browser già installati ed eventualmente `BISPED_TEST_CHROME` sull'eseguibile Chromium. Le anteprime vengono renderizzate in memoria senza pubblicazione. L'opzione `--dry-run` da sola può leggere fonti reali, mentre `--fixture` esclude sia le richieste esterne sia l'uso del modello.
+
+## Controllo qualità
+
+Il modello editoriale riceve prima un prompt strutturato in italiano. Solo se il testo supera il controllo qualita, una seconda richiesta traduce integralmente lo stesso articolo in inglese. Titolo e anteprima vengono derivati dalla rispettiva versione per evitare contenuti ibridi. Se il modello non è disponibile o restituisce contenuti sotto soglia, il cron scarta la bozza. Il testo di esempio viene usato solo nelle simulazioni tecniche. Gli articoli legacy troppo brevi devono essere rimossi o riscritti prima della pubblicazione.
 
 La redazione automatica usa direttamente Gemini API dal CMS PHP con modello `gemma-4-31b-it`: CopilotRM non e una dipendenza runtime del sito. La chiave resta in `.env.php`, escluso da Git. Il client applica un cooldown persistente di 7 secondi e limiti locali di 10 richieste al minuto, 5.000 token al minuto e 1.000 richieste al giorno. `gemma-4-31b-it` non supporta `thinkingBudget`: il client ritenta automaticamente con `includeThoughts=false`, esclude le parts marcate come reasoning e restituisce all'ingest solo HTML normalizzato. Il cron di collaudo tenta fino a dieci fonti al giorno e scarta comunque scalette o residui non recuperabili.
 

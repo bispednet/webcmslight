@@ -29,16 +29,17 @@ final class PcBuildPlanner
     ) {
         $this->nameGenerator = $nameGenerator === null ? null : Closure::fromCallable($nameGenerator);
         $catalog = CatalogPricing::configuration($db, (array)(\App\Core\Container::get('config', [])['catalog'] ?? []));
-        $this->catalogVisibility = CatalogSaleGuard::visibilitySql($db, $catalog, 'p');
+        $this->catalogVisibility = CatalogSaleGuard::visibilitySql($db, $catalog, 'p', includeBuilds: false);
     }
 
     private string $catalogVisibility;
     private ?Closure $nameGenerator;
     /** @var array<string,mixed> */
     private array $commercialPolicy = [];
+    private int $rejected = 0;
 
     /**
-     * @return array{created:int, updated:int, skipped:int}
+     * @return array{created:int, updated:int, skipped:int, removed:int, policy:string, rejected:int}
      */
     public function generateDailyBuilds(bool $dryRun = false, bool $rebuild = false): array
     {
@@ -46,26 +47,35 @@ final class PcBuildPlanner
         $lock = $this->db->prepare('SELECT GET_LOCK(?,0)'); $lock->execute([$lockName]);
         if ((int)$lock->fetchColumn() !== 1) throw new \RuntimeException('Generazione PC gia in corso');
         try {
-            $this->commercialPolicy = $this->commercialPolicyService?->currentPolicy() ?? [];
-            $stats = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'removed' => 0];
+            $this->commercialPolicy = $this->commercialPolicyService?->currentPolicy(preview: $dryRun) ?? [];
+            $this->rejected = 0;
+            $stats = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'removed' => 0,
+                'policy' => $this->commercialPolicy['source'] ?? 'local', 'rejected' => 0];
             $planned = [];
             foreach (self::PROFILES as $profile) foreach ($profile['platforms'] as $platform) {
                 $build = $this->planBuild($profile, $platform);
                 if ($build === null) { $stats['skipped']++; continue; }
                 $planned[] = [$profile, $platform, $build];
             }
+            $stats['rejected'] = $this->rejected;
             if ($planned === []) throw new \RuntimeException('Nessuna configurazione valida: catalogo PC precedente conservato');
-            if ($dryRun) { $stats['updated'] = count($planned); return $stats; }
+            if ($dryRun) {
+                $existing = $this->db->query("SELECT p.sku FROM products p INNER JOIN pc_builds b ON b.product_id=p.id
+                    WHERE p.sku LIKE 'BISBUILD-%'")->fetchAll(PDO::FETCH_COLUMN);
+                $kept = array_map(static fn(array $entry) => 'BISBUILD-' . strtoupper($entry[0]['key'] . '-' . $entry[1]), $planned);
+                $stats['updated'] = $rebuild ? 0 : count(array_intersect($kept, $existing));
+                $stats['created'] = count($planned) - $stats['updated'];
+                $stats['removed'] = $rebuild ? count($existing) : 0;
+                return $stats;
+            }
             $this->db->beginTransaction();
             if ($rebuild) $stats['removed'] = $this->db->exec("DELETE p FROM products p INNER JOIN pc_builds b ON b.product_id=p.id WHERE p.sku LIKE 'BISBUILD-%'");
-            $kept = [];
             foreach ($planned as [$profile, $platform, $build]) {
                 $stats[$this->upsertBuildProduct($profile, $platform, $build)]++;
-                $kept[] = 'BISBUILD-' . strtoupper($profile['key']) . '-' . strtoupper($platform);
             }
-            $placeholders = implode(',', array_fill(0, count($kept), '?'));
-            $old = $this->db->prepare("DELETE p FROM products p INNER JOIN pc_builds b ON b.product_id=p.id WHERE p.sku LIKE 'BISBUILD-%' AND p.sku NOT IN ($placeholders)");
-            $old->execute($kept); $stats['removed'] += $old->rowCount();
+            // A rejected replacement must not delete an existing, valid product.
+            // Recheck every saved bill of materials, pricing and stock before commit.
+            if (!$rebuild) $this->compatibility->refreshBuildProducts();
             $this->db->commit();
             return $stats;
         } catch (\Throwable $error) {
@@ -114,6 +124,20 @@ final class PcBuildPlanner
                 continue;
             }
             $selected['storage'] = (int)$storage['id'];
+
+            if (PcComponentSpecExtractor::requiresCooler((string)$cpu['name'])) {
+                $cooler = $this->cheapestAcceptedOption('cooler', $selected, 180, static function (array $option) use ($cpu): bool {
+                    $name = (string)$option['name'];
+                    if (!preg_match('/\b(?:dissipatore|heatpipe|cpu cooler|aio)\b/i', $name)) return false;
+                    $socket = (string)($option['specs']['socket'] ?? '');
+                    if ($socket !== '' && $socket !== $cpu['socket']) return false;
+                    if ($socket === '' && !preg_match('/\buniversal[ei]?\b/i', $name)) return false;
+                    return preg_match('/\b(\d{2,3})\s*W\b/i', $name, $power)
+                        && (int)$power[1] >= max(150, (int)($cpu['wattage'] ?? 0));
+                });
+                if (!$cooler) continue;
+                $selected['cooler'] = (int)$cooler['id'];
+            }
 
             if ($requiresGpu || $this->cpuRequiresDiscreteGpu($cpu)) {
                 $baseTotal = (float)$this->compatibility->selectionPrice($selected, $quantities);
@@ -166,7 +190,7 @@ final class PcBuildPlanner
                 }
             }
 
-            if ($budget >= 1500) {
+            if ($budget >= 1500 && empty($selected['cooler'])) {
                 $selected = $this->addOptionalIfAffordable($selected, 'cooler', $budget < 3000 ? 120 : 280, $budget * 1.08, $quantities);
             }
             if ($budget >= 3000) {
@@ -179,7 +203,7 @@ final class PcBuildPlanner
                 continue;
             }
 
-            $summary = $this->compatibility->selectionSummary($selected, $quantities);
+            $summary = $this->compatibility->selectionSummary($selected, $quantities, false);
             $total = (float)$summary['total'];
             if ($total <= 0 || ($budget < 8000 && $total > $budget * 1.08)) {
                 continue;
@@ -206,6 +230,7 @@ final class PcBuildPlanner
                 $candidate['commercial_review'] = $review;
                 return $candidate;
             }
+            $this->rejected++;
         }
 
         return null;
@@ -247,7 +272,7 @@ final class PcBuildPlanner
                AND COALESCE(p.sale_price, p.price, 0) <= :max_price
                AND {$this->catalogVisibility}
                AND COALESCE(p.stock_status, '') NOT IN ('esaurito','ritirato','outofstock','non disponibile')
-             ORDER BY COALESCE(p.sale_price, p.price, 0) {$direction}
+             ORDER BY COALESCE(p.sale_price, p.price, 0) {$direction}, p.id ASC
              LIMIT {$candidateLimit}"
         );
         $stmt->execute(['platform' => $platform, 'max_price' => $limit]);
@@ -388,7 +413,7 @@ final class PcBuildPlanner
 
         $candidate = $selected;
         $candidate[$slot] = (int)$option['id'];
-        $summary = $this->compatibility->selectionSummary($candidate, $quantities);
+        $summary = $this->compatibility->selectionSummary($candidate, $quantities, false);
         if (!empty($summary['valid']) && (float)$summary['total'] <= $maxTotal) {
             return $candidate;
         }
@@ -409,11 +434,11 @@ final class PcBuildPlanner
         $slug = $this->uniqueSlug($title, (int)($existing['id'] ?? 0));
         $description = $this->description($title, $profile, $build);
         $content = $this->contentHtml($profile, $build);
-        $image = $this->componentImage($build, 'case') ?: '/media/banners/pc-gaming-1.png';
+        $image = $this->componentImage($build, 'case') ?: PcCompatibilityService::DEFAULT_CASE_IMAGE;
         $price = number_format((float)$build['total'], 2, '.', '');
         $category = 'pc-custom';
         $typeLabel = isset($build['selected']['gpu']) || str_contains((string)$profile['use'], 'gaming') ? 'gaming' : 'workstation';
-        $summary = $this->compatibility->selectionSummary($build['selected'], $build['quantities'] ?? []);
+        $summary = $this->compatibility->selectionSummary($build['selected'], $build['quantities'] ?? [], false);
         $stock = ['status' => $summary['stock']['available'] ? 'disponibile' : 'su richiesta', 'qty' => $summary['stock']['qty']];
 
         if ($existing === null) {
@@ -468,6 +493,10 @@ final class PcBuildPlanner
             $result = 'updated';
         }
 
+        $previous = json_decode((string)($existing['metadata_json'] ?? ''), true);
+        $aliases = (array)($previous['previous_slugs'] ?? []);
+        if ($existing) $aliases[] = $existing['slug'];
+        $build['previous_slugs'] = array_slice(array_values(array_unique(array_diff($aliases, [$slug]))), -32);
         $this->upsertBuildMetadata($productId, $profile, $platform, $build);
         $this->syncBuildItems($productId, $build['selected'], $build['quantities'] ?? []);
         $this->syncFeatures($productId, $profile, $build);
@@ -504,6 +533,7 @@ final class PcBuildPlanner
                 'selected' => $build['selected'],
                 'quantities' => $build['quantities'] ?? [],
                 'validation_version' => 2,
+                'previous_slugs' => $build['previous_slugs'],
                 'recommended_wattage' => $build['recommended_wattage'],
                 'commercial_policy_summary' => $this->commercialPolicy['summary'] ?? null,
                 'commercial_policy_source' => $this->commercialPolicy['source'] ?? null,
@@ -1026,9 +1056,13 @@ final class PcBuildPlanner
      */
     private function productBySku(string $sku): ?array
     {
-        $stmt = $this->db->prepare('SELECT id, slug FROM products WHERE sku = :sku LIMIT 1');
+        $stmt = $this->db->prepare('SELECT p.id, p.slug, b.product_id, b.metadata_json FROM products p
+            LEFT JOIN pc_builds b ON b.product_id=p.id WHERE p.sku = :sku LIMIT 2');
         $stmt->execute(['sku' => $sku]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($row && (!$row['product_id'] || $stmt->fetchColumn() !== false)) {
+            throw new \RuntimeException('SKU PC duplicato o assegnato a un prodotto manuale: catalogo precedente conservato.');
+        }
 
         return $row ?: null;
     }
@@ -1060,7 +1094,7 @@ final class PcBuildPlanner
         if (preg_match('/\bryzen\b.*\b\d{4}\s*(g|gt|ge)\b/u', $name)) {
             return false;
         }
-        if (preg_match('/\b(?:i[3579]|core\s+(?:ultra\s+)?[3579])[-\s]?\d{4,5}(?:kf|f)\b/u', $name)) {
+        if (PcComponentSpecExtractor::requiresDiscreteGpu($name)) {
             return true;
         }
         $metadata = json_decode((string)($cpu['metadata_json'] ?? ''), true);

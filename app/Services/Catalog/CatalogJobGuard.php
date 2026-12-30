@@ -42,10 +42,20 @@ final class CatalogJobGuard
         $started = !empty($last['started_at']) ? strtotime($last['started_at'] . ' UTC') : false;
         $finished = !empty($last['completed_at']) ? strtotime($last['completed_at'] . ' UTC') : false;
         $stats = json_decode((string)($last['stats_json'] ?? ''), true);
-        return ($last['mode'] ?? '') === 'full' && ($last['status'] ?? '') === 'success'
-            && (int)($last['input_count'] ?? 0) > 0 && is_array($stats)
-            && (int)($stats['errors'] ?? -1) === 0 && (int)($stats['image_errors'] ?? -1) === 0
-            && $started && $finished && $started >= $scheduled->getTimestamp()
-            && $started >= $now - min(2700, $maxAge) && $finished >= $started && $finished <= $now;
+        if (!is_array($stats) || ($stats['errors'] ?? null) !== 0 || ($last['mode'] ?? '') !== 'full') return false;
+        $count = (int)($last['input_count'] ?? 0);
+        $status = $last['status'] ?? '';
+        $complete = $status === 'success' && ($stats['image_errors'] ?? null) === 0;
+        // Keep image transport failures visible in monitoring. Only a fully processed
+        // and validated commercial feed can still supply components on a degraded run.
+        $imagesOnly = $status === 'degraded' && ($stats['commercial_complete'] ?? false) === true
+            && ($stats['image_errors'] ?? 0) > 0 && ($stats['coverage']['articles'] ?? 0) === $count
+            && ($stats['coverage']['matched_skus'] ?? 0) >= $count * 0.7;
+        $snapshot = isset($stats['snapshot_utc']) ? strtotime($stats['snapshot_utc'] . ' UTC') : $started;
+        $earliest = max($scheduled->getTimestamp(), $now - min(2700, $maxAge));
+        return ($complete || $imagesOnly) && $count > 0
+            && $started && $finished && $started >= $earliest
+            && $snapshot && $snapshot >= $earliest && $snapshot <= $finished
+            && $finished >= $started && $finished <= $now;
     }
 }

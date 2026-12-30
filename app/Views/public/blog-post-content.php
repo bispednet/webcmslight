@@ -67,7 +67,7 @@ if (empty($relatedProducts)) {
         <div class="mb-8 rounded-lg overflow-hidden border" style="border-color:var(--c-border);aspect-ratio:16/7">
             <img src="<?= htmlspecialchars($imgUrl, ENT_QUOTES, 'UTF-8') ?>"
                  alt="<?= $title ?>"
-                 class="w-full h-full object-cover" loading="lazy">
+                 class="w-full h-full <?= preg_match('~^/media/(products|brands)/~', $imgUrl) ? 'object-contain bg-white' : 'object-cover' ?>" fetchpriority="high">
         </div>
     <?php endif; ?>
 

@@ -141,7 +141,7 @@ final class PayPalClient
         if ($body === false || $status < 200 || $status >= 300) {
             throw new RuntimeException('PayPal authentication failed' . $this->errorSuffix($data, $status, $error));
         }
-        if (!is_array($data) || empty($data['access_token'])) {
+        if (!is_string($data['access_token'] ?? null) || trim($data['access_token']) === '') {
             throw new RuntimeException('PayPal authentication returned an invalid response.');
         }
 
@@ -168,7 +168,7 @@ final class PayPalClient
             $method,
             $this->baseUrl() . $path,
             $headers,
-            $payload !== null ? json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : null,
+            $payload !== null ? json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) : null,
             30
         );
 
@@ -196,6 +196,7 @@ final class PayPalClient
             curl_setopt_array($ch, [
                 CURLOPT_CUSTOMREQUEST => $method,
                 CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => false,
                 CURLOPT_HTTPHEADER => $headers,
                 CURLOPT_TIMEOUT => $timeout,
             ]);
@@ -218,16 +219,29 @@ final class PayPalClient
                 'header' => implode("\r\n", $headers),
                 'content' => $body ?? '',
                 'ignore_errors' => true,
+                'follow_location' => 0,
+                'max_redirects' => 0,
                 'timeout' => $timeout,
             ],
         ]);
 
-        $responseBody = @file_get_contents($url, false, $context);
+        $stream = @fopen($url, 'rb', false, $context);
+        if ($stream === false) {
+            return [0, false, 'HTTP stream request failed.'];
+        }
+        try {
+            $responseBody = stream_get_contents($stream);
+            $metadata = stream_get_meta_data($stream);
+            if (!empty($metadata['timed_out'])) {
+                return [0, false, 'HTTP stream request timed out.'];
+            }
+        } finally {
+            fclose($stream);
+        }
         $status = 0;
-        foreach (($http_response_header ?? []) as $header) {
+        foreach (($metadata['wrapper_data'] ?? []) as $header) {
             if (preg_match('#^HTTP/\S+\s+(\d{3})#', $header, $match)) {
                 $status = (int)$match[1];
-                break;
             }
         }
 

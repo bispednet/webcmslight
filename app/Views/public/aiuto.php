@@ -80,10 +80,10 @@ if ($invite) {
             <?= $t('Scarica Birdesk Lite', 'Download Birdesk Lite') ?>
         </a>
         <p class="hint"><?= $t('Windows a 64 bit · Non serve installarlo', '64-bit Windows · No installation required') ?></p>
-        <ol>
-            <li><div><?= $t('Apri il file <strong>birdesk-lite</strong> appena scaricato.', 'Open the <strong>birdesk-lite</strong> file you just downloaded.') ?>
+        <ol role="list">
+            <li role="listitem"><div><?= $t('Apri il file <strong>birdesk-lite</strong> appena scaricato.', 'Open the <strong>birdesk-lite</strong> file you just downloaded.') ?>
                 <small><?= $t('Non lo trovi? Premi', 'Can’t find it? Press') ?> <kbd>Ctrl</kbd> + <kbd>J</kbd> <?= $t('nel browser.', 'in your browser.') ?></small></div></li>
-            <li><div><?= $t('Leggi l’<strong>ID</strong> e la <strong>password monouso</strong> solo al tecnico che hai chiamato.', 'Read the <strong>ID</strong> and <strong>one-time password</strong> only to the technician you called.') ?></div></li>
+            <li role="listitem"><div><?= $t('Leggi l’<strong>ID</strong> e la <strong>password monouso</strong> solo al tecnico che hai chiamato.', 'Read the <strong>ID</strong> and <strong>one-time password</strong> only to the technician you called.') ?></div></li>
         </ol>
         <details>
             <summary><?= $t('Il download non parte?', 'Download didn’t start?') ?></summary>

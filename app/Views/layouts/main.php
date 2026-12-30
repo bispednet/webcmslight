@@ -33,9 +33,10 @@ $seoSocialTitle = isset($seoSocialTitle) && $seoSocialTitle !== ''
 $seoSocialDescription = isset($seoSocialDescription) && $seoSocialDescription !== ''
     ? (string)$seoSocialDescription
     : ($layoutSettings['seo_social_description'] ?? $metaDescription);
-$seoTwitterDescription = $layoutSettings['seo_twitter_description'] ?? $seoSocialDescription;
-$seoTelegramDescription = $layoutSettings['seo_telegram_description'] ?? $seoSocialDescription;
-$seoDiscordDescription = $layoutSettings['seo_discord_description'] ?? $seoSocialDescription;
+$articlePage = !empty($isBlogArticle);
+$seoTwitterDescription = $articlePage ? $seoSocialDescription : $layoutSettings['seo_twitter_description'] ?? $seoSocialDescription;
+$seoTelegramDescription = $articlePage ? $seoSocialDescription : $layoutSettings['seo_telegram_description'] ?? $seoSocialDescription;
+$seoDiscordDescription = $articlePage ? $seoSocialDescription : $layoutSettings['seo_discord_description'] ?? $seoSocialDescription;
 
 $assetUrl = static function (string $path) use ($baseUrl): string {
     if ($path === '') {
@@ -57,7 +58,7 @@ $publicPath = static function (string $path): string {
     return '/' . ltrim($path, '/');
 };
 
-$shareImage = $layoutSettings['seo_share_image'] ?? $layoutSettings['og_image'] ?? '';
+$shareImage = $articleImage ?? $layoutSettings['seo_share_image'] ?? $layoutSettings['og_image'] ?? '';
 if ($shareImage === '') {
     $shareImage = Media::assetSvg('products/product1.svg');
 }
@@ -129,12 +130,12 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
     <?php if ($metaDescription !== ''): ?>
         <meta name="description" content="<?= htmlspecialchars($metaDescription, ENT_QUOTES, 'UTF-8'); ?>">
     <?php endif; ?>
-    <meta property="og:type" content="website">
+    <meta property="og:type" content="<?= $articlePage ? 'article' : 'website' ?>">
     <meta property="og:title" content="<?= htmlspecialchars($seoSocialTitle, ENT_QUOTES, 'UTF-8'); ?>">
     <?php if ($seoSocialDescription !== ''): ?>
         <meta property="og:description" content="<?= htmlspecialchars($seoSocialDescription, ENT_QUOTES, 'UTF-8'); ?>">
     <?php endif; ?>
-    <meta property="og:url" content="<?= htmlspecialchars($currentUrl, ENT_QUOTES, 'UTF-8'); ?>">
+    <meta property="og:url" content="<?= htmlspecialchars($articlePage ? $canonicalUrl : $currentUrl, ENT_QUOTES, 'UTF-8'); ?>">
     <?php if ($shareImageUrl !== ''): ?>
         <meta property="og:image" content="<?= htmlspecialchars($shareImageUrl, ENT_QUOTES, 'UTF-8'); ?>">
     <?php endif; ?>

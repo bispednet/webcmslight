@@ -11,15 +11,29 @@ final class GoogleCalendarClient implements CalendarGateway
 
     public static function configuredClient(): self
     {
+        $token = trim((string)config('calendar.google_refresh_token', ''));
+        if ($token === '' && config('app.env') === 'production') {
+            $token = (new CalendarConnection())->refreshToken();
+        }
         return new self([
             'enabled' => config('calendar.enabled', true),
             'client_id' => config('google.client_id', ''),
             'client_secret' => config('google.client_secret', ''),
-            'refresh_token' => config('calendar.google_refresh_token', ''),
+            'refresh_token' => $token,
             'calendar_id' => config('calendar.calendar_id', 'primary'),
             'timezone' => config('calendar.timezone', 'Europe/Rome'),
             'meet_enabled' => config('calendar.meet_enabled', true),
         ]);
+    }
+
+    public static function checkPrimaryAccess(string $token): void
+    {
+        // Verify Calendar API access without requesting any event fields.
+        $result = (new self([]))->jsonRequest('GET',
+            'https://www.googleapis.com/calendar/v3/calendars/primary/events?maxResults=1&fields=kind', [], $token);
+        if (($result['kind'] ?? '') !== 'calendar#events') {
+            throw new \RuntimeException('Calendario principale non disponibile.');
+        }
     }
 
     public function isConfigured(): bool
@@ -72,14 +86,35 @@ final class GoogleCalendarClient implements CalendarGateway
 
         $url = "https://www.googleapis.com/calendar/v3/calendars/{$calendarId}/events?conferenceDataVersion=1&sendUpdates=all";
         try {
-            return $this->jsonRequest('POST', $url, $payload, $token);
+            $created = $this->jsonRequest('POST', $url, $payload, $token);
         } catch (\RuntimeException $error) {
             if ($error->getCode() !== 409 || empty($event['id'])) {
                 throw $error;
             }
             // A previous attempt may have completed before the response reached the worker.
-            return $this->jsonRequest('GET', $this->eventUrl($event['id']), [], $token);
+            $created = $this->jsonRequest('GET', $this->eventUrl($event['id']), [], $token);
         }
+
+        // Conference generation is asynchronous. Retry with the same event/request IDs
+        // until Google supplies the actual video URL, even after a successful insert.
+        if (isset($payload['conferenceData'])) {
+            $link = $created['hangoutLink'] ?? null;
+            if (!$link) {
+                foreach ($created['conferenceData']['entryPoints'] ?? [] as $point) {
+                    if (($point['entryPointType'] ?? '') === 'video') {
+                        $link = $point['uri'] ?? null;
+                        break;
+                    }
+                }
+            }
+            if (!is_string($link) || !str_starts_with($link, 'https://meet.google.com/')
+                || !filter_var($link, FILTER_VALIDATE_URL)) {
+                throw new \RuntimeException('Calendar conference link unavailable.');
+            }
+            $created['hangoutLink'] = $link;
+        }
+
+        return $created;
     }
 
     private function eventUrl(string $id): string
@@ -112,7 +147,7 @@ final class GoogleCalendarClient implements CalendarGateway
         ];
 
         $response = $this->formRequest('https://oauth2.googleapis.com/token', $payload);
-        if (empty($response['access_token'])) {
+        if (!is_string($response['access_token'] ?? null) || trim($response['access_token']) === '') {
             throw new \RuntimeException('Impossibile ottenere access token Google Calendar.');
         }
 

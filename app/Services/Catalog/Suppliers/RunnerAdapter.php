@@ -70,7 +70,8 @@ final class RunnerAdapter implements SupplierAdapterInterface
                 'sku' => (string)$codice, 'name' => $a['name'], 'cost' => $prezzi[$codice] ?? 0,
                 'category' => $a['category'], 'family' => $a['family'], 'brand' => $a['brand'],
                 'stock' => max(0, $dispo[$codice] ?? 0), 'ean' => $a['ean'],
-                'image_url' => $immagini[$codice] ?? '', 'description' => $descr[$codice] ?? $a['name'],
+                // A missing optional file must not replace an existing description with the title.
+                'image_url' => $immagini[$codice] ?? '', 'description' => $descr[$codice] ?? '',
                 'in_promo' => $a['in_promo'],
             ];
         }
@@ -89,11 +90,14 @@ final class RunnerAdapter implements SupplierAdapterInterface
         $counts = ['articles' => count($articles), 'prices' => count($prices), 'availability' => count($availability)];
         $minimum = max(1, (int)($this->config['min_catalog_items'] ?? 500));
         if (min($counts) < $minimum) throw new \RuntimeException('Feed Runner incompleto: numerosita insufficiente');
+        // Matching identifiers alone do not prove that the columns are usable.
+        // Isolated invalid prices still block those SKUs without hiding the whole shop.
+        $validPrices = array_filter($prices, static fn(float $price): bool => $price > 0);
         $this->coverage = [
             'articles' => count($articles),
-            'priced_skus' => count(array_intersect_key($articles, $prices)),
+            'priced_skus' => count(array_intersect_key($articles, $validPrices)),
             'stock_skus' => count(array_intersect_key($articles, $availability)),
-            'matched_skus' => count(array_intersect_key($articles, $prices, $availability)),
+            'matched_skus' => count(array_intersect_key($articles, $validPrices, $availability)),
         ];
         $ratio = (float)($this->config['minimum_file_coverage'] ?? 0.7);
         if ($ratio <= 0 || $ratio > 1 || $this->coverage['matched_skus'] < count($articles) * $ratio) {
@@ -195,6 +199,7 @@ final class RunnerAdapter implements SupplierAdapterInterface
     private function parseDispo(string $path): array
     {
         $out = [];
+        $seen = [];
         foreach ($this->readPipeLines($path) as $f) {
             // Codice|Dispo
             if (count($f) < 2) {
@@ -204,9 +209,10 @@ final class RunnerAdapter implements SupplierAdapterInterface
             if ($codice === '' || strcasecmp($codice, 'Codice') === 0) {
                 continue;
             }
-            if (isset($out[$codice])) throw new \RuntimeException('SKU duplicato in dispo.txt');
+            if (isset($seen[$codice])) throw new \RuntimeException('SKU duplicato in dispo.txt');
+            $seen[$codice] = true;
             $value = trim($f[1]);
-            $out[$codice] = preg_match('/^-?\d+\+?$/', $value) ? max(0, (int)$value) : 0;
+            if (preg_match('/^-?\d+\+?$/', $value)) $out[$codice] = max(0, (int)$value);
         }
 
         return $out;

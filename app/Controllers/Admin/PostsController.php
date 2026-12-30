@@ -6,6 +6,7 @@ namespace App\Controllers\Admin;
 use App\Core\Controller;
 use App\Core\Database;
 use App\Models\BlogPost;
+use App\Services\Cms\EditorialCover;
 use App\Services\Security\Csrf;
 use App\Support\Flash;
 use App\Support\Media;
@@ -76,12 +77,17 @@ final class PostsController extends Controller
     {
         $this->assertValidCsrf($_POST['csrf_token'] ?? null, "/admin/posts/edit/{$id}");
 
-        if (!$this->posts->find($id)) {
+        $current = $this->posts->find($id);
+        if (!$current) {
             Flash::set('admin.posts.error', 'Post not found.');
             $this->redirect('/admin/posts');
         }
 
         [$post, $errors] = $this->prepareInput($_POST, $_FILES, (int)$id);
+        if (!empty($current['auto_generated']) && $post['is_published']
+            && !(new EditorialCover(BASE_PATH . '/public'))->usable($post['image_url'])) {
+            $errors[] = 'Select a valid local JPEG, PNG or WebP cover (at least 320 × 180, up to 5 MiB) before publishing.';
+        }
         if ($errors) {
             $post['id'] = $id;
             $this->renderForm($post, $errors, 'Edit Post', "/admin/posts/update/{$id}", 'edit');
@@ -246,7 +252,7 @@ final class PostsController extends Controller
             return '';
         }
 
-        if (str_starts_with($value, 'http://') || str_starts_with($value, 'https://')) {
+        if (in_array($value, [EditorialCover::SHOP, EditorialCover::ANDROID, EditorialCover::WATCH], true) || str_starts_with($value, 'http://') || str_starts_with($value, 'https://')) {
             return $value;
         }
 

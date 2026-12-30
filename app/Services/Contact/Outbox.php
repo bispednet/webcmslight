@@ -52,8 +52,12 @@ final class Outbox
         }
         $stats = ['sent' => 0, 'skipped' => 0, 'retry' => 0, 'failed' => 0];
         try {
-            $db->exec("UPDATE contact_outbox SET status=IF(job_type LIKE 'calendar.%','retry','failed'),
-                last_error='interrupted_check_delivery',available_at=UTC_TIMESTAMP() WHERE status='running'");
+            $stats['failed'] = $db->exec("UPDATE contact_outbox SET status='failed',
+                last_error='interrupted_check_delivery',available_at=UTC_TIMESTAMP()
+                WHERE status='running' AND (job_type NOT LIKE 'calendar.%' OR attempts>=5)");
+            $db->exec("UPDATE contact_outbox SET status='retry',
+                last_error='interrupted_check_delivery',available_at=UTC_TIMESTAMP()
+                WHERE status='running' AND job_type LIKE 'calendar.%' AND attempts<5");
             $until = microtime(true) + 200;
             for ($i = 0; $i < $limit && microtime(true) < $until; $i++) {
                 $job = $db->query("SELECT * FROM contact_outbox WHERE status IN ('pending','retry')

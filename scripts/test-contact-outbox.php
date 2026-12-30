@@ -13,8 +13,9 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
+define('BISPED_SKIP_DB_BOOTSTRAP', true);
 require dirname(__DIR__) . '/app/bootstrap.php';
-if (config('app.env') !== 'local' || config('database.host') !== '127.0.0.1') {
+if (config('app.env') !== 'local' || config('database.host') !== '127.0.0.1' || config('database.socket')) {
     throw new RuntimeException('Locale obbligatorio.');
 }
 $db = Database::connection();
@@ -33,6 +34,7 @@ $calendar = new class implements CalendarGateway {
     public array $created = [];
     public array $deleted = [];
     public bool $timeout = true;
+    public ?Closure $duringCreate = null;
     public function isConfigured(): bool { return true; }
     public function createEvent(array $event): array
     {
@@ -40,6 +42,9 @@ $calendar = new class implements CalendarGateway {
         if ($this->timeout) {
             $this->timeout = false;
             throw new RuntimeException('Simulated lost response');
+        }
+        if ($this->duringCreate !== null) {
+            ($this->duringCreate)();
         }
         return $event + ['hangoutLink'=>'https://example.invalid/meet'];
     }
@@ -103,8 +108,16 @@ $appointments->decide($id,true);
 $appointments->decide($id,false);
 $stats = Outbox::process($db,$delivery);
 $check($stats['skipped'] === 1 && count($calendar->created) === 1, 'Annullamento prima del worker');
+$calendar->duringCreate = static fn() => $appointments->decide($id, false);
+$appointments->decide($id, true);
+$stats = Outbox::process($db, $delivery);
+$latest = array_key_last($calendar->created);
+$check($stats['sent'] === 2 && count(array_keys($calendar->deleted, $latest, true)) === 1
+    && $db->query("SELECT status FROM appointment_requests")->fetchColumn() === 'cancelled'
+    && $db->query("SELECT google_event_id FROM appointment_requests")->fetchColumn() === null,
+    'Annullamento durante la creazione, rimozione evento una sola volta');
 $cases->create('contact',bin2hex(random_bytes(32)), 'it', $args);
 $db->exec("UPDATE contact_outbox SET status='running' WHERE status='pending'");
 $stats = Outbox::process($db,$delivery);
 $job = $db->query("SELECT id FROM contact_outbox WHERE status='failed' LIMIT 1")->fetchColumn();
-$check($stats['sent']===0 && $job && Outbox::retry($db,(int)$job) && !Outbox::retry($db,(int)$job), 'Invio interrotto, riconciliazione manuale');
+$check($stats['sent']===0 && $stats['failed']===2 && $job && Outbox::retry($db,(int)$job) && !Outbox::retry($db,(int)$job), 'Invio interrotto, riconciliazione manuale');

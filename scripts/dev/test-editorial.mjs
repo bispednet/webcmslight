@@ -2,38 +2,203 @@ import fs from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
+import {createRequire} from 'node:module';
+import path from 'node:path';
 
 const tag='demo'+randomBytes(8).toString('hex');
 const file='.local/'+tag+'.json';
+const base='http://127.0.0.1:18090';
+const url='https://example.invalid/'+tag;
+const guard=String.raw`require "app/bootstrap.php";
+if(config("app.env")!=="local" || config("database.host")!=="127.0.0.1" || config("database.database")!=="bisped_refactor") exit(2);
+$db=\App\Core\Database::connection();`;
+
 function php(args,code=0){
     const p=spawnSync(process.env.BISPED_TEST_PHP || 'php',['-c','.local/php.ini',...args],{encoding:'utf8',windowsHide:true});
     assert.equal(p.status,code,p.stdout+p.stderr);
     return p.stdout;
 }
 function query(sql){
-    return JSON.parse(php(['-r',String.raw`require "app/bootstrap.php"; if(config("app.env")!=="local" || config("database.host")!=="127.0.0.1" || config("database.database")!=="bisped_refactor") exit(2); echo json_encode(\App\Core\Database::connection()->query($argv[1])->fetchAll(PDO::FETCH_NUM));`,sql]));
+    return JSON.parse(php(['-r',guard+'echo json_encode($db->query($argv[1])->fetchAll(PDO::FETCH_NUM));',sql]));
 }
+
 assert.equal(query('SELECT 1')[0][0],1);
-const url='https://example.invalid/'+tag;
-const item={title:'Offerta fibra '+tag,summary:'20 euro al mese',link:url,date:'2026-10-10',kind:'offer'};
-function run(items,state){
-    fs.writeFileSync(file,JSON.stringify({connettivita:[{brand:'Test',enabled:true,type:'scrape',url,items}]}));
-    php(['scripts/auto-update/ingest.php','--all','--fixture='+file,'--limit=2'],state==='error'?1:0);
-    assert.equal(query('SELECT state FROM editorial_runs ORDER BY id DESC LIMIT 1')[0][0],state);
+console.log(php(['scripts/dev/test-editorial-covers.php']).trim());
+php(['-r',String.raw`
+    require 'app/Services/Cms/EditorialEvidence.php';
+    use App\Services\Cms\EditorialEvidence as E;
+    if (!E::supported("€19,00","19 euro","€19.00")
+        || !E::supported("1.299,90 €","1299,90€","€1,299.90")
+        || !E::supported("€0","0 eur","0 EUR")
+        || !E::supported("19%","19 per cento","19 percent")
+        || E::supported("100€","90 EUR","90 euros")
+        || E::supported("10%","10%","")
+        || E::supported("19 euro","19 euro","19 USD")
+        || E::supported("Nessuna offerta","Sconto del 50%","50% discount")
+        || E::supported("Aggiornamento","Novità","Only &euro;19")
+        || E::relevant("Il programma", ["ROG"])
+        || !E::relevant("Intel ROG X1", ["rog"])) {
+        throw new RuntimeException("Verifica importi e pertinenza fallita");
+    }`]);
+console.log('OK prezzi e percentuali nelle due lingue, parole chiave e falsi positivi');
+const feed={brand:'Apple',enabled:true,type:'rss',url:url+'/feed.xml?key=private-marker',keywords:['iPhone','MACBOOK']};
+const offer={brand:'Test',enabled:true,type:'scrape',url,keywords:['fibra']};
+function run(sources,state,drafts,errors=0,limit=2){
+    fs.writeFileSync(file,JSON.stringify(sources));
+    const args=['scripts/auto-update/ingest.php','--all','--fixture='+file,'--limit='+limit,'--verbose'];
+    const firstId=query('SELECT COALESCE(MAX(id),0) FROM editorial_runs')[0][0];
+    const dry=state==='dry';
+    if(dry) args.push('--dry-run');
+    const output=php(args,errors?1:0);
+    assert.ok(!output.includes('private-marker'),'Secret in output');
+    const rows=query('SELECT state,drafts,errors FROM editorial_runs WHERE id>'+firstId);
+    assert.deepEqual(rows,dry?[]:[[state,drafts,errors]],output);
+    return output;
 }
+const item={title:'Offerta fibra '+tag,summary:'20 euro al mese',link:url,date:'2026-10-10',kind:'offer'};
+function prices(...items){return {connettivita:[{...offer,items}]};}
+const genericOffer='Scopri tutte le soluzioni per la fibra, le offerte promozionali per la casa e i vantaggi dedicati ai clienti presso il nostro negozio.';
+const html=(text)=>'<html><head><meta content="Fibra '+tag+'" property="og:title"><meta content="'+text+'" name="description"></head></html>';
+const first='<item><title>iPhone 16 '+tag+'</title><link>'+url+'/iphone?z=2&amp;utm_source=test&amp;a=1#test</link>'+
+    '<content:encoded><![CDATA[<p>Aggiornamento dalla redazione &amp; novità</p>]]></content:encoded>'+
+    '<enclosure url="https://example.invalid/no-rights.jpg" type="image/jpeg"/><pubDate>Sat, 10 Oct 2026 10:00:00 GMT</pubDate></item>';
+const second='<item><title>MacBook Pro '+tag+'</title><link>macbook</link><description>Caratteristiche del portatile</description></item>';
+function rss(entries){
+    return {...feed,xml:'<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>'+entries+'</channel></rss>'};
+}
+const atom={...feed,xml:'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Portatili Apple '+tag+'</title>'+
+    '<link rel="self" href="'+url+'/self"/><link rel="alternate" href="/'+tag+'/air"/>'+
+    '<content type="html">Nuovo macbook e dettagli</content><published>2026-11-01T10:00:00Z</published></entry></feed>',
+    approved_covers:{[url+'/air']:'/media/banners/banner-notebook.jpg'}};
+const broken={...feed,xml:'<rss><channel><item>'};
+
+async function checkPrivateCover(slug,cover){
+    for(const prefix of ['/blog/','/en/blog/']){
+        const response=await fetch(base+prefix+slug,{redirect:'manual'});
+        assert.equal(response.status,404);
+        await response.arrayBuffer();
+    }
+    const response=await fetch(base+cover,{redirect:'manual'});
+    assert.equal(response.status,200,cover);
+    assert.match(response.headers.get('content-type'),/^image\/(jpeg|png|webp)/);
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()),fs.readFileSync('public'+cover));
+}
+
+function renderViews(slug){
+    return php(['-r',guard+String.raw`
+        $q=$db->prepare("SELECT * FROM blog_posts WHERE slug=? AND auto_generated=1 AND is_published=0");
+        $q->execute([$argv[1]]);
+        $post=$q->fetch();
+        \App\Core\View::renderPartial("admin/posts/index-content",["posts"=>[$post],"notice"=>null,"error"=>null,"csrfToken"=>""]);
+        foreach(["/blog/","/en/blog/"] as $prefix){
+            $_SERVER["REQUEST_URI"]=$prefix.$post["slug"];
+            \App\Core\View::renderPartial("public/partials/blog-card",compact("post"));
+            \App\Core\View::renderPartial("public/blog-post-content",compact("post"));
+        }`,slug]);
+}
+
+function checkMetadata(slug,cover){
+    const html=php(['-r',guard+String.raw`
+        $q=$db->prepare("SELECT * FROM blog_posts WHERE slug=? AND auto_generated=1 AND is_published=0");
+        $q->execute([$argv[1]]);
+        $post=$q->fetch();
+        foreach(["/blog/","/en/blog/"] as $prefix){
+            $_SERVER["REQUEST_URI"]=$prefix.$post["slug"]."?utm_campaign=private-marker";
+            ob_start();
+            \App\Core\View::renderPartial("public/blog-post",compact("post"));
+            $html=ob_get_clean();
+            $document=new DOMDocument();
+            $document->loadHTML($html,LIBXML_NONET|LIBXML_NOERROR|LIBXML_NOWARNING);
+            $meta=[];
+            foreach($document->getElementsByTagName("meta") as $entry) {
+                $name=$entry->getAttribute("property") ?: $entry->getAttribute("name");
+                if(in_array($name,["og:type","og:url","og:title","og:image","twitter:image","twitter:title"],true)){
+                    $meta[$name]=$entry->getAttribute("content");
+                }
+            }
+            $meta["title"]=$prefix==="/blog/" ? $post["title"] : $post["title_en"];
+            $out[]=$meta;
+        }
+        echo json_encode($out, JSON_THROW_ON_ERROR);`,slug]);
+    for(const meta of JSON.parse(html)){
+        assert.equal(meta['og:type'],'article');
+        assert.equal(meta['og:title'],meta.title);
+        assert.equal(meta['twitter:title'],meta.title);
+        assert.equal(meta['og:image'],meta['twitter:image']);
+        assert.equal(new URL(meta['og:image']).pathname,cover);
+        assert.ok(!meta['og:url'].includes('private-marker'));
+    }
+}
+
+// Optional browser check against loopback with templates rendered in memory, never published.
+async function checkBrowser(html,cover){
+    const {chromium,firefox,webkit}=createRequire(import.meta.url)(path.resolve(process.env.BISPED_TEST_PLAYWRIGHT));
+    for (const engine of [chromium,firefox,webkit]){
+        const browser=await engine.launch({headless:true,executablePath:engine===chromium?process.env.BISPED_TEST_CHROME:undefined});
+        try {
+            const page=await browser.newPage({viewport:{width:390,height:844}});
+            await page.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+            await page.route(base+'/preview',route=>route.fulfill({contentType:'text/html',
+                body:'<!doctype html><link rel="stylesheet" href="/assets/css/utilities.css">'+
+                    '<link rel="stylesheet" href="/assets/css/app.css">'+html}));
+            await page.goto(base+'/preview');
+            const images=page.locator('img[src="'+cover+'"]');
+            assert.equal(await images.count(),5);
+            for(const image of await images.all()){
+                await image.scrollIntoViewIfNeeded();
+                await page.waitForFunction(el=>el.complete && el.naturalWidth>0,await image.elementHandle(),{timeout:8000});
+                await image.evaluate(el=>el.decode());
+                assert.ok(await image.isVisible());
+                assert.ok(await image.evaluate(el=>el.naturalWidth>=320 && el.naturalHeight>=180 && getComputedStyle(el).objectFit==='contain'));
+            }
+            console.log('OK '+engine.name()+' anteprima amministrativa e copertine IT/EN');
+        } finally {await browser.close();}
+    }
+}
+
 try{
-    run([item,item],'drafts');
-    run([item],'empty');
-    run([{...item,summary:'21 euro al mese'}],'drafts');
-    run(undefined,'error');
-    const rows=query("SELECT slug,is_published FROM blog_posts WHERE source_url='"+url+"'");
-    assert.equal(rows.length,2);
-    for(const [slug,published] of rows){
+    run(prices(item,item),'drafts',1);
+    run(prices(item),'empty',0);
+    run(prices({...item,summary:'21 euro al mese'}),'drafts',1);
+    run({connettivita:[{...offer,html:html(genericOffer)}]},'empty',0);
+    run({connettivita:[{...offer,html:html(genericOffer+' Prezzo 22,90 € al mese.')} ]},'drafts',1);
+    run({smartphone:[broken]},'error',0,1);
+    const invalid='<item><title>Altro '+tag+'</title><link>'+url+'/other</link></item>'+
+        '<item><title>iPhone '+tag+'</title><link>javascript:void(0)</link></item>'+
+        '<item><title>iPhone '+tag+'</title><link>http://127.0.0.1/fake</link></item>'+
+        '<item><title>iPhone '+tag+'</title><link>'+url+'/bad</link><pubDate>not-a-date</pubDate></item>';
+    run({smartphone:[rss(invalid)]},'empty',0);
+    assert.match(run({smartphone:[rss(first+second)]},'dry',0,0,1),/Editorial attempts: 1/);
+    run({smartphone:[rss(first)]},'drafts',1);
+    const duplicate=first.replace('z=2&amp;utm_source=test&amp;a=1#test','a=1&amp;z=2').replace('iPhone 16','iPhone rinominato');
+    run({smartphone:[rss(duplicate)]},'empty',0);
+    assert.match(run({smartphone:[broken,rss(duplicate+second)]},'partial',1,1,1),/XML/);
+    run({smartphone:[atom]},'drafts',1);
+    const rows=query("SELECT slug,is_published,image_url,source_url,title_en,content_html,content_html_en FROM blog_posts WHERE source_url LIKE '"+url+"%' AND auto_generated=1");
+    assert.equal(rows.length,6);
+    for(const [slug,published,cover,source,en,body,bodyEn] of rows){
         assert.equal(published,0);
-        for (const prefix of ['/blog/','/en/blog/']) {
-            const response=await fetch('http://127.0.0.1:18090'+prefix+slug,{redirect:'manual'});
-            assert.equal(response.status,404);
+        assert.ok(en && body && bodyEn);
+        await checkPrivateCover(slug,cover);
+        if(source===url){
+            assert.equal(cover,'/media/banners/banner-teleassistenza.jpg');
+        } else if(source===url+'/iphone?a=1&z=2'){
+            assert.equal(cover,'/media/products/apple-iphone-16-128gb.jpg');
+            assert.match(body,/novità/);
+            checkMetadata(slug,cover);
+            const html=renderViews(slug);
+            assert.equal(html.split('src="'+cover+'"').length-1,5);
+            assert.match(html,/Original source/);
+            assert.match(html,/Fonte originale/);
+            if(process.env.BISPED_TEST_PLAYWRIGHT) await checkBrowser(html,cover);
+        } else {
+            assert.ok([url+'/air',url+'/macbook'].includes(source),source);
+            assert.equal(cover,'/media/banners/banner-notebook.jpg');
         }
     }
-    console.log('OK redazione, deduplica, aggiornamento, errore e bozze private IT/EN');
-} finally { fs.rmSync(file,{force:true}); }
+    console.log('OK RSS, Atom, offerte, deduplica, errori, limite, copertine HTTP e 6 bozze private IT/EN');
+} finally {
+    fs.rmSync(file,{force:true});
+    // Only our random, unpublished fixture rows in the isolated local database.
+    php(['-r',guard+'$db->prepare("DELETE FROM blog_posts WHERE source_url LIKE ? AND auto_generated=1 AND is_published=0")->execute([$argv[1]."%"]);',url]);
+}

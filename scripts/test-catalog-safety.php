@@ -65,10 +65,10 @@ try {
     $check((int)$a['stock_qty'] === 7, 'Stock aggiornato anche dopo promozione manuale in vetrina');
     $db->exec("UPDATE products SET featured_order=1 WHERE sku='REMOVED'");
     $db->exec("INSERT INTO products (name,slug,description,icon_key,sku,price,stock_status,stock_qty,featured_order) VALUES ('Manuale','manuale','Prodotto manuale di prova','desktop','MANUAL',50,'disponibile',4,1)");
-    $importer->import($adapter([$raw('A', 210, 2)]));
+    $importer->import($adapter([$raw('A', 210, 2), $raw('MANUAL', 320, 8)]));
     $removed = $row('REMOVED');
     $check($removed['supplier_status'] === 'retired' && (int)$removed['stock_qty'] === 0, 'Articolo assente ritirato anche se featured_order e cambiato');
-    $check((int)$row('MANUAL')['stock_qty'] === 4 && $row('MANUAL')['supplier_key'] === null, 'Articolo manuale preservato');
+    $check((int)$row('MANUAL')['stock_qty'] === 4 && $row('MANUAL')['supplier_key'] === null, 'Articolo manuale preservato anche a parità di SKU');
     $importer->syncAvailability(['REMOVED' => 99, 'A' => 2]);
     $check($row('REMOVED')['supplier_status'] === 'retired' && (int)$row('REMOVED')['stock_qty'] === 0, 'Il solo stock non riattiva un articolo ritirato');
     $importer->import($adapter([$raw('A', 210, 0)]));
@@ -108,11 +108,15 @@ try {
     $check((float)$parsed['cost'] === 1690.0, 'Prezzo con separatori internazionali interpretato correttamente');
     $check($parsed['stock'] === 0, 'Quantita negativa non trasformata in disponibilita positiva');
     $files($article, "Codice|PrezzoPers\nA|1.690\n", "Codice|Dispo\nA|3\n");
-    $check((new RunnerAdapter($runnerConfig))->fetchCommercialProducts()[0]['cost'] == 0, 'Formato prezzo ambiguo rifiutato anziche dividere il costo per mille');
+    $check($throws(fn() => (new RunnerAdapter($runnerConfig))->fetchCommercialProducts()), 'Listino interamente ambiguo rifiutato');
+    $files($article, "Codice|PrezzoPers\nA|100\n", "Codice|Dispo\nA|errore\n");
+    $check($throws(fn() => (new RunnerAdapter($runnerConfig))->fetchCommercialProducts()), 'Giacenze interamente illeggibili respinte');
     $files($article, "Codice|PrezzoPers\nA|1.690,00\n", "Codice|Dispo\nOTHER|5\n");
     $check($throws(fn() => (new RunnerAdapter($runnerConfig))->fetchCommercialProducts()), 'File di pari dimensione ma SKU disgiunti rifiutati');
     $extra = implode('', array_map(static fn($sku) => "{$sku}|PN|123|Notebook|Brand|NOTEBOOK E TABLET|N|NOTEBOOK|99\n", ['B','C','D']));
     $common = "B|3\nC|4\nD|5\n";
+    $files($article . $extra, "Codice|PrezzoPers\nA|1.690\n" . $common, "Codice|Dispo\nA|3\n" . $common);
+    $check((new RunnerAdapter($runnerConfig))->fetchCommercialProducts()[0]['cost'] == 0, 'Formato prezzo ambiguo isolato rifiutato anziche dividere il costo per mille');
     $files($article . $extra, "Codice|PrezzoPers\nA|1.690,00\n" . $common, "Codice|Dispo\n" . $common);
     $parsed = (new RunnerAdapter($runnerConfig))->fetchCommercialProducts()[0];
     $check((float)$parsed['cost'] === 1690.0 && $parsed['stock'] === 0, 'Formato italiano e SKU assente dallo stock autorevole');
@@ -146,6 +150,10 @@ try {
     $cached = new ReflectionMethod(\App\Services\Catalog\PcCommercialPolicyService::class, 'cachedPolicy');
     $check($cached->invoke(new \App\Services\Catalog\PcCommercialPolicyService($db, $clientA)) !== [], 'Cache PC riutilizzata per lo stesso modello');
     $check($cached->invoke(new \App\Services\Catalog\PcCommercialPolicyService($db, $clientB)) === [], 'Cambio modello PC invalida la policy precedente');
+    $decode = new ReflectionMethod(\App\Services\Catalog\PcCommercialPolicyService::class, 'decodeReview');
+    $check($decode->invoke(null, '{"approved":false}')['approved'] === false, 'Una bocciatura esplicita esclude la configurazione');
+    $check($throws(fn() => $decode->invoke(null, '{"approved":"false"}')) && $throws(fn() => $decode->invoke(null, null)),
+        'Una revisione ambigua o assente ferma la generazione senza rimuovere i PC precedenti');
     echo "PASS {$passed} controlli catalogo in database temporaneo\n";
 } finally {
     $db = null;

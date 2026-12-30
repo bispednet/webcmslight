@@ -8,15 +8,18 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const cfg = JSON.parse(fs.readFileSync(path.join(root, '.local/environment.json'), 'utf8'));
+const origin = new URL(process.env.BISPED_LOCAL_URL || cfg.local_url);
+assert.equal(origin.protocol, 'http:');
+assert.equal(origin.hostname, '127.0.0.1');
 const php = code => {
   const guard = String.raw`<?php require 'app/bootstrap.php';if(config('app.env')!=='local'||config('database.host')!=='127.0.0.1'||(int)config('database.port')!==3307)throw new RuntimeException('Database non locale');$db=\App\Core\Database::connection();`;
-  const result = spawnSync(path.join(root, 'runtime/php/php.exe'), ['-c', path.join(root,'.local/managed/php.ini')], { input: guard + code, cwd: root, encoding: 'utf8', windowsHide: true });
+  const result = spawnSync(process.env.BISPED_TEST_PHP || path.join(root, 'runtime/php/php.exe'), ['-c', process.env.BISPED_TEST_INI || path.join(root,'.local/managed/php.ini')], { input: guard + code, cwd: root, encoding: 'utf8', windowsHide: true });
   assert.equal(result.status, 0, 'Query di test sul solo database locale');
   return result.stdout ? JSON.parse(result.stdout) : null;
 };
 let cookie = '';
 const request = (endpoint, body) => new Promise((resolve, reject) => {
-  const req = http.request(cfg.local_url + endpoint, { method: body ? 'POST' : 'GET', headers: { Connection: 'close', Cookie: cookie, ...(body ? { 'Content-Type': 'application/json' } : {}) } }, response => {
+  const req = http.request(origin.origin + endpoint, { method: body ? 'POST' : 'GET', headers: { Connection: 'close', Cookie: cookie, ...(body ? { 'Content-Type': 'application/json' } : {}) } }, response => {
     if (response.headers['set-cookie']) cookie = response.headers['set-cookie'].map(line => line.split(';')[0]).join('; ');
     const chunks = [];
     response.on('data', chunk => chunks.push(chunk));

@@ -7,6 +7,8 @@ use PDO;
 
 final class PcCompatibilityService
 {
+    public const DEFAULT_CASE_IMAGE = '/media/banners/pc-gaming-1.png';
+
     public const SLOT_LABELS = [
         'cpu' => 'Processore',
         'motherboard' => 'Scheda madre',
@@ -35,7 +37,7 @@ final class PcCompatibilityService
     public function __construct(private PDO $db)
     {
         $this->catalogConfig = CatalogPricing::configuration($db, (array)(\App\Core\Container::get('config', [])['catalog'] ?? []));
-        $this->catalogVisibility = CatalogSaleGuard::visibilitySql($db, $this->catalogConfig, 'p');
+        $this->catalogVisibility = CatalogSaleGuard::visibilitySql($db, $this->catalogConfig, 'p', includeBuilds: false);
     }
 
     /**
@@ -113,12 +115,26 @@ final class PcCompatibilityService
     public function refreshBuildProducts(): array
     {
         $stats = ['updated' => 0, 'blocked' => 0];
-        $rows = $this->db->query("SELECT p.id FROM products p INNER JOIN pc_builds b ON b.product_id=p.id WHERE p.sku LIKE 'BISBUILD-%'")->fetchAll(PDO::FETCH_ASSOC);
-        $update = $this->db->prepare('UPDATE products SET price=:price,sale_price=NULL,stock_status=:status,stock_qty=:qty,updated_at=NOW() WHERE id=:id');
+        $rows = $this->db->query("SELECT p.id,p.content_html FROM products p INNER JOIN pc_builds b ON b.product_id=p.id WHERE p.sku LIKE 'BISBUILD-%'")->fetchAll(PDO::FETCH_ASSOC);
+        $update = $this->db->prepare('UPDATE products SET price=:price,sale_price=NULL,stock_status=:status,stock_qty=:qty,
+            image_url=:image,content_html=:content,updated_at=NOW() WHERE id=:id');
         foreach ($rows as $row) {
             $summary = $this->configuratorForProduct((int)$row['id'], false);
-            $available = $summary !== null && $summary['valid'] && $summary['stock']['available'];
-            $update->execute(['price' => $available ? $summary['total'] : null, 'status' => $available ? 'disponibile' : 'sospeso', 'qty' => $available ? $summary['stock']['qty'] : 0, 'id' => $row['id']]);
+            $metadata = json_decode((string)($summary['build']['metadata_json'] ?? ''), true);
+            $available = $summary !== null && $summary['valid'] && $summary['stock']['available']
+                && ($metadata['validation_version'] ?? null) === 2
+                && ($metadata['selected'] ?? []) == $summary['selected']
+                && array_replace(array_fill_keys(array_keys($summary['selected']), 1), (array)($metadata['quantities'] ?? [])) == $summary['quantities'];
+            // Only replace the generated total. Preserve any other edited HTML.
+            $price = $available ? 'EUR ' . number_format((float)$summary['total'], 2, ',', '.') : 'da verificare';
+            $content = preg_replace('~(Totale componenti attuale: <strong>)(?:EUR [0-9.,]+|da verificare)(</strong>)~',
+                '$1' . $price . '$2', (string)$row['content_html'], 1);
+            $update->execute([
+                'price' => $available ? $summary['total'] : null, 'status' => $available ? 'disponibile' : 'sospeso',
+                'qty' => $available ? $summary['stock']['qty'] : 0, 'id' => $row['id'],
+                'image' => trim((string)($summary['components']['case']['image_url'] ?? '')) ?: self::DEFAULT_CASE_IMAGE,
+                'content' => $row['content_html'] === null ? null : $content,
+            ]);
             $stats[$available ? 'updated' : 'blocked']++;
         }
         return $stats;
@@ -162,6 +178,9 @@ final class PcCompatibilityService
         if (isset($selectedSpecs['cpu']) && empty($selectedSpecs['gpu']) && $this->cpuRequiresDiscreteGpu($selectedSpecs['cpu'])) {
             return false;
         }
+        if (empty($selectedSpecs['cooler']) && PcComponentSpecExtractor::requiresCooler((string)($selectedSpecs['cpu']['name'] ?? ''))) {
+            return false;
+        }
         if (isset($selectedSpecs['motherboard'], $selectedSpecs['ram'])
             && !$this->sameKnown(
                 (string)($selectedSpecs['motherboard']['memory_type'] ?? ''),
@@ -198,7 +217,8 @@ final class PcCompatibilityService
 
         if (!isset($this->optionRows[$type])) {
         $stmt = $this->db->prepare(
-            "SELECT p.id, p.name, p.slug, p.price, p.sale_price, p.stock_status, p.stock_qty, p.image_url,
+            "SELECT p.id, p.name, p.slug, p.price, p.sale_price, p.stock_status, p.stock_qty, p.image_url, p.category, p.subcategory, p.subcategory_label,
+                    CASE WHEN s.component_type='cooler' THEN LEFT(p.description,500) END AS description,
                     s.component_type, s.platform_brand, s.socket, s.chipset, s.memory_type, s.form_factor,
                     s.wattage, s.capacity_gb, s.interface_type, s.metadata_json, s.confidence
              FROM pc_component_specs s
@@ -208,7 +228,7 @@ final class PcCompatibilityService
                AND COALESCE(p.stock_status, '') NOT IN ('esaurito','ritirato','outofstock','non disponibile')
              ORDER BY CASE WHEN COALESCE(p.sale_price, p.price, 0) > 0 THEN 0 ELSE 1 END,
                       COALESCE(p.sale_price, p.price, 999999) ASC,
-                      p.name ASC
+                      p.name ASC, p.id ASC
              LIMIT :limit"
         );
         $stmt->bindValue(':type', $type);
@@ -311,7 +331,8 @@ final class PcCompatibilityService
     {
         if (array_key_exists($productId, $this->specCache)) return $this->specCache[$productId];
         $stmt = $this->db->prepare(
-            "SELECT p.id, p.name, p.slug, p.price, p.sale_price, p.stock_status, p.stock_qty, p.image_url,
+            "SELECT p.id, p.name, p.slug, p.price, p.sale_price, p.stock_status, p.stock_qty, p.image_url, p.category, p.subcategory, p.subcategory_label,
+                    CASE WHEN s.component_type='cooler' THEN LEFT(p.description,500) END AS description,
                     s.component_type, s.platform_brand, s.socket, s.chipset, s.memory_type, s.form_factor,
                     s.wattage, s.capacity_gb, s.interface_type, s.metadata_json, s.confidence
              FROM pc_component_specs s
@@ -331,6 +352,8 @@ final class PcCompatibilityService
      */
     private function candidateCompatible(array $candidate, string $type, array $selected): bool
     {
+        if ($type === 'storage' && !PcComponentSpecExtractor::isSystemStorage($candidate)) return false;
+        if ($type === 'cooler' && !PcComponentSpecExtractor::isCpuCooler($candidate)) return false;
         if (isset($selected['cpu']) && in_array($type, ['motherboard', 'cooler'], true)) {
             if ($type === 'cooler' && trim((string)($candidate['socket'] ?? '')) === '') {
                 return true;
@@ -437,7 +460,7 @@ final class PcCompatibilityService
         }
         $ids = array_values(array_unique(array_map('intval', $selected)));
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
-        $visibility = CatalogSaleGuard::visibilitySql($this->db, $this->catalogConfig);
+        $visibility = CatalogSaleGuard::visibilitySql($this->db, $this->catalogConfig, includeBuilds: false);
         $stmt = $this->db->prepare("SELECT id, COALESCE(NULLIF(sale_price,0), price, 0) price FROM products WHERE {$visibility} AND id IN ({$placeholders})");
         $stmt->execute($ids);
         $prices = $stmt->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
@@ -571,15 +594,9 @@ final class PcCompatibilityService
         if (preg_match('/\bryzen\b.*\b\d{4}\s*(g|gt|ge)\b/u', $name)) {
             return false;
         }
-        if (preg_match('/\b(?:i[3579]|core\s+(?:ultra\s+)?[3579])[-\s]?\d{4,5}(?:kf|f)\b/u', $name)) {
-            return true;
-        }
+        if (PcComponentSpecExtractor::requiresDiscreteGpu($name)) return true;
         $metadata = json_decode((string)($cpuSpec['metadata_json'] ?? ''), true);
         if (!is_array($metadata) || !array_key_exists('integrated_graphics', $metadata)) {
-            if (preg_match('/\bryzen\b.*\b(?:7500f|8400f)\b/u', $name)) {
-                return true;
-            }
-
             return false;
         }
 

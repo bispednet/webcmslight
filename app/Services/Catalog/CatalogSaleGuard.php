@@ -63,16 +63,20 @@ final class CatalogSaleGuard
             AND {$p}supplier_price_checked_at <= UTC_TIMESTAMP() + INTERVAL 60 SECOND
             AND COALESCE(NULLIF({$p}sale_price,0),{$p}price,0) >= {$floor}
         )))";
-        if (!$includeBuilds) return $supplier;
         $ordinary = "COALESCE({$p}sku,'') NOT LIKE 'BISBUILD-%'";
+        // Component lookups must exclude entire PCs, including nested builds.
+        if (!$includeBuilds) return "({$supplier} AND {$ordinary})";
         if (!array_key_exists($id, self::$buildSchema)) self::$buildSchema[$id] = (bool)$db->query("SHOW TABLES LIKE 'pc_build_items'")->fetch();
         if (!self::$buildSchema[$id]) return "({$supplier} AND {$ordinary})";
         $productId = $alias === '' ? 'products.id' : $p . 'id';
         $child = self::visibilitySql($db, $config, 'pc_part', false);
         $sum = "(SELECT SUM(COALESCE(NULLIF(pc_price.sale_price,0),pc_price.price,0) * pc_item.qty) FROM pc_build_items pc_item INNER JOIN products pc_price ON pc_price.id=pc_item.component_product_id WHERE pc_item.build_product_id={$productId})";
         return "({$supplier} AND ({$ordinary} OR (
-            EXISTS (SELECT 1 FROM pc_builds pc_build WHERE pc_build.product_id={$productId} AND JSON_EXTRACT(pc_build.metadata_json,'$.validation_version')=2)
-            AND EXISTS (SELECT 1 FROM pc_build_items pc_any WHERE pc_any.build_product_id={$productId})
+            {$p}stock_qty > 0 AND {$p}price > 0
+            AND EXISTS (SELECT 1 FROM pc_builds pc_build WHERE pc_build.product_id={$productId}
+                AND JSON_EXTRACT(pc_build.metadata_json,'$.validation_version')=2
+                AND JSON_LENGTH(pc_build.metadata_json,'$.selected') =
+                    (SELECT COUNT(*) FROM pc_build_items pc_any WHERE pc_any.build_product_id=pc_build.product_id))
             AND NOT EXISTS (SELECT 1 FROM pc_build_items pc_need LEFT JOIN products pc_part ON pc_part.id=pc_need.component_product_id
                 WHERE pc_need.build_product_id={$productId} AND (pc_part.id IS NULL OR NOT COALESCE({$child},0) OR pc_part.stock_qty < pc_need.qty))
             AND ABS(COALESCE(NULLIF({$p}sale_price,0),{$p}price,0) - {$sum}) < 0.005

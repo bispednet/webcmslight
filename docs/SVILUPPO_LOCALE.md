@@ -103,6 +103,8 @@ all'ambiente. Il record DNS `stag.yed1z.ai` è associato al tunnel dedicato.
 
 ```powershell
 node scripts/dev/test-runtime-profile.mjs
+node scripts/dev/test-paypal-transport.mjs
+node scripts/dev/test-paypal-sandbox-guards.mjs
 runtime/php/php.exe -c .local/managed/php.ini scripts/dev/check-local.php
 node scripts/dev/smoke-local.mjs
 node scripts/dev/smoke-checkout.mjs
@@ -112,7 +114,21 @@ node scripts/dev/check-secrets.mjs --working
 ```
 
 Il test del profilo funziona senza avviare servizi. Verifica una cartella simulata
-con spazi, le porte e l’isolamento. Le altre prove richiedono l’ambiente predisposto.
+con spazi, le porte e l’isolamento.
+
+Il test del trasporto PayPal richiede Node e PHP portatile Windows con cURL e
+mbstring. Per un interprete esterno indicare il percorso in `BISPED_TEST_PHP`.
+Avvia un server HTTP temporaneo su `127.0.0.1` e prova sia cURL sia gli stream PHP
+con il client dell’applicazione. Usa credenziali e ordini fittizi, senza database,
+configurazione privata o collegamenti al provider. Verifica OAuth, spedizione e
+ritiro, identificativi di richiesta, lettura ordine, incasso simulato, risposta
+persa e riconciliazione. Comprende errori HTTP, redirect e dati incongruenti.
+
+Anche `test-paypal-sandbox-guards.mjs` funziona offline. Prepara una copia
+temporanea con profili sintetici e un client finto. Verifica le protezioni della
+CLI sandbox senza leggere il profilo dell’operatore e senza contattare PayPal.
+
+Le altre prove richiedono l’ambiente predisposto.
 Il controllo locale verifica il database con rollback. Lo smoke test verifica home,
 catalogo, blog, login, immagini e, nel profilo connesso, il proxy protetto.
 `node scripts/dev/smoke-staging.mjs` richiede una connessione esterna.
@@ -122,3 +138,39 @@ La procedura è in [CONTATTI.md](CONTATTI.md). I log sono in `.local/logs/`.
 Gli hook locali pre-commit e pre-push bloccano file riservati, chiavi API
 riconoscibili e segreti presenti nelle configurazioni private. L'insieme dei file
 da pubblicare si controlla con `git diff --cached --name-only`.
+
+## Verifica facoltativa con il servizio PayPal sandbox
+
+Questa prova effettua richieste esterne a `https://api-m.sandbox.paypal.com`
+e richiede l’autorizzazione dell’operatore. La CLI richiede `app.env` uguale a
+`local` o `development` nel bootstrap dell’applicazione. Non apre il database.
+Usare PHP CLI con mbstring, cURL e certificati CA funzionanti.
+
+Mettere un profilo JSON privato nella cartella ignorata `.local`. Nel worktree
+annidato `.local/refactor` il percorso predefinito è `../paypal-sandbox.json`.
+In una copia ordinaria è `.local/paypal-sandbox.json`. Per un altro file nella
+stessa cartella passare il percorso come ultimo argomento a ogni comando.
+Il profilo viene solo letto. Deve contenere esattamente questi tre campi,
+con le credenziali dell’app sandbox al posto delle stringhe vuote.
+
+```json
+{"environment":"sandbox","client_id":"","client_secret":""}
+```
+
+1. Eseguire `php scripts/dev/test-paypal-sandbox.php create`. La CLI crea un
+   singolo ordine di prova da 1,00 EUR con ritiro in negozio, poi legge l’ordine
+   e ne verifica identificativi, importo e valuta.
+2. Aprire privatamente il collegamento in `.local/paypal-sandbox-test/approval.txt`.
+   Approvare con un acquirente sandbox solo se si desidera proseguire.
+   Il file e `order.json` sono riservati. Non condividerli né inserirli nei log.
+3. Controllare lo stato con `php scripts/dev/test-paypal-sandbox.php lookup`.
+   La lettura non esegue incassi.
+4. Soltanto dopo approvazione esplicita, per simulare l’incasso in sandbox usare
+   `php scripts/dev/test-paypal-sandbox.php capture --confirm-capture`. Prima
+   del POST la CLI verifica nuovamente lo stato `APPROVED` e registra
+   `capture.started`. Poi verifica l’incasso con una lettura indipendente.
+
+In caso di errore o risposta persa, usare soltanto `lookup` e controllare il
+conto sandbox. Il marcatore impedisce la replica dell’incasso. Conservare
+l’intera cartella della prova fino alla riconciliazione. Prima di un’altra prova
+archiviarla sotto un nuovo nome all’interno di `.local`.

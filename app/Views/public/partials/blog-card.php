@@ -29,7 +29,7 @@ $postUrl = ($locale === 'en' ? '/en/blog/' : '/blog/') . $slug;
                 <img loading="lazy"
                      src="<?= htmlspecialchars($imgUrl, ENT_QUOTES, 'UTF-8') ?>"
                      alt="<?= $title ?>"
-                     class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+                     class="w-full h-full <?= preg_match('~^/media/(products|brands)/~', $imgUrl) ? 'object-contain' : 'object-cover' ?> transition-transform duration-500 group-hover:scale-105">
             </div>
         <?php else: ?>
             <div class="flex items-center justify-center" style="aspect-ratio:16/9;background:var(--c-surface)">

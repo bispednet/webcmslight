@@ -20,6 +20,14 @@
     <?php if ($notice): ?><div class="card border-emerald-500/40 bg-emerald-500/10 text-emerald-100 text-sm"><?= htmlspecialchars($notice, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
     <?php if ($error): ?><div class="card border-red-500/40 bg-red-500/10 text-red-100 text-sm"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
 
+    <?php if ($canConnect): ?>
+        <form class="card flex flex-wrap items-center justify-between gap-2 text-sm" method="post" action="/admin/appointments/calendar/connect">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+            <p>Autorizza Bisped a gestire gli eventi sul calendario principale del tuo account Google.</p>
+            <button type="submit" class="btn-primary"><?= $calendarReady ? 'Ricollega' : 'Collega' ?> Google Calendar</button>
+        </form>
+    <?php endif; ?>
+
     <?php if (!empty($queue)): ?>
         <details class="card">
             <summary>Notifiche e sincronizzazioni aperte (prime 100)</summary>

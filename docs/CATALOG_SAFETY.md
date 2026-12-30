@@ -9,10 +9,14 @@ confermare prezzi o rimettere in vendita un articolo ritirato.
 - L'endpoint Runner verificato è `runnertechstore.it:21`, FTP standard.
 - I tre file commerciali obbligatori devono essere scaricati e validati insieme.
   Un errore di login o download non riutilizza una fotografia precedente.
-- File mancanti, vuoti, duplicati, numeri ambigui o riduzioni anomale interrompono
-  l'aggiornamento. Gli aggiornamenti commerciali sono in transazione.
+- File commerciali mancanti, vuoti, con SKU duplicati o riduzioni anomale
+  interrompono l'aggiornamento. La copertura richiede per impostazione predefinita
+  almeno il 70% degli articoli con prezzo positivo leggibile e quantità interpretabile
+  nello stesso batch. Un singolo prezzo ambiguo o una giacenza illeggibile
+  escludono l'articolo dalla vendita. Il controllo avviene prima della transazione.
 - La provenienza è salvata in `supplier_key`, indipendentemente dall'ordine
-  di vetrina. Gli articoli manuali e quelli di altri fornitori sono preservati.
+  di vetrina. Gli articoli manuali riconosciuti e quelli di altri fornitori sono
+  preservati anche in caso di coincidenza del codice.
 - Un articolo assente viene ritirato e portato a quantità zero. Uno senza stock
   o senza costo valido non è vendibile. Una vecchia promozione viene cancellata
   quando si ricalcola il prezzo dal nuovo costo.
@@ -55,6 +59,24 @@ php scripts/diagnose-catalog-safety.php
 alias di `commercial`. `--dry-run` legge e verifica senza modificare il DB.
 Un import con `--limit` non ritira gli articoli non processati.
 
+Il ciclo completo controlla il formato delle foto anche in cache. Un file HTML
+con estensione JPG viene ignorato. Una foto valida già in cache si può riusare
+anche se manca il file opzionale degli indirizzi. Se nessuna immagine è valida,
+la scheda esistente perde il riferimento Runner guasto e mostra l'icona della
+categoria. Alla successiva importazione completa il download viene ritentato
+se l'indirizzo è disponibile. Un nuovo prodotto senza immagine resta escluso
+quando è attivo `require_image`. La mancanza di `descp.txt` conserva le descrizioni.
+
+Nel registro `catalog_sync_runs` gli orari del ciclo e `stats_json.snapshot_utc`
+sono in UTC. `coverage` indica quanti codici hanno dati commerciali utilizzabili.
+`missing_images` conta gli articoli esaminati senza foto valida, inclusi quelli
+ancora assenti dal sito. `image_errors` conta gli errori di trasporto o scrittura.
+Gli errori di dettaglio o immagine producono `degraded` e codice di uscita 2.
+La sola indisponibilità di una foto non annulla i prezzi e le giacenze verificati.
+Un errore bloccante termina con codice 1. Dopo l'avvio del registro, il ciclo
+viene marcato `failed` con la causa. Un secondo processo che trova il lock occupato
+si ferma prima di creare una riga di registro.
+
 Configurare `commercial` ogni ora e mantenere `full` giornaliero. Una frequenza
 di sei ore è incompatibile con la scadenza predefinita di due ore. Sul PC il
 gestore locale esegue `commercial` ogni ora mentre è acceso; un import completo
@@ -91,6 +113,9 @@ node scripts/dev/smoke-checkout.mjs
 node scripts/dev/smoke-staging.mjs
 node scripts/dev/check-secrets.mjs --working
 ```
+
+Per riprodurre in locale un ciclo completo con i cinque file del fornitore e
+le immagini in cache vedere [il test del configuratore](PC_CONFIGURATOR.md#prova-completa-su-copia-locale).
 
 Il test PHP usa un database temporaneo sul MySQL locale e non modifica dati
 di produzione. I test HTTP dei pagamenti creano solo ordini sintetici locali e
