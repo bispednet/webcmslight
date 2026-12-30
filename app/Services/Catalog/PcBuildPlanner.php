@@ -39,7 +39,7 @@ final class PcBuildPlanner
     private int $rejected = 0;
 
     /**
-     * @return array{created:int, updated:int, skipped:int, removed:int, policy:string, rejected:int}
+     * @return array{created:int, updated:int, skipped:int, removed:int, policy:string, rejected:int, revalidated:int, blocked:int}
      */
     public function generateDailyBuilds(bool $dryRun = false, bool $rebuild = false): array
     {
@@ -50,7 +50,7 @@ final class PcBuildPlanner
             $this->commercialPolicy = $this->commercialPolicyService?->currentPolicy(preview: $dryRun) ?? [];
             $this->rejected = 0;
             $stats = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'removed' => 0,
-                'policy' => $this->commercialPolicy['source'] ?? 'local', 'rejected' => 0];
+                'policy' => $this->commercialPolicy['source'] ?? 'local', 'rejected' => 0, 'revalidated' => 0, 'blocked' => 0];
             $planned = [];
             foreach (self::PROFILES as $profile) foreach ($profile['platforms'] as $platform) {
                 $build = $this->planBuild($profile, $platform);
@@ -58,7 +58,9 @@ final class PcBuildPlanner
                 $planned[] = [$profile, $platform, $build];
             }
             $stats['rejected'] = $this->rejected;
-            if ($planned === []) throw new \RuntimeException('Nessuna configurazione valida: catalogo PC precedente conservato');
+            if (!$planned && ($rebuild || $dryRun || $stats['policy'] !== 'llm')) {
+                throw new \RuntimeException('Nessuna configurazione valida: catalogo PC precedente conservato');
+            }
             if ($dryRun) {
                 $existing = $this->db->query("SELECT p.sku FROM products p INNER JOIN pc_builds b ON b.product_id=p.id
                     WHERE p.sku LIKE 'BISBUILD-%'")->fetchAll(PDO::FETCH_COLUMN);
@@ -75,8 +77,16 @@ final class PcBuildPlanner
             }
             // A rejected replacement must not delete an existing, valid product.
             // Recheck every saved bill of materials, pricing and stock before commit.
-            if (!$rebuild) $this->compatibility->refreshBuildProducts();
+            if (!$rebuild) {
+                $saved = $this->compatibility->refreshBuildProducts();
+                $stats['revalidated'] = $saved['updated'];
+                $stats['blocked'] = $saved['blocked'];
+            }
             $this->db->commit();
+            if (!$planned && !$stats['revalidated']) {
+                // Commit the unavailable status for stale builds, even if none can replace them.
+                throw new \RuntimeException('Nessun nuovo PC approvato e nessuna distinta esistente ancora valida.');
+            }
             return $stats;
         } catch (\Throwable $error) {
             if ($this->db->inTransaction()) $this->db->rollBack();

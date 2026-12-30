@@ -54,7 +54,9 @@ Le prove usano dati sintetici con `--fixture` e verificano feed, deduplica, erro
 
 Il modello editoriale riceve prima un prompt strutturato in italiano. Solo se il testo supera il controllo qualita, una seconda richiesta traduce integralmente lo stesso articolo in inglese. Titolo e anteprima vengono derivati dalla rispettiva versione per evitare contenuti ibridi. Se il modello non è disponibile o restituisce contenuti sotto soglia, il cron scarta la bozza. Il testo di esempio viene usato solo nelle simulazioni tecniche. Gli articoli legacy troppo brevi devono essere rimossi o riscritti prima della pubblicazione.
 
-La redazione automatica usa direttamente Gemini API dal CMS PHP con modello `gemma-4-31b-it`: CopilotRM non e una dipendenza runtime del sito. La chiave resta in `.env.php`, escluso da Git. Il client applica un cooldown persistente di 7 secondi e limiti locali di 10 richieste al minuto, 5.000 token al minuto e 1.000 richieste al giorno. `gemma-4-31b-it` non supporta `thinkingBudget`: il client ritenta automaticamente con `includeThoughts=false`, esclude le parts marcate come reasoning e restituisce all'ingest solo HTML normalizzato. Il cron di collaudo tenta fino a dieci fonti al giorno e scarta comunque scalette o residui non recuperabili.
+La redazione usa il profilo editoriale del CMS. Il client applica i limiti impostati sul server. L'esecuzione delle 05:00 prevede tre tentativi e passa alla fonte successiva dopo ogni bozza. Una fonte può non restituire novità o essere scartata. I numeri relativi a prezzi, percentuali e versioni dei sistemi operativi supportati devono corrispondere alla fonte e alla traduzione. Resta necessaria la verifica redazionale di nomi, date, misure e affermazioni, in particolare in ambito sanitario.
+
+Per smartphone Android e orologi connessi il sito dispone di due illustrazioni originali in `public/assets/storefront/editorial-*.png`. Verificare sempre l'anteprima della copertina prima di pubblicare.
 
 Il normalizzatore statico si verifica senza chiamate API con:
 

@@ -56,7 +56,7 @@ try {
 if ($failed) exit(1);
 
 fwrite(STDOUT, sprintf(
-    "%s[%s] PC catalog: specifiche=%d saltate=%d, build create=%d aggiornate=%d saltate=%d rimosse=%d policy=%s proposte_respinte=%d (%.1fs)\n",
+    "%s[%s] PC catalog: specifiche=%d saltate=%d, build create=%d aggiornate=%d saltate=%d rimosse=%d policy=%s proposte_respinte=%d riconvalidate=%d sospese=%d (%.1fs)\n",
     $dryRun ? '[DRY-RUN] ' : '',
     date('c'),
     $specStats['synced'],
@@ -67,5 +67,7 @@ fwrite(STDOUT, sprintf(
     $buildStats['removed'],
     $buildStats['policy'],
     $buildStats['rejected'],
+    $buildStats['revalidated'],
+    $buildStats['blocked'],
     microtime(true) - $started
 ));

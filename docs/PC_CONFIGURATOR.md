@@ -64,7 +64,12 @@ illeggibile o mancante durante la revisione interrompe la generazione e conserva
 le configurazioni precedenti. Nel ciclo incrementale una proposta respinta
 non elimina il prodotto già esistente. Prima della conferma si ricontrollano
 compatibilità, disponibilità e totale anche sulle distinte conservate.
-Il log distingue la provenienza delle soglie e il numero di candidati respinti.
+Il log distingue la provenienza delle soglie, le proposte respinte, i PC riconvalidati
+e quelli sospesi. Se la revisione IA respinge tutte le alternative, il ciclo incrementale
+può terminare senza nuove proposte soltanto se resta almeno una distinta valida.
+Gli ultimi 32 indirizzi di una scheda aggiornata sono memorizzati nei metadati.
+Un precedente collegamento senza corrispondenze ambigue porta alla scheda attiva
+nella stessa lingua. I preventivi e gli ordini continuano a richiedere i dati correnti.
 `--rebuild` sostituisce soltanto le build automatiche `BISBUILD-*` legate a
 `pc_builds`. Le configurazioni manuali sono preservate. Si preparano prima tutte
 le combinazioni valide; la sostituzione avviene in transazione con lock. Un
