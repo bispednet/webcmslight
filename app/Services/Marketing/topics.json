@@ -1,7 +1,7 @@
 {
     "PC": {
         "title": "Il PC si è fermato?",
-        "body": "Ti serve aiuto con un PC Windows? Prima chiamaci e descrivi il problema. Se possiamo intervenire a distanza, ti guidiamo noi su Aiuto PC con Birdesk Lite. Se occorre il banco, concordiamo il passo successivo. Non inviare password o codici in chat.",
+        "body": "Ti serve aiuto con un PC Windows? Prima chiamaci e descrivi il problema. Se possiamo intervenire a distanza, ti guidiamo noi su Aiuto PC con Birdesk Lite. Se serve il laboratorio, concordiamo una verifica al banco Bisped e valutiamo il preventivo. Non inviare password o codici in chat.",
         "cta": "Scopri come chiedere assistenza",
         "path": "/teleassistenza",
         "photo": "Riprendi un PC dimostrativo. Mostra il pulsante Aiuto PC e fermati prima della sessione. Nessun identificativo visibile.",
@@ -23,8 +23,8 @@
     },
     "GM": {
         "title": "Quale PC per il tuo monitor?",
-        "body": "Per scegliere una scheda video, prima guardiamo il monitor. A cosa giochi, a quale risoluzione e con quale budget? Con queste tre risposte possiamo proporti una configurazione e verificare insieme disponibilità e possibilità di aggiornamento.",
-        "cta": "Chiedi un preventivo per il tuo PC",
+        "body": "Quali giochi usi, a che risoluzione e con quale budget? Al banco Bisped valutiamo se aggiornare il PC o assemblarne uno nuovo. Ti prepariamo un preventivo con componenti compatibili con il tuo monitor.",
+        "cta": "Chiedi un preventivo per il tuo PC da gioco",
         "path": "/contatti?topic=Preventivo+prodotto",
         "photo": "Filma una build realmente in laboratorio, il monitor e una distinta senza prezzi. Niente benchmark inventati.",
         "check": "Ricontrolla distinta, ingombri, alimentazione, giacenza e preventivo dopo il ciclo notturno. Niente prezzi fissi nei post.",
@@ -34,8 +34,8 @@
     },
     "MB": {
         "title": "Cambiare tariffa o anche telefono?",
-        "body": "Porta in negozio il costo del piano attuale e il modello che usi. Confrontiamo insieme canone, attivazione e rate, anche se vuoi tenere il tuo numero.",
-        "cta": "Scegli cosa confrontare a Piombino",
+        "body": "Quanto spendi al mese e quanti giga usi? Al banco Bisped a Piombino verifichiamo canone, attivazione e portabilità. Se vuoi anche uno smartphone, valutiamo modello, anticipo, rate e costo totale.",
+        "cta": "Chiedi una consulenza al banco Bisped",
         "path": "/telefonia",
         "photo": "Usa un telefono dimostrativo e il prospetto dei costi senza dati personali.",
         "check": "Conferma operatore di provenienza, scadenze e disponibilità al banco. Usa solo condizioni approvate.",
@@ -67,7 +67,7 @@
     },
     "EN": {
         "title": "Da dove si legge la bolletta?",
-        "body": "Due bollette con totali diversi possono coprire periodi e consumi diversi. Prima di confrontarle, cerca giorni fatturati e kWh. Se vuoi leggerle con noi, chiedi un appuntamento e porta i documenti in negozio. Evita di pubblicarli nei commenti.",
+        "body": "Due bollette possono coprire periodi e consumi diversi. Porta l’ultima bolletta di luce o gas al banco Bisped a Piombino. Leggiamo insieme consumi e costi fissi e valutiamo le condizioni disponibili per casa o attività. Evita di inviare documenti in chat.",
         "cta": "Richiedi un appuntamento per l’energia",
         "path": "/appuntamenti?service_type=Energia",
         "photo": "Carosello con dati di fantasia. Evidenzia periodo e consumi. Nessun documento o codice cliente reale.",

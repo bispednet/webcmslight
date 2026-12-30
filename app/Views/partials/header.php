@@ -38,16 +38,39 @@ if (empty($primaryItems)) $primaryItems = $defaultPrimary;
 $moreItems  = $navMap['header_more'] ?? $defaultMore;
 if (empty($moreItems)) $moreItems = $defaultMore;
 
-// Keep mobile services beside Home even when an older CMS menu is in use.
+// Expose the same three destinations in the desktop and mobile menus.
+// Preserve custom CMS labels and links to filtered sections.
 $isEnglish = I18n::currentLocale() === 'en';
-$isMobileHub = static fn(array $item): bool => empty($item['is_external'])
-    && in_array(rtrim((string)($item['url'] ?? ''), '/'), ['/telefonia', '/en/mobile-services'], true);
-$hubItems = array_filter(array_merge($primaryItems, $moreItems), $isMobileHub);
-$hub = reset($hubItems) ?: ['label' => $isEnglish ? 'Mobile' : 'Telefonia', 'is_external' => false];
-$hub['url'] = '/telefonia';
-$primaryItems = array_values(array_filter($primaryItems, static fn(array $item): bool => !$isMobileHub($item)));
-$moreItems = array_values(array_filter($moreItems, static fn(array $item): bool => !$isMobileHub($item)));
-array_splice($primaryItems, ($primaryItems[0]['url'] ?? '') === '/' ? 1 : 0, 0, [$hub]);
+$departments = [
+    '/telefonia' => $isEnglish ? 'Mobile' : 'Telefonia',
+    '/products'  => $isEnglish ? 'PCs & gaming' : 'PC e gaming',
+    '/energia'   => $isEnglish ? 'Energy' : 'Energia',
+];
+$departmentItems = [];
+$otherLinks = static function (array $items) use (&$departmentItems, $departments): array {
+    $remaining = [];
+    foreach ($items as $item) {
+        $path = I18n::localizedUrl((string)($item['url'] ?? ''), 'it');
+        if (!empty($item['is_external']) || !isset($departments[$path])) {
+            $remaining[] = $item;
+            continue;
+        }
+        $departmentItems[$path] ??= $item;
+    }
+    return $remaining;
+};
+$primaryItems = $otherLinks($primaryItems);
+$moreItems = $otherLinks($moreItems);
+$links = [];
+foreach ($departments as $path => $label) {
+    $item = $departmentItems[$path] ?? [];
+    $item['url'] = $path;
+    if (empty($item['label']) || ($path === '/products' && in_array($item['label'], ['Shop', 'Catalogo', 'Catalog'], true))) {
+        $item['label'] = $label;
+    }
+    $links[] = $item;
+}
+array_splice($primaryItems, ($primaryItems[0]['url'] ?? '') === '/' ? 1 : 0, 0, $links);
 
 if (!in_array('/contatti', array_column(array_merge($primaryItems, $moreItems), 'url'), true)) {
     $moreItems[] = ['label' => 'Contatti', 'url' => '/contatti', 'is_external' => false];

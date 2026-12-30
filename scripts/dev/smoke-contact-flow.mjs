@@ -31,6 +31,13 @@ const session = async (route, action) => {
     for(const [input] of form.matchAll(/<input\b[^>]*>/gi)){
         if (attr(input,'name')) body.set(attr(input,'name'),attr(input,'value'));
     }
+    for (const [,field,options] of form.matchAll(/<select\b[^>]*name="(topic|service_type)"[^>]*>([\s\S]*?)<\/select>/gi)) {
+        const selected=options.match(/<option\b[^>]*\bselected\b[^>]*>/i);
+        if (selected) body.set(field,attr(selected[0],'value'));
+    }
+    for (const [,field,text] of form.matchAll(/<textarea\b[^>]*name="(message|notes)"[^>]*>([\s\S]*?)<\/textarea>/gi)) {
+        if (text.trim()) body.set(field,text.trim());
+    }
     assert.ok(body.get('csrf_token'));
     return {
         body,
@@ -68,25 +75,33 @@ const cases = [
     ['/en/withdrawal','/en/withdrawal','withdrawal'],
     ['/appuntamenti','/appuntamenti','appointment'],
     ['/en/appointments','/en/appointments','appointment'],
+    ['/contatti?service=GM','/contatti','contact',['Preventivo prodotto','PC su misura']],
+    ['/contatti?mobile=sim&attuale=tim&gestore=fastweb','/contatti','contact',['Telefonia','TIM','Fastweb']],
+    ['/appuntamenti?service=EN&utenza=power&motivo=change','/appuntamenti','appointment',['Energia','Cambiare fornitore']],
+    ['/en/contact?service=EN&fornitore=iren&motivo=bill','/en/contact','contact',['Energia','Iren']],
 ];
 try {
     const sessions = await Promise.all(cases.map(([route,action])=>session(route,action)));
     const invalid = await session('/teleassistenza','/contatti');
     await pause();
-    for (const [i,[route,action,kind]] of cases.entries()) {
+    for (const [i,[route,action,kind,retail]] of cases.entries()) {
         if (i%5 === 0) reset();
         const {body,send} = sessions[i];
         assert.ok(body.get('form_ts'));
         body.set('name','Prova Locale');
         const email = prefix + i + '@example.invalid';
         body.set('email',email);
+        if (retail) {
+            assert.equal(body.get(kind==='appointment'?'service_type':'topic'),retail[0]);
+            for(const word of retail.slice(1))assert.ok(body.get(kind==='appointment'?'notes':'message')?.includes(word));
+        }
         if (kind === 'appointment') {
-            body.set('service_type','Assistenza tecnica');
+            if (!retail) body.set('service_type','Assistenza tecnica');
             body.set('meeting_type','negozio');
             body.set('date','2039-10-10');
             body.set('time','11:30');
         } else if (kind !== 'newsletter') {
-            body.set('message','Richiesta di prova per il laboratorio.');
+            if (!retail) body.set('message','Richiesta di prova per il laboratorio.');
             if (kind === 'withdrawal') body.set('contract_ref','TEST-001');
             if (kind === 'support') body.set('operating_system','Windows 11');
         }
@@ -119,6 +134,12 @@ try {
              $q->execute(['`+kind+`.%','`+kind+`','`+email+`']);echo json_encode($q->fetchAll());`);
             assert.equal(rows.length,1, route+' must store one row');
             assert.equal(Number(rows[0].jobs),2);
+            if (retail) {
+                if(kind==='appointment')assert.equal(rows[0].service_type,retail[0]);
+                for(const word of retail.slice(1)){
+                    assert.ok((kind==='appointment'?rows[0].notes:rows[0].message).includes(word),route+' store needs');
+                }
+            }
             if(kind==='support') assert.ok(rows[0].message.includes('Windows 11'));
             assert.ok(first.includes(rows[0].reference), route+' receipt missing');
             assert.ok(replay.includes(rows[0].reference), route+' replay missing receipt');

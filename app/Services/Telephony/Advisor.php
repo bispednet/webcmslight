@@ -27,6 +27,8 @@ final class Advisor
     /** @return array{topic:string,note:string,hint:string}|null */
     public static function request(array $query, string $locale): ?array
     {
+        $energy=Energy::request($query,$locale);
+        if ($energy) return $energy;
         $raw=$query['mobile']??null;
         $keys=is_array($raw)?$raw:[$raw];
         $chosen=array_intersect_key(self::labels($locale),array_flip(array_filter($keys,'is_string')));
@@ -66,10 +68,10 @@ final class Advisor
         ];
     }
 
-    public static function campaign(): array
+    public static function campaign(string $department='MB'): array
     {
         $inbound=Campaigns::fromUtm($_GET);
-        return Campaigns::utm($inbound!=='ND' && !str_ends_with($inbound,'-SN01')?$inbound:'MB-SN01');
+        return Campaigns::utm($inbound!=='ND' && !str_ends_with($inbound,'-SN01')?$inbound:$department.'-SN01');
     }
 
     public static function link(string $locale,string $need,?string $operator=null,bool $book=false): string

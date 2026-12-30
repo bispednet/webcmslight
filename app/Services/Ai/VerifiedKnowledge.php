@@ -6,6 +6,7 @@ namespace App\Services\Ai;
 use App\Core\Container;
 use App\Services\Catalog\CatalogPricing;
 use App\Services\Catalog\CatalogSaleGuard;
+use App\Services\Marketing\StoreCopy;
 use InvalidArgumentException;
 use PDO;
 
@@ -72,8 +73,8 @@ final class VerifiedKnowledge
     public function answer(string $text, string $locale): ?string
     {
         $en = $locale==='en';
-        $unknown = $en ? 'I can’t confirm these terms. Would you like the store to check them on WhatsApp?' :
-            'Non posso confermare queste condizioni. Vuoi verificarle con il negozio su WhatsApp?';
+        $unknown = $en ? 'I can’t confirm these terms. Would you like to check them with Bisped on WhatsApp?' :
+            'Non posso confermare queste condizioni. Vuoi verificarle con Bisped su WhatsApp?';
         if (preg_match('/\b(?:sku|codice prodotto|product code)\s*[:#-]?\s*([\w.-]{2,120})/iu',$text,$m)) {
             $config = CatalogPricing::configuration($this->db,(array)(Container::get('config',[])['catalog'] ?? []));
             $visible = CatalogSaleGuard::visibilitySql($this->db,$config);
@@ -85,7 +86,7 @@ final class VerifiedKnowledge
             return $p['name'].' · '.number_format(CatalogPricing::effectivePrice($p),2,$en?'.':',','').' € · '.
                 ($en?'In stock':'Disponibile').' https://bisped.net'.($en?'/en':'').'/products/'.rawurlencode($p['slug']);
         }
-        $q = $this->db->prepare("SELECT s.title,k.keywords,k.content,r.url,r.valid_until,
+        $q = $this->db->prepare("SELECT s.title,k.keywords,k.content,r.sector,r.url,r.valid_until,
             (s.is_active=1 AND r.state='approved' AND (r.valid_from IS NULL OR r.valid_from<=NOW())
                 AND (r.valid_until IS NULL OR r.valid_until>NOW())) AS current_offer
             FROM knowledge_reviews r JOIN ai_knowledge_sources s ON s.id=r.source_id
@@ -106,12 +107,24 @@ final class VerifiedKnowledge
         if ($mobile['network_only'] && $request) return TelephonyIntent::guidance('current_network', $locale);
         if (count($matches)!==1) {
             if (!$request) return null;
-            return $mobile['request_type'] !== null
-                ? TelephonyIntent::guidance($mobile['request_type'], $locale, 1, $mobile)
-                : $unknown;
+            if ($mobile['request_type'] !== null) {
+                return TelephonyIntent::guidance($mobile['request_type'], $locale, 1, $mobile);
+            }
+            $lead = (new LeadExtractor(new NeedClassifier()))->extract($text);
+            return ResponseComposer::consultation($lead, $locale) ?? $unknown;
         }
         $row = $matches[0];
         $end = $row['valid_until'] ? ($en ? ' Until ' : ' Fino al ').substr($row['valid_until'],0,16).'.' : '';
-        return $row['content'].$end.($en?' Source · ':' Fonte · ').$row['title'].' '.$row['url'];
+        $answer = $row['content'].$end.($en?' Source · ':' Fonte · ').$row['title'];
+        if (StoreCopy::redirectsAway($answer) || preg_match('/\bvodafone\b/iu', $answer)) {
+            return $row['sector'] === 'tlc' ? TelephonyIntent::guidance($mobile['request_type'] ?? 'mobile_info', $locale, 1, $mobile) : $unknown;
+        }
+
+        // Reviewed URLs stay available to staff. Only genuine Bisped pages are customer destinations.
+        if (in_array(strtolower((string)parse_url($row['url'], PHP_URL_HOST)), ['bisped.net','www.bisped.net'], true)
+            && !StoreCopy::redirectsAway($row['url'])) {
+            return $answer.' '.$row['url'];
+        }
+        return $answer.($en ? ' · Check the details in store at Bisped.' : ' · Verifica i dettagli al banco Bisped.');
     }
 }

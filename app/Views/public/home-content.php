@@ -14,14 +14,15 @@ $offers = require __DIR__ . '/partials/service-offers.php';
 // Preserve changes made in the page editor. Only the original seed copy is replaced.
 $tagline = trim((string)($settings['site_tagline'] ?? ''));
 if (in_array($tagline, ['', 'Informatica, telefonia e assistenza tecnica', 'Informatica · Smartphone · Gaming · Assistenza · Piombino'], true)) {
-    $tagline = $en ? 'Mobile · IT · Piombino' : 'Telefonia · PC · Piombino';
+    $tagline = $en ? 'Shop and workshop · Piombino' : 'Negozio e laboratorio · Piombino';
 }
-$heroTitle = $settings['hero_title_home'] ?? ($en ? 'Technology chosen well.<br>Installed better.' : 'Tecnologia scelta bene.<br>Installata meglio.');
+$heroTitle = trim((string)($settings['hero_title_home'] ?? ''));
+if (in_array($heroTitle, ['', 'Tecnologia concreta per casa, lavoro e impresa.', 'Tecnologia scelta bene. Installata meglio.', 'Tecnologia scelta bene.<br>Installata meglio.'], true)) {
+    $heroTitle = $en ? 'Phones, PCs<br>and energy.' : 'Telefonia, PC<br>ed energia.';
+}
 $heroSubtitle = trim((string)($settings[$en ? 'hero_subtitle_home_en' : 'hero_subtitle_home'] ?? ''));
 if ($heroSubtitle === '' || $heroSubtitle === 'Bisped porta online negozio, laboratorio, catalogo prodotti, preventivi e assistenza: competenza tecnica vera e persone competenti al tuo fianco, per privati e aziende.') {
-    $heroSubtitle = $en
-        ? 'Switching networks or buying a phone in instalments? Compare SIM plans and costs in store.'
-        : 'SIM, cambio gestore o smartphone a rate? Al banco ti spieghiamo tariffe e costi.';
+    $heroSubtitle = $en ? 'Visit us at Piazza della Costituzione, 68.' : 'Ti aspettiamo in Piazza della Costituzione, 68.';
 }
 $storefront = '/media/bisped/fronte_negozio_bisped.png';
 $_heroRaw = trim((string)($settings['hero_image_home'] ?? '')) ?: $storefront;
@@ -40,6 +41,8 @@ $contactUrl = \App\Support\I18n::localizedUrl('/contatti', $en ? 'en' : 'it');
 $servicesUrl = \App\Support\I18n::localizedUrl('/servizi', $en ? 'en' : 'it');
 $mobileUrl = Campaigns::carry(Operators::path($en ? 'en' : 'it'));
 $mobileHref = htmlspecialchars($mobileUrl, ENT_QUOTES, 'UTF-8');
+$energyUrl = Campaigns::carry($en ? '/en/energy' : '/energia');
+$catalogUrl = Campaigns::carry($p . '/products');
 
 $departments = [
     [
@@ -48,7 +51,7 @@ $departments = [
         'title' => $en ? 'SIMs and switching networks' : 'SIM e cambio gestore',
         'text'  => $en ? 'Check monthly fees, activation costs and phone instalments.' : 'Canone, costi di attivazione e rate dello smartphone.',
         'href'  => $mobileUrl . '#offerte',
-        'cta'   => $en ? 'Compare plans →' : 'Confronta le tariffe →',
+        'cta'   => $en ? 'View mobile offers →' : 'Vedi le offerte →',
         'icon'  => '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 0 0 6 3.75v16.5a2.25 2.25 0 0 0 2.25 2.25h7.5A2.25 2.25 0 0 0 18 20.25V3.75a2.25 2.25 0 0 0-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3"/></svg>',
     ],
     [
@@ -91,9 +94,9 @@ $departments = [
         'id'    => 'energia',
         'label' => $en ? 'Energy' : 'Energia',
         'title' => $en ? 'Electricity and gas' : 'Luce e gas',
-        'text'  => $en ? 'Bring your bill to compare plans.' : 'Porta la bolletta per confrontare le offerte.',
-        'href'  => $offers['EN']['href'],
-        'cta'   => $en ? 'Request a meeting →' : 'Chiedi un incontro →',
+        'text'  => $en ? 'Bring a bill and we’ll explain the charges.' : 'Porta una bolletta. Ti spieghiamo le voci di spesa.',
+        'href'  => $energyUrl,
+        'cta'   => $en ? 'Get energy advice →' : 'Chiedi consiglio →',
         'icon'  => '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg>',
     ],
 ];
@@ -107,58 +110,58 @@ if (empty($featured)) {
 ?>
 
 <!-- ─── HERO ─────────────────────────────────────────────────────────────── -->
-<section class="relative pt-8 pb-16 md:pt-12 md:pb-20 tech-grid" data-animate>
-    <div class="grid gap-10 lg:grid-cols-[1fr_420px] lg:items-center">
+<section class="shop-hero tech-grid" data-animate>
+    <div class="grid lg:grid-cols-[1fr_420px] lg:items-center shop-hero__grid">
         <div>
-            <div class="section-label mb-6"
+            <div class="section-label"
                  <?= AdminMode::dataAttrs('settings', 'site_tagline') ?>>
                 <?= htmlspecialchars($tagline, ENT_QUOTES, 'UTF-8') ?>
             </div>
-            <h1 class="font-display text-[2.6rem] sm:text-6xl lg:text-[4.5rem] font-black leading-[0.92] tracking-tight"
-                style="color:var(--c-acc)"
+            <h1 class="font-display font-black tracking-tight"
                 <?= AdminMode::dataAttrs('settings', 'hero_title_home') ?>>
                 <?= $heroTitle ?>
             </h1>
-            <p class="mt-6 max-w-xl text-base leading-7 text-muted lg:text-lg" style="text-wrap:balance"
+            <p class="shop-hero__intro text-muted"
                <?= AdminMode::dataAttrs('settings', 'hero_subtitle_home') ?>>
                 <?= htmlspecialchars($heroSubtitle, ENT_QUOTES, 'UTF-8') ?>
             </p>
-            <div class="mt-6 flex flex-wrap gap-2">
-                <a href="<?= $mobileHref ?>" class="btn-primary" style="flex:1 1 11rem;justify-content:center;padding-inline:12px">
-                    <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="w-4 h-4">
-                        <rect x="5" y="2" width="14" height="20" rx="3"/>
-                        <path d="M10 18h4"/>
-                    </svg>
-                    <?= $en ? 'Phones &amp; SIMs' : 'Telefonia e SIM' ?>
-                </a>
-                <div class="grid grid-cols-2 gap-2" style="flex:2 1 17rem">
-                    <a href="<?= $p ?>/products" class="btn-outline" style="justify-content:center;padding-inline:4px">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"/>
-                        </svg>
-                        <?= $en ? 'Catalog' : 'Catalogo' ?>
-                    </a>
-                    <a href="<?= $contactUrl ?>?topic=<?= rawurlencode('Assistenza tecnica') ?>" class="btn-outline" style="justify-content:center;padding-inline:4px">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z"/>
-                        </svg>
-                        <?= $en ? 'Support' : 'Assistenza' ?>
-                    </a>
-                </div>
-            </div>
-
-            <!-- Quick contacts -->
-            <div class="mt-6 grid grid-cols-3 gap-3 max-w-sm">
+            <nav class="shop-choices" aria-label="<?= $en ? 'Shop departments' : 'Reparti del negozio' ?>">
                 <?php foreach ([
+                    [
+                        $mobileUrl, $en ? 'Phones &amp; SIMs' : 'SIM e telefoni', $en ? 'Mobile plans' : 'Cambio gestore',
+                        'M17 33H9a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9M12 8h6M13 29h3M21 23l4-4h7v14H21Zm4 2h3v4h-3Z',
+                    ],
+                    [
+                        $catalogUrl, $en ? 'PCs &amp; gaming' : 'PC e gaming', $en ? 'IT catalog' : 'Informatica',
+                        'M26 16V9a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11M3 20h15M12 25v6M8 31h8M23 20h6a4 4 0 0 1 4 3l2 7a2.3 2.3 0 0 1-4 2l-3-3h-5l-3 3a2.3 2.3 0 0 1-4-2l2-7a4 4 0 0 1 4-3h1ZM22 23v4m-2-2h4m4 0h.1m2-2h.1',
+                    ],
+                    [
+                        $energyUrl, $en ? 'Power &amp; gas' : 'Luce e gas', $en ? 'Energy advice' : 'Consulenza',
+                        'M18 3 5 20h10l-3 13 13-17H15Zm12 13c0 5-7 7-7 12a6 6 0 0 0 12 0c0-4-1-8-5-12Z',
+                    ],
+                ] as [$url, $label, $detail, $icon]): ?>
+                    <a href="<?= htmlspecialchars($url, ENT_QUOTES, 'UTF-8') ?>">
+                        <svg aria-hidden="true" width="38" height="38" viewBox="0 0 38 38" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="<?= $icon ?>"/>
+                        </svg>
+                        <strong><?= $label ?></strong>
+                        <span><?= $detail ?></span>
+                    </a>
+                <?php endforeach; ?>
+            </nav>
+
+            <div class="shop-links">
+                <?php foreach ([
+                    [$contactUrl . '?topic=' . rawurlencode('Assistenza tecnica'), $en ? 'Support' : 'Assistenza', 'm14 7 3 3 4-4a6 6 0 0 1-7 8l-7 7a3 3 0 0 1-4-4l7-7a6 6 0 0 1 8-7Z'],
                     ['/dove', $en ? 'Hours' : 'Orari', 'M12 6v6l4 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0'],
                     ['tel:+39056531136', $en ? 'Call' : 'Chiama', 'M6 3H4a1 1 0 0 0-1 1c0 9 8 17 17 17a1 1 0 0 0 1-1v-4l-5-2-2 2a14 14 0 0 1-6-6l2-2-2-5H6Z'],
                     ['/appuntamenti', $en ? 'Book' : 'Prenota', 'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16M9 15l2 2 4-4'],
                 ] as [$url, $label, $icon]): ?>
-                    <a href="<?= $url ?>" class="text-center p-3 border rounded-md" style="border-color:var(--c-border);background:var(--c-surface)">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto w-6 h-6" style="color:var(--bisped-red)">
+                    <a href="<?= htmlspecialchars($url, ENT_QUOTES, 'UTF-8') ?>">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
                             <path d="<?= $icon ?>"/>
                         </svg>
-                        <span class="block text-xs font-bold uppercase text-muted mt-1"><?= $label ?></span>
+                        <?= $label ?>
                     </a>
                 <?php endforeach; ?>
             </div>
@@ -244,20 +247,24 @@ if (empty($featured)) {
 <!-- ─── MARCHI E OPERATORI ────────────────────────────────────────────────────── -->
 <section class="brand-bar -mx-4 md:-mx-6 lg:-mx-0" aria-label="<?= $en ? 'Brands and operators' : 'Marchi e operatori' ?>">
     <div class="container mx-auto max-w-7xl px-4 lg:px-6">
-        <div class="brand-bar__track" style="gap:16px;flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;padding:6px 3px 10px;scrollbar-width:thin">
-            <span class="text-xs font-black uppercase tracking-widest flex-shrink-0" style="color:var(--c-link)"><?= $en ? 'Brands' : 'Marchi' ?></span>
-            <?php foreach (Operators::all() as $slug => $operator): ?>
-                <a class="brand-label py-2" style="opacity:1" href="<?= htmlspecialchars(Campaigns::carry(Operators::path($en ? 'en' : 'it', (string)$slug)), ENT_QUOTES, 'UTF-8') ?>">
-                    <?= htmlspecialchars($operator['name'], ENT_QUOTES, 'UTF-8') ?>
-                </a>
-            <?php endforeach; ?>
-            <?php foreach ([
-                'Enel' => '/servizi#energia', 'Eni' => '/servizi#energia', 'MSI' => '/negozio/msi',
-                'ASUS' => '/negozio/asus', 'Intel' => '/negozio/intel', 'AMD' => '/negozio/amd',
-                'Samsung' => '/negozio/samsung-galaxy', 'Huawei' => '/negozio/huawei', 'Fortinet' => '/negozio/fortinet',
-            ] as $brand => $path): ?>
-                <a href="<?= $path ?>" class="brand-label py-2" style="opacity:1"><?= $brand ?></a>
-            <?php endforeach; ?>
+        <div class="brand-bar__track shop-brands">
+            <div class="shop-brands__operators">
+                <span class="text-xs font-black uppercase tracking-widest flex-shrink-0" style="color:var(--c-link)"><?= $en ? 'Brands' : 'Marchi' ?></span>
+                <?php foreach (Operators::all() as $slug => $operator): ?>
+                    <a href="<?= htmlspecialchars(Campaigns::carry(Operators::path($en ? 'en' : 'it', (string)$slug)), ENT_QUOTES, 'UTF-8') ?>">
+                        <?php View::renderPartial('public/partials/provider-mark', ['slug' => $slug, 'name' => $operator['name']]); ?>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+            <div class="shop-brands__computers">
+                <?php foreach ([
+                    'MSI' => '/negozio/msi',
+                    'ASUS' => '/negozio/asus', 'Intel' => '/negozio/intel', 'AMD' => '/negozio/amd',
+                    'Samsung' => '/negozio/samsung-galaxy', 'Huawei' => '/negozio/huawei', 'Fortinet' => '/negozio/fortinet',
+                ] as $brand => $path): ?>
+                    <a href="<?= $path ?>" class="brand-label py-2"><?= $brand ?></a>
+                <?php endforeach; ?>
+            </div>
         </div>
     </div>
 </section>

@@ -12,6 +12,7 @@ final class I18n
         '/dove' => '/en/find-us',
         '/servizi' => '/en/services',
         '/telefonia' => '/en/mobile-services',
+        '/energia' => '/en/energy',
         '/ai' => '/en/ai',
         '/ai-locale' => '/en/local-ai',
         '/sostenibilita' => '/en/sustainability',

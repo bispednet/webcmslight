@@ -2,7 +2,8 @@
 /** @var array  $post */
 /** @var array  $relatedProducts */
 
-use App\Core\Database;
+use App\Services\Commercial\Campaigns;
+use App\Services\Telephony\ProviderLinks;
 use App\Support\HtmlSanitizer;
 use App\Support\I18n;
 
@@ -22,7 +23,12 @@ $decodeEntities = static function (string $value): string {
 $title   = htmlspecialchars($decodeEntities((string)$rawTitle), ENT_QUOTES, 'UTF-8');
 $date    = htmlspecialchars(date('d F Y', strtotime($post['published_at'])), ENT_QUOTES, 'UTF-8');
 $snippet = htmlspecialchars($decodeEntities((string)$rawSnippet), ENT_QUOTES, 'UTF-8');
-$content = HtmlSanitizer::sanitize($decodeEntities((string)$rawContent));
+$providers = new ProviderLinks($decodeEntities((string)$rawTitle));
+$source = trim($decodeEntities((string)($post['source_url'] ?? '')));
+$publisher = $providers->publisher($source);
+$content = $providers->content(HtmlSanitizer::sanitize($decodeEntities((string)$rawContent)));
+$actions = $providers->actions($locale);
+if (!$actions) $actions = [I18n::localizedUrl('/contatti',$locale)=>$locale==='en'?'Ask our Piombino team':'Chiedi al team di Piombino'];
 $blogUrl = $locale === 'en' ? '/en/blog' : '/blog';
 
 // Prodotti correlati: tag del post + parole chiave dal titolo, match intelligente
@@ -50,7 +56,7 @@ if (empty($relatedProducts)) {
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/>
         </svg>
-        Torna al blog
+        <?= $locale==='en'?'Back to the blog':'Torna al blog' ?>
     </a>
 
     <!-- Header -->
@@ -76,9 +82,13 @@ if (empty($relatedProducts)) {
         <?= $content ?>
     </div>
 
-    <?php if (!empty($post['source_url'])): ?>
+    <?php if ($publisher !== null): ?>
         <p class="mt-5 text-xs" style="color:var(--c-muted)">
-            <a href="<?= htmlspecialchars((string)$post['source_url'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="underline hover:text-red-400">
+            <?= $locale==='en'?'Source':'Fonte' ?> · <?= htmlspecialchars($publisher, ENT_QUOTES, 'UTF-8') ?>
+        </p>
+    <?php elseif (preg_match('~^https?://~i',$source) && filter_var($source,FILTER_VALIDATE_URL)): ?>
+        <p class="mt-5 text-xs" style="color:var(--c-muted)">
+            <a href="<?= htmlspecialchars($source, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="underline hover:text-red-400">
                 <?= $locale === 'en' ? 'Original source' : 'Fonte originale' ?> ↗
             </a>
         </p>
@@ -121,14 +131,16 @@ if (empty($relatedProducts)) {
 
     <!-- Back link bottom -->
     <div class="mt-10 pt-8 border-t flex flex-wrap gap-3" style="border-color:var(--c-border)">
-        <a class="btn-primary" href="<?= htmlspecialchars(\App\Services\Commercial\Campaigns::carry($locale==='en'?'/en/contact':'/contatti'), ENT_QUOTES, 'UTF-8') ?>">
-            <?= $locale==='en'?'Ask our Piombino team':'Chiedi al team di Piombino' ?>
-        </a>
+        <?php foreach ($actions as $path=>$label): ?>
+            <a class="btn-primary" href="<?= htmlspecialchars(Campaigns::carry($path), ENT_QUOTES, 'UTF-8') ?>">
+                <?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?>
+            </a>
+        <?php endforeach; ?>
         <a href="<?= $blogUrl ?>" class="btn-outline">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/>
             </svg>
-            Tutti gli articoli
+            <?= $locale==='en'?'All articles':'Tutti gli articoli' ?>
         </a>
     </div>
 

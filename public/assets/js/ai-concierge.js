@@ -33,10 +33,49 @@
         return draft.id;
     }
 
+    // Only assistant copy can contain actions. Match complete, known tokens so
+    // names, private messages and arbitrary HTML/URLs are always plain text.
+    const destinations = new Map([
+        ['/contatti?topic=Preventivo+prodotto', 'Chiedi un preventivo'],
+        ['/en/contact?topic=Preventivo+prodotto', 'Request a quote'],
+        ['/appuntamenti?service_type=Energia', 'Richiedi un appuntamento'],
+        ['/en/appointments?service_type=Energia', 'Request an appointment'],
+        ['/energia', 'Energia da Bisped'],
+        ['/en/energy', 'Energy at Bisped'],
+        ['/telefonia', 'Telefonia da Bisped'],
+        ['/en/mobile-services', 'Mobile services at Bisped'],
+        ['/telefonia#dispositivi', 'Scopri i dispositivi'],
+        ['/en/mobile-services#dispositivi', 'Browse devices']
+    ]);
+    const brands = {tim:'TIM', fastweb:'Fastweb', sky:'Sky', windtre:'WINDTRE', iliad:'iliad', kena:'Kena Mobile', 'very-mobile':'Very Mobile'};
+    for (const [slug, name] of Object.entries(brands)) {
+        destinations.set('/telefonia/' + slug, 'Consulenza ' + name);
+        destinations.set('/en/mobile-services/' + slug, name + ' advice');
+    }
+
+    function assistantText(node, text) {
+        for (const token of text.split(/(\s+)/)) {
+            const url = token.replace(/[.,;!]$/, '');
+            const path = url.replace(/^https:\/\/(?:www\.)?bisped\.net(?=\/)/, '');
+            const product = /^\/(?:en\/)?products\/[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(path);
+            const label = product ? tr('Scheda prodotto', 'View product') : destinations.get(path);
+            if (!label) {
+                node.append(token);
+                continue;
+            }
+            const link = document.createElement('a');
+            link.href = path;
+            link.className = 'font-semibold underline';
+            link.textContent = label;
+            node.append(link, token.slice(url.length));
+        }
+    }
+
     function bubble(role, text) {
         const node = document.createElement('p');
         node.className = 'ai-concierge__message ai-concierge__message--' + role;
-        node.textContent = text;
+        if (role === 'bot') assistantText(node, String(text));
+        else node.textContent = text;
         messages.appendChild(node);
         messages.scrollTop = messages.scrollHeight;
     }

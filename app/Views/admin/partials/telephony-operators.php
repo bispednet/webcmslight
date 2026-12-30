@@ -52,7 +52,7 @@ $value=static fn(string $key): string=>$escape($values[$key] ?? '');
                     <input class="form-input" type="url" name="url" aria-describedby="dominio-operatore" required maxlength="255" placeholder="https://www.operatore.it/" value="<?= $value('url') ?>">
                 </label>
             </div>
-            <p class="text-muted" id="dominio-operatore">Il percorso è definitivo. Inserisci il sito ufficiale senza pagine o parametri. Il dominio e i suoi sottodomini saranno accettati come fonti delle offerte.</p>
+            <p class="text-muted" id="dominio-operatore">Il percorso è definitivo. Inserisci la pagina iniziale del sito ufficiale per verificare le fonti nel CMS. Lascia i link fuori dai testi pubblici. Per le offerte Vodafone seleziona Fastweb.</p>
             <fieldset class="space-y-2">
                 <legend class="font-semibold">Seleziona almeno un servizio</legend>
                 <div class="flex flex-wrap gap-4">

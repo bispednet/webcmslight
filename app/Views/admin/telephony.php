@@ -63,14 +63,14 @@ $hidden = static function(string $action) use ($token,$item,$form): void { ?>
                 </label>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <label class="form-label">Link pubblico alla scheda dell’offerta
+                <label class="form-label">Link alla fonte ufficiale per la verifica in redazione
                     <input class="form-input" type="url" name="source_url" aria-describedby="fonte-offerta" maxlength="1000" placeholder="https://" value="<?= $value('source_url') ?>">
                 </label>
                 <label class="form-label">In alternativa, codice del listino interno
                     <input class="form-input" name="internal_ref" aria-describedby="fonte-offerta" maxlength="80" minlength="4" placeholder="Es. LISTINO-2026-07" value="<?= $value('internal_ref') ?>">
                 </label>
             </div>
-            <p class="text-muted" id="fonte-offerta">Per un listino riservato lascia vuoto il link e indica solo il codice interno. Non inserire nomi di file, dati personali o URL privati. Il sito mostrerà la pagina iniziale dell’operatore.</p>
+            <p class="text-muted" id="fonte-offerta">Per un listino riservato lascia vuoto il link e indica solo il codice interno. Non inserire nomi di file, dati personali o URL privati. Link e codice restano nel CMS.</p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <label class="form-label">Primo giorno<input type="date" class="form-input" name="valid_from" required value="<?= $value('valid_from',Offers::today()) ?>"></label>
                 <label class="form-label">Ultimo giorno incluso<input type="date" class="form-input" name="valid_until" required value="<?= $value('valid_until') ?>"></label>

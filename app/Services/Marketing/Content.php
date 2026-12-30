@@ -73,7 +73,15 @@ final class Content
             $path='/blog/'.rawurlencode($article['slug']);
             $title=$article['title'];
             $photo=(string)$article['image_url'];
-            $text=$title."\n\n".mb_strimwidth(trim(strip_tags((string)$article['snippet'])),0,400,'…')."\n\nLeggi la guida e parlane con noi a Piombino.";
+            $snippet=trim(strip_tags((string)$article['snippet']));
+            if (StoreCopy::redirectsAway($title.' '.$snippet) || preg_match('/\bvodafone\b/iu', $title.' '.$snippet)) {
+                // Use the approved store campaign rather than republishing stale external directions.
+                $title=$topic['title'];
+                $path=$topic['path'];
+                $photo='';
+            } else {
+                $text=$title."\n\n".mb_strimwidth($snippet,0,400,'…')."\n\nLeggi la guida e parlane con noi a Piombino.";
+            }
         } elseif ($type==='product' && $id>0) {
             $cfg=CatalogPricing::configuration($this->db, (array)config('catalog',[]));
             $visible=CatalogSaleGuard::visibilitySql($this->db,$cfg);

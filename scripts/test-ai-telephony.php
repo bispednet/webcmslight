@@ -10,6 +10,8 @@ use App\Services\Ai\LeadExtractor;
 use App\Services\Ai\NeedClassifier;
 use App\Services\Ai\ResponseComposer;
 use App\Services\Ai\TelephonyIntent;
+use App\Services\Marketing\Content;
+use App\Services\Marketing\StoreCopy;
 
 if (PHP_SAPI !== 'cli') exit(1);
 define('BASE_PATH', dirname(__DIR__));
@@ -25,6 +27,11 @@ $classifier = new NeedClassifier();
 $extractor = new LeadExtractor($classifier);
 $supervisor = new ConversationSupervisor();
 $base = ['structured_data'=>'{}', 'locale'=>'it'];
+$check(TelephonyIntent::brands() === ['TIM','Fastweb','Sky','WINDTRE','iliad','Kena Mobile','Very Mobile'], 'Ordine dei banchi Bisped');
+foreach (['it'=>'Quali operatori trattate?', 'en'=>'Which mobile networks do you offer?'] as $locale=>$input) {
+    $reply = $supervisor->handleTurn(['locale'=>$locale] + $base, $input);
+    $check(str_contains($reply['message'],implode(', ', TelephonyIntent::brands())) && !str_contains($reply['message'],'Vodafone'), 'Marchi al banco in ordine · '.$locale);
+}
 $brands = [
     'TIM'=>'TIM','Wind Tre'=>'WINDTRE','wind3'=>'WINDTRE','iliad'=>'iliad','Very Mobile'=>'Very Mobile',
     'Kena'=>'Kena Mobile','Fastweb'=>'Fastweb','Vodafone'=>'Vodafone','Sky Mobile'=>'Sky','Sky WiFi'=>'Sky',
@@ -61,6 +68,16 @@ foreach ([
     $report = (new CommercialReportBuilder())->buildReport($memory, []);
     $check(!str_contains($report, 'fibra/FWA/ADSL') && !str_contains($report, 'Indirizzo/zona'), 'Nessuna diagnosi di linea fissa');
 }
+$source = $extractor->extract('Vorrei passare da Vodafone a TIM');
+$check($source['operator'] === 'Vodafone' && $source['requested_operator'] === 'TIM', 'Vodafone come provenienza');
+foreach (['Vorrei passare a Vodafone','Offerte Vodafone','Vodafone tariffe','Portabilità da iliad a Vodafone','Switch to Vodafone'] as $input) {
+    $reply = $supervisor->handleTurn($base, $input);
+    $facts = json_decode($reply['updates']['structured_data'], true, 512, JSON_THROW_ON_ERROR)['facts'];
+    $check(($facts['requested_operator'] ?? '') === 'Fastweb' && ($facts['operator'] ?? '') !== 'Vodafone', 'Banco Fastweb · '.$input);
+    $check(str_contains($reply['message'], '/telefonia/fastweb') && !str_contains($reply['message'], 'Vodafone'), 'Nessuna destinazione Vodafone');
+}
+$wa = $supervisor->handleTurn($base, 'Offerta Vodafone voglio parlare su WhatsApp', 'Condizioni da verificare');
+$check($wa['ready'] && str_contains($wa['message'],'WhatsApp'), 'WhatsApp esplicito precede le indicazioni commerciali');
 $port = $extractor->extract('Passaggio da TIM a Kena Mobile');
 $check($port['operator'] === 'TIM' && $port['requested_operator'] === 'Kena Mobile', 'Origine e destinazione distinte');
 $reply = $supervisor->handleTurn($base, 'Vorrei passare da TIM a Kena');
@@ -84,4 +101,41 @@ foreach (['collect_budget','collect_purchase_method'] as $intent) {
     $answer = (new ResponseComposer())->composeAndreAI($memory, ['question_intent'=>$intent]);
     $check(!preg_match('/€|scende parecchio|risparmio/iu', $answer), 'Risposta senza prezzo inventato');
 }
-echo "Telefonia AI · {$count} verifiche superate senza database o chiamate esterne.\n";
+foreach ([
+    'Consulta il sito del gestore', 'Rivolgiti al tuo operatore', 'Passa da MIRA', 'Confronta sul comparatore',
+    'Vai su www.tim.it', 'https://fastweb.it', 'https://bisped.net.example.org', 'Visita il sito ufficiale',
+    'Check your provider’s website', 'Contact your current provider', '/telefonia/vodafone', '/en/mobile-services/vodafone',
+    'https://bisped.net/telefonia/vodafone', 'Chiama direttamente WINDTRE', 'Apri sky.it', 'Visita il sito dell’operatore',
+] as $copy) {
+    $check(StoreCopy::redirectsAway($copy), 'Rinvio bloccato · '.$copy);
+    $answer = $supervisor->handleTurn($base, 'Offerta TIM', $copy);
+    $check(!StoreCopy::redirectsAway($answer['message']) && str_contains($answer['message'], 'Bisped'), 'Risposta interna di riserva');
+}
+foreach (['https://bisped.net/products/test', 'https://www.bisped.net/en/mobile-services', 'Al banco Bisped verifichiamo la provenienza da TIM.'] as $copy) {
+    $check(!StoreCopy::redirectsAway($copy), 'Percorso locale · '.$copy);
+}
+foreach ([
+    ['it','Vorrei un PC gaming','/contatti?topic=Preventivo+prodotto'],
+    ['it','Quanto costa un PC da gaming?', '/contatti?topic=Preventivo+prodotto'],
+    ['it','Preventivo per un nuovo notebook','/contatti?topic=Preventivo+prodotto'],
+    ['en','Can I get a quote for a gaming PC?','/en/contact?topic=Preventivo+prodotto'],
+    ['it','Confronto bollette luce e gas','/appuntamenti?service_type=Energia'],
+    ['it','Usate MIRA per risparmiare in bolletta?','/appuntamenti?service_type=Energia'],
+    ['en','My electricity bill','/en/appointments?service_type=Energia'],
+] as [$locale,$input,$path]) {
+    $reply = $supervisor->handleTurn(['locale'=>$locale] + $base, $input);
+    $check(str_contains($reply['message'],'Bisped') && str_contains($reply['message'],$path), 'Consulenza al banco · '.$input);
+    $check(!StoreCopy::redirectsAway($reply['message']) && !str_contains($reply['message'],'€'), 'Nessuna promessa o comparatore');
+}
+$check(empty($extractor->extract('Analisi della bolletta')['commodity']), 'Nessuna fornitura presunta');
+$pc = $supervisor->handleTurn($base, 'Preventivo PC gaming con budget di 1200 euro');
+$pcMemory = ConversationMemory::fromConversation($pc['updates']);
+$check(empty($pcMemory->painPoints['stabilita_ping']), 'Acquisto gaming senza guasto presunto');
+$report = (new CommercialReportBuilder())->buildReport($pcMemory, []);
+$check(str_contains($report, 'preventivo Bisped') && str_contains($report,'Budget dichiarato: 1200'), 'Preventivo operativo con budget cliente');
+$check(empty($extractor->extract('Il mio PC gaming scalda')['it_request']), 'Diagnosi distinta dalla vendita');
+foreach (['PC','GM','MB','EN'] as $theme) {
+    $topic = Content::topics()[$theme];
+    $check(str_contains($topic['body'],'Bisped') && str_starts_with($topic['path'],'/') && !StoreCopy::redirectsAway(implode(' ', $topic)), 'Campagna interna · '.$theme);
+}
+echo "Telefonia e consulenza Bisped · {$count} verifiche superate senza database o chiamate esterne.\n";

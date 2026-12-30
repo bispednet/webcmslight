@@ -13,7 +13,7 @@ const sitemap=await ctx.request.get('/sitemap.xml',{maxRedirects:0});
 assert.equal(sitemap.status(),200);
 const xml=await sitemap.text();
 const bases=['/telefonia','/en/mobile-services'];
-const providers=['','/tim','/windtre','/iliad','/kena','/very-mobile','/fastweb','/sky','/vodafone'];
+const providers=['','/tim','/fastweb','/sky','/windtre','/iliad','/kena','/very-mobile'];
 await go('/telefonia');
 await p.locator('[data-consent="essential"]').click();
 const snap=async (filename,fullPage=false)=>{
@@ -28,6 +28,13 @@ const audit=async()=>{
     })).violations.map(v=>[v.id,v.nodes[0].target]));
     assert.deepEqual(issues,[]);
 };
+const localOnly=async()=>{
+    assert.equal(await p.locator('.phone-calc,[data-use-plan],[data-compare],script[src*="telephony.js"]').count(),0);
+    const links=await p.locator('main a[href]').evaluateAll(ls=>ls.filter(l=>/^https?:/.test(l.protocol)&&l.origin!==location.origin).map(l=>l.hostname));
+    assert.deepEqual(links,[]);
+    const broken=await p.locator('main img.provider-mark').evaluateAll(imgs=>imgs.filter(i=>!i.complete||!i.naturalWidth||!i.alt).map(i=>i.src));
+    assert.deepEqual(broken,[]);
+};
 for(const base of bases){
     const en=base===bases[1];
     for(const suffix of providers){
@@ -41,13 +48,16 @@ for(const base of bases){
             content:document.querySelector('main').innerText,
             selected:document.querySelector('[name=gestore]').value
         }));
+        await localOnly();
+        if(suffix==='/fastweb')assert(info.content.includes('Vodafone'));
+        else assert(!info.content.includes('Vodafone'));
         assert.equal(info.canonical,path);
         assert.deepEqual(info.paths,bases.map(b=>b+suffix));
         assert(info.types.includes('Service')&&info.types.includes('BreadcrumbList'));
         assert.equal(info.selected,suffix.slice(1));
         assert(!/\b(?:linkem|opnet|eolo)\b/i.test(info.content));
         if(!suffix||suffix==='/sky')await audit();
-        if(!en&&suffix==='/sky')await snap('scheda-sky');
+        if(!en&&suffix==='/fastweb')await snap('scheda-fastweb');
     }
     const missing=await p.goto(base+'/fornitore-inesistente');
     assert.equal(missing.status(),404);
@@ -59,19 +69,12 @@ for(const base of bases){
         await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
         await snap('telefonia-intera',true);
     }
-    await p.click('.phone-calc summary');
-    const before=network.filter(([method])=>method!=='GET').length;
-    const amounts=p.locator('[data-payment]'),extras=p.locator('[data-extras]'),result=p.locator('[data-result]');
-    await amounts.first().fill('20');
-    await amounts.last().fill('10,50');
-    await extras.last().fill('14');
-    assert.match(await result.innerText(),/100[,.]00/);
-    await p.selectOption('[data-months]','24');
-    assert.match(await result.innerText(),/214[,.]00/);
-    await extras.last().fill('-14');
-    assert.equal(await extras.last().getAttribute('aria-invalid'),'true');
-    assert(!/214[,.]00/.test(await result.innerText()));
-    assert.equal(network.filter(([method])=>method!=='GET').length,before);
+    const logos=await p.locator('.phone-brands a:has(img.provider-mark)').evaluateAll(els=>els.map(a=>a.pathname));
+    assert.deepEqual(logos.slice(0,7),providers.slice(1).map(s=>base+s));
+    assert(!xml.includes(base+'/vodafone</loc>'));
+    const retired=await ctx.request.get(base+'/vodafone',{maxRedirects:0});
+    assert.equal(retired.status(),301);
+    assert.equal(retired.headers().location,base+'/fastweb');
     await p.setViewportSize({width:390,height:844});
     for(const book of [false,true]){
         await go(base);
@@ -87,16 +90,32 @@ for(const base of bases){
         const note=await p.locator(book?'[name=notes]':'[name=message]').first().inputValue();
         for(const word of ['SIM',en?'instalments':'Smartphone','Smart TV','gas','Sky','TIM'])assert(note.includes(word),note);
     }
+    const energy=en?'/en/energy':'/energia';
+    await go(energy);
+    await localOnly();
+    assert(xml.includes(energy+'</loc>'));
+    assert.equal(await p.locator('.energy-brand img').count(),15);
+    assert.equal(await p.locator('html').getAttribute('lang'),en?'en':'it');
+    await audit();
+    if(!en)await snap('energia-mobile');
     await p.setViewportSize({width:1380,height:940});
+    if(!en)await snap('energia',true);
+    await p.locator('[data-supplier=iren]').click();
+    assert((await p.locator('[name=message]').first().inputValue()).includes('Iren'));
+    await go(energy);
+    await p.check('input[value=power]');
+    await p.selectOption('[name=motivo]','change');
+    await Promise.all([p.waitForNavigation(),p.locator('.phone-advisor button').first().click()]);
+    assert.equal(await p.locator('[name=service_type]').inputValue(),'Energia');
+    assert((await p.locator('[name=notes]').inputValue()).includes(en?'Switch supplier':'Cambiare fornitore'));
 }
 const plain=await b.newContext({javaScriptEnabled:false,baseURL:root});
 await plain.route('**/*',r=>new URL(r.request().url()).origin===root?r.continue():r.abort());
 const fallback=await plain.newPage();
 await fallback.goto('/telefonia');
-await fallback.locator('.phone-calc summary').click();
-assert((await fallback.locator('.phone-calc').innerText()).includes('Moltiplica'));
+assert.equal(await fallback.locator('.phone-brands a').count()>=7,true);
 assert(await fallback.locator('form.phone-advisor').isVisible());
 await plain.close();
 assert.deepEqual(errors,[]);console.log('PASS',name);
 }finally{await b.close()}}
-(async()=>{for(const name of (process.argv.length>2?process.argv.slice(2):['chrome','firefox','webkit']))await run(name)})().catch(err=>{console.error(err.message.slice(0,210),err.stack.split('\n').slice(1,3));process.exitCode=1;});
+(async()=>{for(const name of (process.argv.length>2?process.argv.slice(2):['chrome','firefox','webkit']))await run(name)})().catch(err=>{console.error(err.stack.split('\n').slice(-6).join('\n').slice(-460));process.exitCode=1;});

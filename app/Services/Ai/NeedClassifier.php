@@ -24,11 +24,11 @@ final class NeedClassifier
         if ($mobile['signal']) $scores['tlc'] += $mobile['request_type'] === null ? 4 : 7;
         $this->score($scores, 'informatica', $text, [
             5 => ['schermo rotto', 'telefono rotto', 'non si accende', 'virus', 'recupero dati', 'backup', 'teleassistenza', 'ripar'],
-            3 => ['pc', 'computer', 'notebook', 'stampante', 'configur', 'smartphone', 'cellulare'],
+            3 => ['pc', 'computer', 'notebook', 'laptop', 'stampante', 'configur', 'smartphone', 'cellulare'],
             2 => ['scheda video', 'fps', 'driver', 'windows', 'temperatura', 'scalda', 'surriscalda'],
         ]);
         $this->score($scores, 'energia_amministrativo', $text, [
-            5 => ['luce', 'gas', 'bolletta', 'voltura', 'subentro', 'pratica', 'energia', 'fornitore'],
+            5 => ['luce', 'gas', 'bolletta', 'bollette', 'electricity', 'energy bill', 'voltura', 'subentro', 'pratica', 'energia', 'fornitore'],
             3 => ['spendo troppo', 'costi alti', 'costo alto', 'aumento'],
         ]);
 

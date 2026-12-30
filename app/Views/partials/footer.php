@@ -33,7 +33,7 @@ if ($siteLogoUrl === '') {
                          alt="bisp&amp;d" class="h-8 w-auto" loading="lazy">
                 </a>
                 <p class="text-sm text-muted leading-6 mb-5 max-w-xs">
-                    <?= $isEnglish ? 'Phones, computers and repairs in Piombino. Compare plans and costs in store.' : 'Telefonia, informatica e riparazioni a Piombino. Al banco confrontiamo tariffe e costi.' ?>
+                    <?= $isEnglish ? 'Phones, PCs, gaming and energy advice in Piombino. Repairs in our workshop.' : 'Telefonia, PC, gaming, luce e gas a Piombino. Riparazioni in laboratorio.' ?>
                 </p>
 
                 <!-- Contact info -->
@@ -66,9 +66,9 @@ if ($siteLogoUrl === '') {
                 <div>
                     <h3 class="text-xs font-black uppercase tracking-widest mb-4" style="color:var(--c-acc)">Shop</h3>
                     <ul class="space-y-2.5">
-                        <li><a href="/products?cat=componenti" class="text-sm text-muted hover:text-pri transition-colors">Informatica</a></li>
+                        <li><a href="/products?cat=componenti" class="text-sm text-muted hover:text-pri transition-colors"><?= $isEnglish ? 'Computers' : 'Informatica' ?></a></li>
                         <li><a href="/products?cat=smartphone" class="text-sm text-muted hover:text-pri transition-colors">Smartphone</a></li>
-                        <li><a href="/products?cat=gaming" class="text-sm text-muted hover:text-pri transition-colors">Gaming</a></li>
+                        <li><a href="/products?cat=gaming" class="text-sm text-muted hover:text-pri transition-colors"><?= $isEnglish ? 'Gaming PCs' : 'PC e gaming' ?></a></li>
                         <li><a href="/products" class="text-sm text-muted hover:text-pri transition-colors">Tutto il catalogo</a></li>
                     </ul>
                 </div>
@@ -76,11 +76,11 @@ if ($siteLogoUrl === '') {
                     <h3 class="text-xs font-black uppercase tracking-widest mb-4" style="color:var(--c-acc)">Servizi</h3>
                     <ul class="space-y-2.5">
                         <li><a href="/telefonia" class="text-sm text-muted hover:text-pri transition-colors"><?= $isEnglish ? 'Mobile plans &amp; SIMs' : 'Telefonia e SIM' ?></a></li>
+                        <li><a href="/energia" class="text-sm text-muted hover:text-pri transition-colors"><?= $isEnglish ? 'Electricity &amp; gas' : 'Luce e gas' ?></a></li>
                         <li><a href="/teleassistenza" class="text-sm text-muted hover:text-pri transition-colors">Teleassistenza</a></li>
                         <li><a href="<?= $isEnglish ? '/en/repairs' : '/riparazioni' ?>" class="text-sm text-muted hover:text-pri transition-colors"><?= $isEnglish ? 'Contact the workshop' : 'Contatta il laboratorio' ?></a></li>
                         <li><a href="/servizi#assistenza" class="text-sm text-muted hover:text-pri transition-colors">Assistenza PC</a></li>
                         <li><a href="/servizi#connettivita" class="text-sm text-muted hover:text-pri transition-colors">Connettività</a></li>
-                        <li><a href="/servizi#energia" class="text-sm text-muted hover:text-pri transition-colors">Energia</a></li>
                         <li><a href="/servizi#ospitalita" class="text-sm text-muted hover:text-pri transition-colors"><?= $isEnglish ? 'Hospitality' : 'Ospitalità' ?></a></li>
                         <li><a href="/servizi#aziende" class="text-sm text-muted hover:text-pri transition-colors">Business</a></li>
                     </ul>

@@ -63,33 +63,38 @@ final class Offers
     /** Public projection only. Validity is evaluated at read time, without a scheduled job. */
     public function current(string $locale, ?string $operator = null): array
     {
-        if (!in_array($locale, ['it','en'], true) || ($operator !== null && !isset(Operators::all()[$operator]))) return [];
+        $brands=Operators::all();
+        if (!in_array($locale, ['it','en'], true) || ($operator !== null && !isset($brands[$operator]))) return [];
         try {
             $stmt = $this->db->prepare("SELECT * FROM telephony_offers WHERE state='approved'
                 AND approved_by IS NOT NULL AND checked_at IS NOT NULL AND ? BETWEEN valid_from AND valid_until"
-                . ($operator !== null ? ' AND operator_slug=?' : '') . ' ORDER BY valid_until, operator_slug, id');
+                . ($operator !== null ? ' AND operator_slug=?' : '') . ' ORDER BY valid_until, id');
             $stmt->execute($operator === null ? [self::today()] : [self::today(),$operator]);
         } catch (PDOException $e) {
             if ($e->getCode() === '42S02') return []; // The public landing page also works before migration 007.
             throw $e;
         }
-        $items = [];
+        // Keep the shop's operator order, then the earliest deadline for each operator.
+        $byOperator = array_fill_keys(array_keys($brands), []);
         foreach ($stmt as $row) {
+            $slug=$row['operator_slug'];
             $private = ($row['internal_ref'] ?? '') !== '';
-            if ($row['title_'.$locale] === '' || ($private && empty($row['document_verified_at']))
-                || !self::official($row['operator_slug'], $row['source_url'], $private)) continue;
-            $items[] = [
+            if (!isset($brands[$slug]) || $row['title_'.$locale] === '' || ($private && empty($row['document_verified_at']))
+                || !self::official($slug, $row['source_url'], $private)) continue;
+            foreach (self::TEXTS as $field=>$_) {
+                if (!Operators::allowsCopy($slug,$row[$field.'_'.$locale])) continue 2;
+            }
+            $byOperator[$slug][] = [
                 'reference'=>substr(hash('sha256',$row['operator_slug'].'/'.$row['code'].'/'.$row['revision']),0,16),
                 'operator'=>$row['operator_slug'], 'kind'=>$row['kind'], 'title'=>$row['title_'.$locale],
                 'description'=>$row['description_'.$locale], 'requirements'=>$row['requirements_'.$locale],
                 'monthly_cents'=>(int)$row['monthly_cents'], 'upfront_cents'=>(int)$row['upfront_cents'],
                 'months'=>(int)$row['months'], 'total_cents'=>self::total($row),
                 'source_kind'=>$private?'in_store':'website',
-                'source_url'=>$private ? Operators::all()[$row['operator_slug']]['url'] : $row['source_url'],
                 'valid_from'=>$row['valid_from'], 'valid_until'=>$row['valid_until'], 'checked_at'=>$row['checked_at'],
             ];
         }
-        return $items;
+        return array_merge(...array_values($byOperator));
     }
 
     public function listing(array $params): array
@@ -150,6 +155,9 @@ final class Offers
                     || preg_match('/[\x00-\x08\x0b-\x1f\x7f]|<[^>]+>/', $value)) {
                     throw new InvalidArgumentException($label.' ('.$lang.'): inserisci solo testo semplice entro il limite.');
                 }
+                if (!Operators::allowsCopy($operator,$value)) {
+                    throw new InvalidArgumentException('Lascia i link nel campo fonte. Le offerte Vodafone si gestiscono con Fastweb.');
+                }
                 $row[$key] = $value;
                 if ($value !== '') $filled++;
             }
@@ -178,7 +186,7 @@ final class Offers
             }
             foreach (['it','en'] as $lang) foreach (self::TEXTS as $field=>$_) {
                 $text = $row[$field.'_'.$lang];
-                if (stripos($text,$ref)!==false || preg_match('~(?:https?://|www\.|\.(?:pdf|xlsx?|csv|docx?)\b)~i',$text)) {
+                if (stripos($text,$ref)!==false || preg_match('~\.(?:pdf|xlsx?|csv|docx?)\b~i',$text)) {
                     throw new InvalidArgumentException('Rimuovi riferimenti interni, file e collegamenti dai testi pubblici del listino.');
                 }
             }

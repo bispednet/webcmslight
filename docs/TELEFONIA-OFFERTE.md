@@ -9,7 +9,9 @@ e la verifica dei documenti interni. Applicare entrambe per usare il CMS.
 
 ## Nuovi marchi
 
-1. Apri **Gestisci operatori**. Gli otto marchi inclusi sono sempre disponibili.
+1. Apri **Gestisci operatori**. I marchi di base, in ordine,
+   sono TIM, Fastweb, Sky, WINDTRE, iliad, Kena Mobile e Very Mobile.
+   Le richieste Vodafone fanno capo a Fastweb. Non creare una scheda dedicata.
    Inserisci nome, percorso univoco dopo `/telefonia/` e pagina iniziale
    ufficiale HTTPS. Il percorso resta fisso. Verifica la titolarità del sito.
    Il sistema accetta come fonti il dominio indicato e i suoi sottodomini.
@@ -66,9 +68,9 @@ tuo archivio autorizzato.
 
 Prima di approvare, controlla il listino e i testi pubblici, poi conferma
 la verifica del documento. Il CMS memorizza il riferimento e la data della
-verifica. L'API pubblica restituisce `source_kind=in_store` e la pagina
-iniziale ufficiale. Per le offerte online restituisce `source_kind=website`
-con la fonte specifica. La chiave `reference` nel modulo contatti identifica
+verifica. Riferimento interno e collegamento alla fonte restano nel CMS,
+anche per le tariffe ricavate dal web. Per Fastweb è accettata anche una fonte
+Vodafone. La chiave `reference` nel modulo contatti identifica
 la revisione pubblica e cambia dopo una nuova approvazione.
 
 ## Dalla proposta al negozio
@@ -174,6 +176,9 @@ Altre prove sul laboratorio con Playwright, axe-core, Chrome, Firefox e WebKit
 php scripts/test-ai-telephony.php
 php scripts/dev/test-telephony-devices.php
 node scripts/dev/test-telephony-ui.cjs
+node scripts/dev/test-storefront.cjs
+node scripts/test-ai-links.cjs
+php scripts/test-provider-links.php
 node scripts/dev/test-price-lists.cjs
 ```
 

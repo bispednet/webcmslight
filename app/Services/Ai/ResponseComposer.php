@@ -12,6 +12,33 @@ final class ResponseComposer
         $this->guard = new ResponseStyleGuard();
     }
 
+    /** A first question for in-store sales. Leave repairs, urgent cases and handoffs to the planner. */
+    public static function consultation(array $lead, string $locale): ?string
+    {
+        $en = $locale === 'en';
+        if (!empty($lead['handoff_requested']) || !empty($lead['callback_requested']) || ($lead['urgency'] ?? '') === 'alta') return null;
+        $sector = $lead['detected_sector'] ?? '';
+        if ($sector === 'informatica' && ($lead['it_request'] ?? '') === 'new_pc') {
+            $path = $en ? '/en/contact?topic=Preventivo+prodotto' : '/contatti?topic=Preventivo+prodotto';
+            if (!empty($lead['usage_context']['gaming'])) {
+                return $en ? "At Bisped we can quote a gaming PC to suit your monitor. Which games do you play most? {$path}"
+                    : "Da Bisped prepariamo un preventivo per un PC da gioco adatto al tuo monitor. A cosa giochi più spesso? {$path}";
+            }
+            return $en ? "At Bisped we can prepare a PC quote. Which applications do you need to run? {$path}"
+                : "Al banco Bisped possiamo prepararti un preventivo per il PC. Quali programmi usi di più? {$path}";
+        }
+        if ($sector === 'energia_amministrativo' && ($lead['trigger'] ?? '') !== 'voltura_subentro') {
+            $path = $en ? '/en/appointments?service_type=Energia' : '/appuntamenti?service_type=Energia';
+            if (empty($lead['commodity'])) {
+                return $en ? "Bring your latest bill to Bisped for an in-store review. Is it for gas, electricity or both? {$path}"
+                    : "Porta l’ultima bolletta al banco Bisped per una verifica. Parliamo di luce, gas o entrambi? {$path}";
+            }
+            return $en ? "At Bisped we can review usage and fixed charges on your latest bill. Would you like an in-store appointment? {$path}"
+                : "Al banco Bisped leggiamo insieme consumi e costi fissi dell’ultima bolletta. Vuoi fissare un appuntamento? {$path}";
+        }
+        return null;
+    }
+
     public function compose(ConversationMemory $memory, array $plan): string
     {
         $response = match ($plan['action']) {

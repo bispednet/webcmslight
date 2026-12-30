@@ -33,8 +33,8 @@ return (static function (): array {
             'label' => $en ? 'Gaming' : 'Gaming',
             'title' => $en ? 'Custom PCs' : 'PC su misura',
             'text' => $en
-                ? 'Tell us your games, monitor and budget. We’ll compare two builds.'
-                : 'Indicaci giochi, monitor e budget. Confrontiamo due configurazioni.',
+                ? 'Tell us about your games, monitor and budget for a custom PC.'
+                : 'Indicaci giochi, monitor e budget per il tuo PC.',
             'path' => '/contatti?topic=Preventivo%20prodotto',
             'cta' => $en ? 'Get a quote' : 'Chiedi un preventivo',
         ],
@@ -63,8 +63,8 @@ return (static function (): array {
             'label' => $en ? 'Energy' : 'Energia',
             'title' => $en ? 'Electricity and gas' : 'Luce e gas',
             'text' => $en
-                ? 'Bring a bill to the shop to compare usage and fixed charges.'
-                : 'Porta la bolletta in negozio per confrontare consumi e costi fissi.',
+                ? 'Bring a bill and we’ll explain your usage and fixed charges.'
+                : 'Porta la bolletta. Ti spieghiamo consumi e costi fissi.',
             'path' => '/appuntamenti?service_type=Energia',
             'cta' => $en ? 'Book a visit' : 'Prenota in negozio',
         ],

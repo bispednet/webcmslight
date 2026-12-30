@@ -38,16 +38,32 @@ $base=[
     'source_url'=>'https://www.tim.it/fixture','valid_from'=>$today,'valid_until'=>$today,
 ];
 $yes=['in_store'=>'1','verified'=>'1','terms'=>'1'];
-foreach (Operators::all() as $slug=>$brand) {
-    $host=$brand['domains'][0];
-    $check(Offers::official($slug,'https://'.$host.'/test') && Offers::official($slug,'https://www.'.$host.'/test'),'official host');
-    $check(!Offers::official($slug,'https://no'.$host.'/test'),'domain boundary');
+$expected=['tim'=>'TIM','fastweb'=>'Fastweb','sky'=>'Sky','windtre'=>'WINDTRE','iliad'=>'iliad','kena'=>'Kena Mobile','very-mobile'=>'Very Mobile'];
+$check(array_map(static fn(array $item)=>$item['name'],Operators::all())===$expected,'store order and seven distinct brands');
+foreach (['it','en'] as $lang) {
+    $check(!Guides::for('vodafone',$lang) && Operators::path($lang,'vodafone')===Operators::path($lang),'no retired brand page');
+    foreach (array_keys($expected) as $slug) {
+        $guide=Guides::for($slug,$lang);
+        $check(str_contains($guide['advice'],'Piombino') && substr_count(implode(' ',array_intersect_key($guide,Operators::FIELDS)),'Vodafone')===($slug==='fastweb'?1:0),
+            'local guide and single Fastweb mention');
+    }
 }
+foreach (Operators::all() as $slug=>$brand) {
+    foreach ($brand['domains'] as $host) {
+        $check(Offers::official($slug,'https://'.$host.'/test') && Offers::official($slug,'https://www.'.$host.'/test'),'official host');
+        $check(!Offers::official($slug,'https://no'.$host.'/test'),'domain boundary');
+    }
+}
+$partnerSource='https://www.vodafone.it/fixture';
+$check(Offers::official('fastweb',$partnerSource) && !Offers::official('vodafone',$partnerSource)
+    && !Offers::official('fastweb','https://vodafone.it.example.org/fixture'),'secondary source bound to Fastweb');
+$reject(fn()=> $service->import([['operator_slug'=>'vodafone','source_url'=>$partnerSource]+$base],true));
 foreach (['http://www.tim.it/test','https://tim.it/','https://tim.it.other.example/test','https://vodafone.it/test',
     'https://user@tim.it/test','https://tim.it:8443/test'] as $url) $reject(fn()=>Offers::normalize(['source_url'=>$url]+$base));
 foreach ([['monthly_cents'=>1.5],['monthly_cents'=>-1],['months'=>0],['months'=>121],['requirements_it'=>''],
     ['description_en'=>''],['valid_from'=>'2027-02-29'],['valid_until'=>$yesterday],['kind'=>'installment','months'=>1],
-    ['kind'=>'installment','monthly_cents'=>0],['title_it'=>'<b>Prova</b>'],['operator_slug'=>'unknown']] as $fields) {
+    ['kind'=>'installment','monthly_cents'=>0],['title_it'=>'<b>Prova</b>'],['operator_slug'=>'unknown'],
+    ['description_en'=>'See https://www.tim.it/fixtures'],['title_it'=>'Vodafone']] as $fields) {
     $reject(fn()=>Offers::normalize($fields+$base));
 }
 $check($service->import([$base])['created']===1 && !$service->listing([])['items'],'dry run');
@@ -62,7 +78,8 @@ $service->decide($id,1,7,'approve',$yes);
 $it=$service->current('it','tim')[0];
 $check((bool)preg_match('/\A[0-9a-f]{16}\z/',$it['reference']) && $it['reference']===$service->current('en','tim')[0]['reference'],'stable reference for approved revision');
 $check($it['total_cents']===16042 && $it['title']===$base['title_it'] && $it['valid_until']===$today,'inclusive Rome dates and cents');
-$check(!array_intersect(['id','code','approved_by','feed_hash'],array_keys($it)),'public projection');
+$check(!array_intersect(['id','code','approved_by','feed_hash','source_url','internal_ref'],array_keys($it))
+    && !str_contains(json_encode($it),'tim.it'),'public projection');
 $check($service->current('en')[0]['title']===$base['title_en'] && !$service->current('fr')
     && !$service->current('it','sky') && !$service->current('it','unknown'),'language and operator filters');
 $reject(fn()=> $service->decide($id,1,7,'withdraw',[]));
@@ -101,16 +118,18 @@ $brand=[
     'services_en'=>'Phones', 'question_en'=>'Which plan?', 'advice_en'=>'Compare prices.', 'bring_en'=>'Bring a bill.',
 ];
 foreach ([['slug'=>'tim'],['slug'=>'bad/name'],['name'=>'Very Mobile'],['url'=>'http://example.org'],
+    ['slug'=>'vodafone'],['slug'=>'voda-fone-it'],['name'=>'Vodafone Italia'],['name'=>'VODA FONE'],
+    ['url'=>'https://offerte.vodafone.it/'],['services_it'=>'Vodafone'],['advice_en'=>'Visit www.fixture-mobile.it'],
     ['url'=>'https://127.0.0.1/'],['url'=>'https://www.fixture-mobile.it/private'],
     ['url'=>'https://promo.iliad.it/'],['url'=>'https://intranet.lan/'],['needs'=>[]],['needs'=>['bad']],
     ['advice_en'=>''],['question_it'=>'<b>HTML</b>']] as $fields) {
     $reject(fn()=>Operators::save($db,$fields+$brand,7));
 }
 $key=Operators::save($db,$brand,7);
-$check(count(Operators::all())===8 && !Guides::for($key,'it'),'draft hidden');
+$check(array_keys(Operators::all())===array_keys($expected) && !Guides::for($key,'it'),'draft hidden');
 $live=['operator_action'=>'active','operator_revision'=>1]+$brand;
 Operators::save($db,$live,7);
-$check(count(Operators::all())===9 && Operators::all()[$key]['domains']===['fixture-mobile.it'],'published custom operator');
+$check(array_keys(Operators::all())===[...array_keys($expected),$key] && Operators::all()[$key]['domains']===['fixture-mobile.it'],'custom operator last');
 $check(Guides::for($key,'it')['services']==='Telefonia' && Guides::for($key,'en')['question']==='Which plan?'
     && Guides::for($key,'it')['needs']===['sim','telefono'],'localized guides and needs');
 $check(\App\Support\I18n::localizedUrl('/telefonia/'.$key,'en')==='/en/mobile-services/'.$key,'localized path');
@@ -128,10 +147,10 @@ $internal=(int)$db->query("SELECT id FROM telephony_offers WHERE code='private-t
 $reject(fn()=> $service->decide($internal,1,7,'approve',$yes));
 $service->decide($internal,1,7,'approve',['document_verified'=>'1']+$yes);
 $visible=$service->current('en',$key)[0];
-$check($visible['source_kind']==='in_store' && $visible['source_url']===$brand['url']
+$check($visible['source_kind']==='in_store' && !array_key_exists('source_url',$visible) && !str_contains(json_encode($visible),'fixture-mobile.it')
     && !str_contains(json_encode($visible),'LISTINO-76') && !isset($visible['internal_ref']),'private reference excluded');
 Operators::save($db,['operator_action'=>'suspended','operator_revision'=>2]+$brand,7);
-$check(count(Operators::all())===8 && !Guides::for($key,'en') && !$service->current('en',$key),'suspension');
+$check(array_keys(Operators::all())===array_keys($expected) && !Guides::for($key,'en') && !$service->current('en',$key),'suspension');
 Operators::save($db,['operator_revision'=>3]+$live,7);
 $check(!$service->current('it',$key) && $service->find($internal)['document_verified_at']===null,'fresh approval required');
 $public=['source_url'=>'https://www.fixture-mobile.it/plan','internal_ref'=>'']+$private;
@@ -185,6 +204,14 @@ try {
         && str_contains($list,'Bozze · 23') && str_contains($list,'entro 7 giorni · 2'),'list controls and counts');
     $check(str_contains($render($filter+['page'=>2]),'rel="prev"')
         && str_contains($render(['operator'=>'sky','state'=>'expired']),'Nessuna offerta per questi filtri.'),'second page and empty state');
+    $fid=$service->draft(['operator_slug'=>'fastweb','source_url'=>$partnerSource,'valid_until'=>$day(12)]+$base,7);
+    $service->decide($fid,1,7,'approve',$yes);
+    $check(array_column($service->current('it'),'operator')===['fastweb','sky','sky','sky'],'offer order follows the store, not dates across brands');
+    $check($service->find($fid)['source_url']===$partnerSource && !str_contains(json_encode($service->current('en')),'vodafone.it'),
+        'secondary source kept only for staff');
+    $db->prepare("UPDATE telephony_offers SET operator_slug='vodafone' WHERE id=?")->execute([$fid]);
+    $check(!$service->current('it','vodafone') && array_column($service->current('en'),'operator')===['sky','sky','sky'],
+        'legacy rows do not create a standalone offer or duplicate');
 } finally {
     session_destroy();
 }

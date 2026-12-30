@@ -103,7 +103,9 @@ final class LeadExtractor
             $data['it_request'] = 'upgrade_component';
         } elseif (preg_match('/ripar|assist|non funziona|rotto|schermo rotto/u', $text)) {
             $data['it_request'] = 'repair';
-        } elseif (preg_match('/nuovo (?:pc|computer|notebook|laptop)|acquistare? (?:un )?(?:pc|computer|notebook)/u', $text)) {
+        } elseif (preg_match('/\b(?:pc|computer|notebook|laptop)\b/u', $text)
+            && preg_match('/\b(?:nuovo|acquist\w*|compr\w*|preventivo|cerco|vorrei|assembl\w*|configurazione|prezz[oi]|quanto costa|offert[ae]|quote|buy|new|build|how much|price)\b|^(?:gaming pc|pc (?:da )?gaming)\s*[?.!]?$/u', $text)
+            && !preg_match('/\b(?:scalda|temperatura|lento|blocca|problema|guasto|non si accende|virus|crash|lag|ping)\b/u', $text)) {
             $data['it_request'] = 'new_pc';
         }
 
@@ -113,7 +115,9 @@ final class LeadExtractor
         // Gaming context (positive)
         if (preg_match('/\b(gioc[aoe]|gaming|ping|lag|\bms\b|partite online)\b/u', $text)) {
             $data['usage_context']['gaming'] = true;
-            $data['pain_points']['stabilita_ping'] = true;
+            if ($evidence['sector'] === 'tlc' || preg_match('/\b(?:ping|lag|latenza)\b/u', $text)) {
+                $data['pain_points']['stabilita_ping'] = true;
+            }
         }
 
         // Gaming correction (explicit denial)
@@ -314,8 +318,10 @@ final class LeadExtractor
 
     private function extractEnergy(string $text, array &$data): void
     {
-        if (preg_match('/\b(luce|gas|energia|bollett)/u', $text)) {
-            $data['commodity'] = str_contains($text, 'gas') && str_contains($text, 'luce') ? 'luce_gas' : (str_contains($text, 'gas') ? 'gas' : 'luce');
+        $electricity = preg_match('/\b(?:luce|corrente|elettricit[àa]|electricity|kwh)\b/u', $text);
+        $gas = preg_match('/\bgas\b/u', $text);
+        if ($electricity || $gas) {
+            $data['commodity'] = $electricity && $gas ? 'luce_gas' : ($gas ? 'gas' : 'luce');
         }
         if (preg_match('/voltura|subentro|pratica/u', $text)) {
             $data['trigger'] = 'voltura_subentro';
@@ -340,6 +346,7 @@ final class LeadExtractor
                     'phone_installments' => 'Valutazione telefono a rate',
                     'portability' => 'Verifica portabilità numero',
                     'mobile_plan' => 'Confronto tariffe telefoniche',
+                    'mobile_brands' => 'Consulenza operatori al banco',
                     'current_network' => 'Verifica alternative alla rete attuale',
                     default => 'Informazioni telefonia',
                 };
@@ -412,7 +419,7 @@ final class LeadExtractor
                 return 'Riparazione o assistenza dispositivo';
             }
             if ($itReq === 'new_pc') {
-                return 'Acquisto nuovo PC/notebook';
+                return !empty($data['usage_context']['gaming']) ? 'Preventivo PC gaming' : 'Acquisto nuovo PC/notebook';
             }
 
             return 'Assistenza tecnica dispositivo';

@@ -36,7 +36,8 @@ if ($metaPixelId === '' && preg_match('/^\d{6,22}$/D', $layoutSettings['marketin
 
 $siteName = $layoutSettings['site_name'] ?? 'Bisped';
 $seoBaseTitle = $layoutSettings['seo_meta_title'] ?? $siteName;
-$isTelephony = $contentTemplate === 'public/telephony-content';
+$isTelephony = in_array($contentTemplate, ['public/telephony-content','public/energy-content'], true);
+$isShopOverview = in_array($contentTemplate, ['public/home-content','public/servizi-content'], true);
 $pageTitle = isset($title) && $title !== '' ? $title . ' | ' . ($isTelephony?'Bisped':$seoBaseTitle) : $seoBaseTitle;
 $metaDescription = isset($metaDescription) && $metaDescription !== ''
     ? (string)$metaDescription
@@ -47,6 +48,21 @@ $seoSocialTitle = isset($seoSocialTitle) && $seoSocialTitle !== ''
 $seoSocialDescription = isset($seoSocialDescription) && $seoSocialDescription !== ''
     ? (string)$seoSocialDescription
     : ($layoutSettings['seo_social_description'] ?? $metaDescription);
+// Keep explicit CMS metadata. Replace generic defaults only on the storefront.
+if ($contentTemplate==='public/home-content') {
+    $enHome=I18n::currentLocale()==='en';
+    $defaults=['',$siteName,'Bisped Piombino | Computer, smartphone, gaming e assistenza tecnica'];
+    if (in_array($seoBaseTitle,$defaults,true)) {
+        $pageTitle=$enHome?'Bisped Piombino | Mobile, PCs, gaming and energy':'Bisped Piombino | Telefonia, PC, gaming ed energia';
+    }
+    $defaultCopy=['','Informatica · Smartphone · Gaming · Assistenza · Piombino','Informatica, telefonia e assistenza tecnica'];
+    if (in_array($metaDescription,$defaultCopy,true)) {
+        $metaDescription=$enHome?'Visit Bisped in Piombino for SIMs, smartphones, custom computers, gaming and repairs. Get advice on home internet, electricity and gas.'
+            :'A Piombino trovi SIM, smartphone, PC assemblati e da gaming, assistenza in laboratorio e consulenza su fibra, luce e gas. Prenota da Bisped.';
+    }
+    if (in_array($seoSocialTitle,$defaults,true)) $seoSocialTitle=$pageTitle;
+    if (in_array($seoSocialDescription,$defaultCopy,true)) $seoSocialDescription=$metaDescription;
+}
 $articlePage = !empty($isBlogArticle);
 $seoTwitterDescription = ($articlePage || $isTelephony) ? $seoSocialDescription : $layoutSettings['seo_twitter_description'] ?? $seoSocialDescription;
 $seoTelegramDescription = ($articlePage || $isTelephony) ? $seoSocialDescription : $layoutSettings['seo_telegram_description'] ?? $seoSocialDescription;
@@ -201,12 +217,17 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
     <link rel="icon" href="<?= htmlspecialchars($faviconPath, ENT_QUOTES, 'UTF-8'); ?>">
     <link rel="apple-touch-icon" href="<?= htmlspecialchars($faviconPath, ENT_QUOTES, 'UTF-8'); ?>">
     <link rel="stylesheet" href="/assets/fonts/public.css?v=1">
-    <link rel="stylesheet" href="/assets/css/utilities.css?v=mobile-1">
+    <link rel="stylesheet" href="/assets/css/utilities.css?v=retail-1">
     <link rel="stylesheet" href="/assets/css/app.css?v=frontend-2">
     <link rel="stylesheet" href="/assets/css/ai-concierge.css?v=frontend-2">
+    <?php if ($isShopOverview || $isTelephony): ?>
+        <link rel="stylesheet" href="/assets/css/provider-marks.css?v=2">
+    <?php endif ?>
+    <?php if ($isShopOverview): ?>
+        <link rel="stylesheet" href="/assets/css/home.css?v=1">
+    <?php endif ?>
     <?php if ($isTelephony): ?>
-        <link rel="stylesheet" href="/assets/css/telephony.css?v=2">
-        <script defer src="/assets/js/telephony.js?v=2"></script>
+        <link rel="stylesheet" href="/assets/css/telephony.css?v=3">
     <?php endif ?>
     <script type="module" src="/assets/js/animate.js?v=frontend-2" defer></script>
     <?php if ($isAdmin && $adminCsrf): ?>
@@ -259,7 +280,7 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
     ]); ?>
 
     <?php View::renderPartial('partials/ai-concierge-widget', compact('isEnglish')); ?>
-    <script src="/assets/js/ai-concierge.js?v=frontend-2" defer></script>
+    <script src="/assets/js/ai-concierge.js?v=retail-1" defer></script>
 
     <!-- Back nav: trasforma il primo eyebrow di pagina in una freccia "indietro" cliccabile -->
     <script>

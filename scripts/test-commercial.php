@@ -25,13 +25,13 @@ try {
         'url'=>'https://example.org/'.$topic,'content'=>'Piano di prova per clienti idonei a 9 euro al mese.',
         'valid_from'=>date('Y-m-d\TH:i',time()+3600),'valid_until'=>date('Y-m-d\TH:i',time()+7200)];
     $id=$kb->draft($doc);
-    $ask=fn()=>str_contains((string)$kb->answer("offerte $topic",'it'),'example.org');
+    $ask=fn()=>str_contains((string)$kb->answer("offerte $topic",'it'),$topic);
     $hash=fn()=>$db->query("SELECT content_hash FROM ai_knowledge_sources WHERE id=$id")->fetchColumn();
     $check(!$ask() && $kb->draft($doc)===$id,'Bozza identica ignorata e invisibile');
     $kb->review($id,$hash(),1,true);
     $check(!$ask(),'Prima della validità');
     $db->exec("UPDATE knowledge_reviews SET valid_from=NOW()-INTERVAL 1 HOUR WHERE source_id=$id");
-    $check($ask() && !str_contains($kb->answer("offers $topic",'en'),'example.org'),'Fonte approvata con lingua corretta');
+    $check($ask() && !str_contains($kb->answer("offers $topic",'en'),$topic),'Fonte approvata con lingua corretta');
     $db->exec("UPDATE knowledge_reviews SET valid_until=NOW() WHERE source_id=$id");
     $check(!$ask(),'Scadenza esclusiva');
     $doc['valid_from']=date('Y-m-d\TH:i',time()-3600);
@@ -51,7 +51,8 @@ try {
     $session=bin2hex(random_bytes(16));
     $cid=$chat->bootstrap($session,'it',['entry_url'=>'https://example.org/test?private=yes'])['conversation_id'];
     $res=$chat->advance($cid,$session,"Offerte $topic",null);
-    $check(str_contains($res['reply'],'example.org'),'Chat senza provider con risposta verificata');
+    $check(str_contains($res['reply'],$topic) && str_contains($res['reply'],$doc['content']) && !str_contains($res['reply'],'example.org'),
+        'Chat con fonte verificata senza esporre il link esterno');
     $kb->review($id,$hash(),1,false);
     $check(!$ask(),'Ritiro di tutte le fonti');
     $chat->advance($cid,$session,'fibra 3331234567 primo@example.invalid',null);

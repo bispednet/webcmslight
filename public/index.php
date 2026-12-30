@@ -6,7 +6,7 @@ if (PHP_SAPI !== 'cli') {
     header_remove('X-Powered-By');
     $pathLocale = (($_GET['lang'] ?? '') === 'it')
         ? 'it'
-        : (str_starts_with($requestPath, '/en') ? 'en' : (str_starts_with($requestPath, '/it') ? 'it' : null));
+        : (($requestPath==='/en' || str_starts_with($requestPath, '/en/')) ? 'en' : (str_starts_with($requestPath, '/it') ? 'it' : null));
     if ($pathLocale !== null && !in_array(rtrim($requestPath, '/'), ['/riparazioni', '/en/repairs'], true)) {
         setcookie('bisped_locale', $pathLocale, [
             'expires' => time() + 31536000,
@@ -40,6 +40,7 @@ require dirname(__DIR__) . '/app/bootstrap.php';
 // Keep old public language links usable after the canonical route change.
 if (in_array($_SERVER['REQUEST_METHOD'], ['GET','HEAD'],true)) {
     $historical = [
+        '/telefonia/vodafone'=>'/telefonia/fastweb', '/en/mobile-services/vodafone'=>'/en/mobile-services/fastweb',
         '/en/contatti'=>'/en/contact', '/en/servizi'=>'/en/services', '/en/azienda'=>'/en/company',
         '/en/recesso'=>'/en/withdrawal', '/en/appuntamenti'=>'/en/appointments', '/en/dove'=>'/en/find-us',
         '/en/sostenibilita'=>'/en/sustainability', '/en/teleassistenza'=>'/en/remote-support',
@@ -97,6 +98,10 @@ $router->get('/dove', [PageController::class, 'dove']);
 $router->get('/dove-siamo', [PageController::class, 'dove']);
 $router->get('/en/find-us', [PageController::class, 'dove']);
 $router->get('/dove/', [PageController::class, 'dove']);
+foreach (['/energia','/en/energy'] as $base) {
+    $router->get($base, [\App\Controllers\EnergyController::class, 'index']);
+    $router->get($base.'/', [\App\Controllers\EnergyController::class, 'index']);
+}
 foreach (['/telefonia','/en/mobile-services'] as $base) {
     $router->get($base, [\App\Controllers\TelephonyController::class, 'index']);
     $router->get($base.'/{slug}', [\App\Controllers\TelephonyController::class, 'index']);

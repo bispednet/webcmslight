@@ -11,8 +11,8 @@ $title=$brand?$brand['name'].' a Piombino · '.$guide['services']:$topic.($en?' 
 if ($brand && $en) $title=$brand['name'].' in Piombino · '.$guide['services'];
 $metaDescription=$brand
     ? $guide['question'].' '.$guide['advice']
-    : ($en?'Compare phone plans, SIMs, instalments, smartwatches, home internet, streaming and energy with our team in Piombino.'
-        :'SIM, cambio gestore, smartphone a rate, smartwatch e accessori. A Piombino confrontiamo anche fibra, Smart TV, streaming e bollette.');
+    : ($en?'Visit Bisped in Piombino for SIMs, switching, phone instalments, smartwatches, broadband and TV.'
+        :'SIM e cambio gestore, smartphone a rate, smartwatch e accessori. Da Bisped a Piombino trovi anche fibra, Smart TV e streaming.');
 $crumbs=[['name'=>'Bisped','item'=>'https://bisped.net'.($en?'/en/':'/')],['name'=>$topic,'item'=>'https://bisped.net'.$hub]];
 if ($brand) $crumbs[]=['name'=>$brand['name'],'item'=>$canonical];
 foreach ($crumbs as $i=>&$crumb) $crumb+=['@type'=>'ListItem','position'=>$i+1];

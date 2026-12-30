@@ -9,6 +9,7 @@ use App\Services\Telephony\Operators;
 $en = \App\Support\I18n::currentLocale() === 'en';
 $services = require __DIR__ . '/partials/service-offers.php';
 $mobileHref = htmlspecialchars(Campaigns::carry(Operators::path($en ? 'en' : 'it')), ENT_QUOTES, 'UTF-8');
+$energyHref = htmlspecialchars(Campaigns::carry($en ? '/en/energy' : '/energia'), ENT_QUOTES, 'UTF-8');
 $icons = [
     'PC' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0H3"/>',
     'WF' => '<path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 0 1 7.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 0 1 1.06 0Z"/>',
@@ -30,13 +31,20 @@ $icons = [
         <h1 class="max-w-4xl font-display text-4xl font-black tracking-tight md:text-5xl" style="color:var(--c-acc)">
             <?= $en ? 'How can we help?' : 'Come possiamo aiutarti?' ?>
         </h1>
-        <p class="mt-3 max-w-3xl text-base leading-7" style="color:var(--c-muted)">
-            <?= $en ? 'Switching networks or choosing a phone? Compare SIM plans, instalments and total costs with us in store.' : 'Cambi gestore o smartphone? Al banco confrontiamo tariffe SIM, rate e costi totali.' ?>
-        </p>
-        <div class="mt-5 flex flex-wrap items-center gap-4">
-            <a href="<?= $mobileHref ?>" class="btn-primary"><?= $en ? 'Phones &amp; SIMs' : 'Telefonia e SIM' ?></a>
-            <a href="<?= $mobileHref ?>#consiglio" class="text-sm font-bold underline" style="color:var(--c-link)"><?= $en ? 'Ask for advice' : 'Chiedi un consiglio' ?> →</a>
-        </div>
+        <nav class="shop-choices shop-choices--services" aria-label="<?= $en ? 'Shop advice' : 'Consulenza in negozio' ?>">
+            <a href="<?= $mobileHref ?>">
+                <strong><?= $en ? 'Mobile plans' : 'Telefonia' ?></strong>
+                <span><?= $en ? 'SIMs and switching networks' : 'SIM e cambio gestore' ?></span>
+            </a>
+            <a href="<?= htmlspecialchars(Campaigns::carry($en ? '/en/products' : '/products'), ENT_QUOTES, 'UTF-8') ?>">
+                <strong><?= $en ? 'PCs &amp; gaming' : 'PC e gaming' ?></strong>
+                <span><?= $en ? 'Computer catalog' : 'Catalogo informatica' ?></span>
+            </a>
+            <a href="<?= $energyHref ?>">
+                <strong><?= $en ? 'Electricity &amp; gas' : 'Luce e gas' ?></strong>
+                <span><?= $en ? 'Help with your bill' : 'Leggiamo la bolletta' ?></span>
+            </a>
+        </nav>
     </section>
 
     <!-- Service cards -->
@@ -69,6 +77,9 @@ $icons = [
                             <a class="underline" href="/media/bisped/guida-ospitalita.pdf"><?= $en ? 'Hospitality guide (PDF)' : 'Guida per l’ospitalità (PDF)' ?></a>
                         <?php elseif ($code === 'NU'): ?>
                             <a class="underline" href="<?= $mobileHref ?>#dispositivi"><?= $en ? 'Phones and accessories' : 'Smartphone e accessori' ?></a>
+                            <a class="underline" href="<?= $mobileHref ?>#consiglio"><?= $en ? 'Mobile advice' : 'Consiglio telefonia' ?></a>
+                        <?php elseif ($code === 'EN'): ?>
+                            <a class="underline" href="<?= $energyHref ?>"><?= $en ? 'Energy advice' : 'Consulenza energia' ?></a>
                         <?php elseif ($code === 'WF'): ?>
                             <a class="underline" href="<?= htmlspecialchars(Campaigns::carry(Operators::path($en ? 'en' : 'it', 'sky')), ENT_QUOTES, 'UTF-8') ?>"><?= $en ? 'TV and streaming' : 'TV e streaming' ?></a>
                         <?php endif; ?>
@@ -164,7 +175,7 @@ $icons = [
                     </div>
                     <h3 class="text-xs font-black uppercase tracking-widest" style="color:var(--bisped-red)"><?= $en ? 'AI advice' : 'Consulenza AI' ?></h3>
                 </div>
-                <p class="text-sm leading-6" style="color:var(--c-muted)"><?= $en ? 'Compare costs and time saved on one task.' : 'Confronta costi e tempo risparmiato su un’attività.' ?></p>
+                <p class="text-sm leading-6" style="color:var(--c-muted)"><?= $en ? 'Estimate the time and cost of one task.' : 'Valuta tempi e costi di una singola attività.' ?></p>
             </article>
 
         </div>

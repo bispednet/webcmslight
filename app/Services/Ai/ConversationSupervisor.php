@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Services\Ai;
 
+use App\Services\Marketing\StoreCopy;
+
 final class ConversationSupervisor
 {
     private LeadExtractor $extractor;
@@ -53,9 +55,10 @@ final class ConversationSupervisor
         // 1. Extract from current message
         $existingData = json_decode((string)($conversation['structured_data'] ?? '{}'), true) ?: [];
         $extracted = $this->extractor->extract($message, $existingData);
+        $consultation = !$memory->usefulTurnCount ? ResponseComposer::consultation($extracted, $locale) : null;
 
         // 2. Optionally enrich with LLM if available and sector unclear
-        if ($verified === null && !$this->isMobileTurn($extracted) && $this->analyzer && ($memory->mainSector === null || $memory->mainSector === 'guidance')) {
+        if ($verified === null && $consultation === null && !$this->isMobileTurn($extracted) && $this->analyzer && ($memory->mainSector === null || $memory->mainSector === 'guidance')) {
             $enriched = $this->analyzer->enrich($message, $extracted);
             $extracted = array_merge($extracted, $enriched);
         }
@@ -93,7 +96,9 @@ final class ConversationSupervisor
 
         // 9. Compose customer-visible reply
         // handleTurn is never called for the initial greeting (that's supervisor->greeting())
-        if ($verified !== null) {
+        if ($plan['action'] === 'handoff' && $memory->handoffExplicitlyRequested) {
+            $customerMessage = $this->composer->composeHandoff($memory, $plan);
+        } elseif ($verified !== null && !StoreCopy::redirectsAway($verified)) {
             $customerMessage = $verified;
         } elseif ($correctionField && $correctionField !== 'repetition') {
             $customerMessage = $this->repair->repairMessage($correctionField, $memory);
@@ -101,6 +106,8 @@ final class ConversationSupervisor
             $customerMessage = $this->composer->composeHandoff($memory, $plan);
         } elseif ($this->isMobileTurn($extracted)) {
             $customerMessage = TelephonyIntent::guidance($memory->facts['request_type'], $locale, $memory->usefulTurnCount, $memory->facts);
+        } elseif ($consultation !== null) {
+            $customerMessage = $consultation;
         } else {
             // Try LLM-based response with Bisped business context first
             $customerMessage = $this->composeLlmResponse($memory, $plan, $message);
@@ -208,7 +215,8 @@ final class ConversationSupervisor
             // Validate: must be plain text, not JSON, not empty
             $text = trim($raw);
             if (preg_match('/€|\beuro\b|[0-9]+[,.]?[0-9]*\s*(?:gb|giga|%|eur)|in stock|disponibile in negozio|\bpromozion|rivenditor[ei] autorizzat|assistenza ufficiale|risparmio garantito|finanziamento approvato/iu',$text)
-                || TelephonyIntent::mentionsOtherNetwork($text)
+                || TelephonyIntent::mentionsOtherNetwork($text) || StoreCopy::redirectsAway($text)
+                || preg_match('/\bvodafone\b/iu', $text)
                 || str_starts_with($text, '{') || str_starts_with($text, '[')) {
                 return null;
             }

@@ -7,7 +7,7 @@ use InvalidArgumentException;
 use PDO;
 use PDOException;
 
-/** Confirmed retail contacts. The link is a reference, never proof that a plan is available in store. */
+/** In-store order. URLs and host names are for internal source validation only. */
 final class Operators
 {
     public const FIELDS = ['services'=>'Servizi', 'question'=>'Domanda', 'advice'=>'Consiglio', 'bring'=>'Cosa portare'];
@@ -18,13 +18,12 @@ final class Operators
 
     private const BRANDS = [
         'tim'=>['TIM','https://www.tim.it/',['tim.it']],
+        'fastweb'=>['Fastweb','https://www.fastweb.it/',['fastweb.it','vodafone.it']],
+        'sky'=>['Sky','https://www.sky.it/',['sky.it']],
         'windtre'=>['WINDTRE','https://www.windtre.it/',['windtre.it']],
         'iliad'=>['iliad','https://www.iliad.it/',['iliad.it']],
         'kena'=>['Kena Mobile','https://www.kenamobile.it/',['kenamobile.it']],
         'very-mobile'=>['Very Mobile','https://verymobile.it/',['verymobile.it']],
-        'fastweb'=>['Fastweb','https://www.fastweb.it/',['fastweb.it']],
-        'sky'=>['Sky','https://www.sky.it/',['sky.it']],
-        'vodafone'=>['Vodafone','https://www.vodafone.it/',['vodafone.it']],
     ];
 
     public static function all(): array
@@ -88,6 +87,13 @@ final class Operators
             || $domain===$host || str_ends_with($domain,'.'.$host) || str_ends_with($host,'.'.$domain);
     }
 
+    /** Keep website references in the CMS and Vodafone on the Fastweb page only. */
+    public static function allowsCopy(string $slug,string $text): bool
+    {
+        return !preg_match('~(?:https?://|www\.)~i',$text)
+            && ($slug==='fastweb' || !str_contains(preg_replace('/[^a-z]/','',strtolower($text)),'vodafone'));
+    }
+
     public static function normalize(array $input): array
     {
         $text = static function(string $key,int $max) use ($input): string {
@@ -116,13 +122,22 @@ final class Operators
             throw new InvalidArgumentException('Scegli un dominio ufficiale pubblico e specifico dell’operatore.');
         }
         $row=['slug'=>$slug,'name'=>$name,'url'=>'https://'.$host.'/','base_host'=>$base];
+        foreach ([$slug,$name,$base] as $value) {
+            if (!self::allowsCopy($slug,$value)) {
+                throw new InvalidArgumentException('Usa un marchio distinto e senza link nel nome. Le offerte Vodafone si gestiscono con Fastweb.');
+            }
+        }
         foreach (self::BRANDS as $key=>[$brand,,$domains]) {
             foreach ($domains as $domain) {
                 if (self::conflict($row,$key,$brand,$domain)) throw new InvalidArgumentException('Nome, percorso o dominio già usato da un marchio incluso.');
             }
         }
         foreach (['it','en'] as $lang) {
-            foreach (self::LIMITS as $field=>$limit) $row[$field.'_'.$lang]=$text($field.'_'.$lang,$limit);
+            foreach (self::LIMITS as $field=>$limit) {
+                $value=$text($field.'_'.$lang,$limit);
+                if (!self::allowsCopy($slug,$value)) throw new InvalidArgumentException('Rimuovi i link dai testi. Vodafone è citata solo nella guida Fastweb.');
+                $row[$field.'_'.$lang]=$value;
+            }
         }
         $needs=$input['needs'] ?? [];
         if (!is_array($needs) || !$needs || array_filter($needs,'is_string')!==$needs || array_diff($needs,array_keys(Advisor::labels('it')))) {
@@ -182,6 +197,7 @@ final class Operators
 
     public static function path(string $locale, ?string $slug=null): string
     {
+        if ($slug!==null && !isset(self::all()[$slug])) $slug=null;
         return ($locale==='en'?'/en/mobile-services':'/telefonia').($slug===null?'':'/'.$slug);
     }
 }

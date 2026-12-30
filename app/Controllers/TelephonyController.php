@@ -16,7 +16,7 @@ final class TelephonyController extends Controller
     public function index(?string $slug=null): void
     {
         $locale=I18n::currentLocale();
-        $operators=Operators::all();
+        $operators=array_map(static fn(array $operator): array=>['name'=>$operator['name']],Operators::all());
         if ($slug!==null && !isset($operators[$slug])) {
             http_response_code(404);
             require BASE_PATH.'/public/errors/404.php';

@@ -1,0 +1,5 @@
+.provider-mark {display:inline-block;width:var(--provider-w,110px);height:var(--provider-h,44px);max-width:100%;object-fit:contain;vertical-align:middle}
+.provider-name {font-weight:800;overflow-wrap:anywhere}
+/* Reverse dark wordmarks on the shop's dark surface without introducing white panels. */
+html:not([data-theme="light"]) .provider-mark:is([src$="/tim.png"],[src$="/iren.png"],[src$="/magis.png"],[src$="/edison.svg"],[src$="/hera-comm.webp"],[src$="/duferco.png"],[src$="/octopus.svg"],[src$="/sorgenia.svg"]) {filter:brightness(0) invert(1)}
+html:not([data-theme="light"]) .provider-mark:is([src$="/iliad.png"],[src$="/very-mobile.svg"],[src$="/plenitude.svg"],[src$="/acea.svg"]) {filter:brightness(1.38)}

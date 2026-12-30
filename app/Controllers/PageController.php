@@ -402,6 +402,7 @@ final class PageController extends Controller
         };
         foreach (['/', '/products', '/ai', '/ai-locale', '/blog', '/servizi', '/sostenibilita', '/teleassistenza', '/aiuto',
             '/azienda', '/dove', '/contatti', '/faq', '/legal', '/ritiro', '/recesso'] as $path) $emit($path);
+        $emit('/energia');
         $emit('/telefonia');
         foreach (array_keys(\App\Services\Telephony\Operators::all()) as $slug) $emit('/telefonia/'.$slug);
         foreach ($products as $p) $emit('/products/'.rawurlencode($p['slug']), $p['updated_at']);

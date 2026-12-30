@@ -30,52 +30,29 @@
 .phone-provider > span {white-space:nowrap;flex-shrink:0}
 .mobile-shop .phone-provider select {min-width:0;flex:1}
 .phone-advisor {background:var(--c-surface);padding:clamp(1rem,2vw,1.6rem);border-radius:8px;border:1px solid var(--c-border);box-shadow:0 6px 26px rgb(0 0 0 / .055)}
-.phone-advisor fieldset,.phone-calc fieldset {min-width:0}
+.phone-advisor fieldset fieldset {min-width:0}
 .phone-picks {display:flex;flex-wrap:wrap;gap:7px;margin:1.1rem 0}
 .phone-picks label {display:flex;gap:.5rem;align-items:center;font-size:.89rem;min-height:42px;padding:.6rem .76rem;cursor:pointer;background:var(--c-bg);color:var(--c-acc);border-radius:6px;border:1px solid var(--c-border);font-weight:600;line-height:1.25}
 .phone-picks label:is(:hover,:has(:checked)) {border-color:var(--c-link);background:var(--phone-wash)}
 .phone-picks input {accent-color:var(--bisped-red);width:16px;height:16px;flex:none}
 .phone-provider {display:flex;align-items:center;gap:1rem;font-weight:650;font-size:.91rem;margin:1rem 0}
-.phone-provider select,.phone-calc input {display:block;min-width:0;width:100%;border:1px solid var(--phone-edge);color:var(--c-txt);background:var(--c-surface);padding:.6rem .7rem;border-radius:5px;font:inherit;font-weight:500;min-height:44px}
+.phone-provider select {display:block;min-width:0;width:100%;border:1px solid var(--phone-edge);color:var(--c-txt);background:var(--c-surface);padding:.6rem .7rem;border-radius:5px;font:inherit;font-weight:500;min-height:44px}
 .phone-networks {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:.5rem}
 .phone-networks .phone-provider {flex-direction:column;align-items:stretch;gap:.45rem;min-width:0}
 .phone-advisor:not(:has(input[value="sim"]:checked)) .phone-from {display:none}
-.phone-advisor:not(:has(input[value="sim"]:checked)) .phone-provider {flex-direction:row;align-items:center}
+.phone-advisor:not(:has(input[value="sim"]:checked)) .phone-networks .phone-provider {flex-direction:row;align-items:center}
 .mobile-shop .phone-networks .phone-provider select {flex-basis:auto;padding-inline:.35rem}
-.phone-brands {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin-top:1.4rem}
-.phone-brands a {display:flex;flex-direction:column;gap:.55rem;border:1px solid var(--c-border);background:var(--c-surface);border-radius:8px;padding:1.16rem;line-height:1.25;transition:border-color .15s,background .15s}
-.phone-brands a:hover {border-color:var(--c-link);background:var(--phone-wash)}
-.phone-brands span {font-size:1.2rem;font-weight:900;color:var(--c-acc);display:flex;justify-content:space-between;align-items:center;gap:4px}
-.phone-brands span::after {content:"→";color:var(--c-link);font:700 1.25rem/1 system-ui}
-.phone-brands small {font-size:.92rem;color:var(--c-muted);line-height:1.45}
 .phone-guide > div:nth-child(2) {border-left:3px solid var(--c-link);padding-left:1.5rem}
-.phone-offers,.phone-comparison {margin:1.2rem 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:1.15rem}
-.phone-offers article,.phone-calc {border:1px solid var(--c-border);background:var(--c-surface);border-radius:8px}
+.phone-offers {margin:1.2rem 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:1.15rem}
+.phone-offers article {border:1px solid var(--c-border);background:var(--c-surface);border-radius:8px}
 .phone-offers article {padding:1.4rem;max-width:650px}
 .phone-offers article p:not(.section-label) {margin:1rem 0;line-height:1.5}
 .phone-more summary {color:var(--c-link);font-weight:700;cursor:pointer;padding:.7rem 0}
-.mobile-shop [data-use-plan][hidden] {display:none}
-.mobile-shop [data-use-plan] {display:flex;margin-top:.5rem}
-.phone-calc {scroll-margin-top:90px}
 .phone-total {font-size:1.08rem;color:var(--c-acc)}
 .phone-expiry {font-size:.9rem}
-.phone-calc {margin-top:1.1rem}
-.phone-calc summary {color:var(--c-acc);padding:1.2rem;cursor:pointer;font-size:1.15rem;font-weight:800}
-.phone-calc summary::marker {color:var(--c-link)}
-.phone-calc > :is(div,noscript) {padding:0 1.2rem 1.2rem}
-.phone-calc .phone-provider {max-width:270px}
-.phone-calc legend {font-size:1rem}
-.phone-calc fieldset {padding:.85rem 1rem;border:1px solid var(--c-border);border-radius:8px}
-.phone-calc fieldset label {display:flex;align-items:center;gap:.6rem;justify-content:space-between;margin:.65rem 0;font-size:.94rem}
-.phone-calc input {max-width:47%;text-align:right;font-variant-numeric:tabular-nums}
-.phone-calc input[aria-invalid=true] {border-color:var(--c-link)}
-.phone-calc fieldset span {display:flex;justify-content:space-between;gap:.5rem;padding-top:.7rem;border-top:1px solid var(--c-border)}
-.phone-calc [data-result] {color:var(--c-acc);font-weight:700}
-.phone-calc small {display:block;margin-top:.4rem;color:var(--c-muted);font-size:.9rem}
 .phone-visit {padding:clamp(1.25rem,3vw,2.5rem);border-top:3px solid var(--bisped-red);background:var(--c-surface);border-radius:6px}
 @media(max-width:1000px){
     .phone-start {grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:1.4rem}
-    .phone-brands {grid-template-columns:repeat(2,minmax(0,1fr))}
     .phone-visit {display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between}
 }
 @media(max-width:760px){
@@ -87,7 +64,7 @@
     .phone-start {gap:1rem}
     .phone-advisor .phone-provider {margin:.15rem 0 .65rem}
     .phone-networks {gap:.4rem}
-    .phone-advisor:not(:has(input[value="sim"]:checked)) .phone-provider select {max-width:65%}
+    .phone-advisor:not(:has(input[value="sim"]:checked)) .phone-networks .phone-provider select {max-width:65%}
     .phone-advisor .phone-picks {margin:.85rem 0 .9rem}
     .phone-advisor legend {padding:0}
     .phone-intro h1 br {display:none}
@@ -100,13 +77,53 @@
     .phone-advisor {padding:1rem;margin:0 -.55rem -.5rem}
     .phone-provider {flex-wrap:wrap;gap:.4rem}
     .mobile-shop .phone-provider select {flex-basis:12rem}
-    .phone-provider select,.phone-calc input {font-size:1rem}
-    .phone-brands {gap:.65rem}
-    .phone-brands a {padding:1rem .75rem}
-    .phone-brands small {font-size:.85rem}
-    .phone-brands span {font-size:1rem}
+    .phone-provider select {font-size:1rem}
     .phone-actions :is(a,button) {font-size:.81rem;padding:.8rem}
-    .phone-calc > :is(div,noscript) {padding:0 .82rem 1rem}
-    .phone-calc fieldset {padding:.6rem}
 }
-@media(max-width:370px){.phone-brands{grid-template-columns:minmax(0,1fr)}}
+
+.phone-intro .phone-actions {margin-top:1.55rem;align-items:stretch}
+.phone-intro .phone-actions a {display:flex;align-items:center}
+.phone-mark {margin-bottom:1.2rem;--provider-h:52px;--provider-w:132px}
+.phone-brands,.energy-brands {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.75rem}
+.phone-brands a,.energy-brand {display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:.45rem;min-width:0;padding:1rem 1.15rem .72rem;background:var(--c-surface);border:1px solid var(--c-border);border-radius:8px;color:var(--c-acc);transition:border-color .15s,box-shadow .15s}
+.phone-brands a {grid-column:span 2;--provider-w:87px;--provider-h:36px}
+.phone-brands a:nth-child(-n+4) {grid-column:span 3;--provider-w:116px;--provider-h:52px}
+.phone-brands a:hover,.energy-brand:hover,.phone-others a:hover {border-color:var(--c-link);box-shadow:0 3px 14px rgb(0 0 0 / .06)}
+.phone-brands a>span:first-child,.energy-brand>span:first-child {align-self:center;display:flex;align-items:center;justify-content:center;max-width:100%;height:var(--provider-h,48px)}
+.phone-brand-title,.energy-brand>span:last-child {display:flex;align-items:center;justify-content:space-between;font-size:.92rem;font-weight:650;gap:.25rem}
+.phone-brand-title>span,.energy-brand>span span {font:700 1.2rem/1 system-ui;color:var(--c-link)}
+.phone-others {display:flex;flex-wrap:wrap;gap:.6rem;--provider-w:92px;--provider-h:37px}
+.phone-others a {background:var(--c-surface);border:1px solid var(--c-border);border-radius:6px;padding:.65rem;display:grid;place-items:center;flex:1}
+.phone-consult {display:grid;gap:2rem;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);align-items:center}
+.phone-consult #offerte {scroll-margin-top:100px}
+.phone-consult--plans {grid-template-columns:minmax(0,1fr)}
+.phone-consult--plans .phone-advisor {order:-1}
+.energy-brands {grid-template-columns:repeat(5,minmax(0,1fr));margin:1.4rem 0 .45rem}
+.energy-brand {gap:.85rem;--provider-w:111px;--provider-h:46px;overflow:hidden}
+.energy-shop .energy-brand[data-supplier="a2a"] .provider-mark {background:transparent;padding:2px}
+html[data-theme="light"] .energy-brand[data-supplier="a2a"] .provider-mark {filter:brightness(.22)}
+.energy-brand[data-supplier="duferco"] .provider-mark {transform:scale(2.15);background:transparent;padding:0}
+.energy-shop .phone-picks {margin-bottom:.75rem}
+.energy-shop .phone-picks label {justify-content:center;flex:1 1 auto}
+.energy-shop .phone-provider {margin:1rem 0 1.4rem}
+@media(max-width:1000px){
+    .energy-brands {grid-template-columns:repeat(3,minmax(0,1fr))}
+    .phone-brands a,.energy-brand {padding:.78rem .75rem}
+    .phone-brand-title,.energy-brand>span:last-child {font-size:.84rem}
+    .phone-brands {gap:.5rem}
+    .phone-consult {grid-template-columns:minmax(0,1fr);gap:1rem}
+}
+@media(max-width:760px){
+    .phone-intro .phone-actions {margin-top:1rem}
+    .phone-intro .phone-actions :is(a,button) {font-size:.74rem;flex:1 1 7rem;padding:.7rem .45rem}
+    .phone-brands a:nth-child(-n+4) {--provider-w:99px;--provider-h:42px}
+    .phone-brands a {--provider-w:70px;--provider-h:34px}
+    .phone-brands a:nth-child(n+5) .phone-brand-title {font-size:.77rem;justify-content:center;text-align:center}
+    .phone-brands a:nth-child(n+5) .phone-brand-title>span {display:none}
+    .phone-brands a {padding:.65rem .5rem}
+    .phone-others {--provider-h:32px;--provider-w:74px}
+}
+@media(max-width:560px){
+    .energy-brands {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .energy-brand {--provider-w:96px;--provider-h:39px}
+}

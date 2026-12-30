@@ -123,7 +123,13 @@ final class CommercialReportBuilder
             $facts['Tecnologia'] = $memory->facts['access_type'];
         }
         if ($memory->getGamingContext()) {
-            $facts['Uso'] = 'gaming online';
+            $facts['Uso'] = $memory->mainSector === 'informatica' ? 'gaming' : 'gaming online';
+        }
+        if (!empty($memory->facts['requested_operator'])) {
+            $facts['Banco richiesto'] = $memory->facts['requested_operator'];
+        }
+        if ($memory->mainSector === 'informatica' && !empty($memory->facts['budget_eur'])) {
+            $facts['Budget dichiarato'] = $memory->facts['budget_eur'].' €';
         }
         if (!empty($memory->facts['commodity'])) {
             $facts['Ambito energia'] = $memory->facts['commodity'];
@@ -176,7 +182,10 @@ final class CommercialReportBuilder
             return 'Analizzare situazione reale prima di proporre cambio fornitore. Non promettere risparmi senza verifica.';
         }
         if ($memory->mainSector === 'informatica') {
-            return 'Capire prima se è problema software, hardware o configurazione prima di proporre intervento o acquisto.';
+            if (($memory->facts['it_request'] ?? '') === 'new_pc') {
+                return 'Concordare uso, budget e compatibilità di monitor e periferiche prima del preventivo.';
+            }
+            return 'Distinguere software, hardware e configurazione prima di proporre intervento o acquisto.';
         }
 
         return 'Approfondire la situazione prima di proporre una soluzione.';
@@ -236,6 +245,7 @@ final class CommercialReportBuilder
     {
         if ($this->isMobileRequest($memory)) {
             return match ($memory->facts['request_type']) {
+                'mobile_brands' => 'Capire se serve una SIM o una linea fissa prima di proporre il banco di riferimento.',
                 'phone_installments' => 'Verificare modello, anticipo, durata, costo totale e requisiti per le rate.',
                 'portability' => 'Verificare gestore di provenienza, eventuali vincoli e condizioni di portabilità.',
                 default => 'Verificare in negozio la tariffa e i requisiti per la SIM richiesta.',
@@ -245,9 +255,12 @@ final class CommercialReportBuilder
             return 'Rispondere subito su WhatsApp o chiamare. Prima domanda umana: indirizzo/zona per verifica copertura.';
         }
         if ($memory->mainSector === 'energia_amministrativo') {
-            return 'Contattare per analisi bollette. Verificare tipo contratto e fornitore attuale.';
+            return 'Proporre appuntamento al banco Bisped con l’ultima bolletta. Verificare consumi e condizioni.';
         }
         if ($memory->mainSector === 'informatica') {
+            if (($memory->facts['it_request'] ?? '') === 'new_pc') {
+                return 'Preparare un preventivo Bisped dopo aver verificato componenti, prezzi e disponibilità.';
+            }
             return 'Capire entità del problema. Fissare appuntamento o teleassistenza.';
         }
 

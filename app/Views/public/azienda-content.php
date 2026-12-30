@@ -32,8 +32,10 @@ $mapsDirections = 'https://www.google.com/maps/dir/?api=1&destination=Piazza+del
                 <?= $en ? 'bisp&amp;d shop and workshop' : 'Negozio e laboratorio bisp&amp;d' ?>
             </h1>
             <p class="mt-6 max-w-2xl text-lg leading-8" style="color:var(--c-muted)">
-                <a class="font-bold underline" style="color:var(--c-link)" href="<?= htmlspecialchars(Campaigns::carry('/telefonia#consiglio'), ENT_QUOTES, 'UTF-8') ?>"><?= $en ? 'Choosing a phone or SIM?' : 'Scegli uno smartphone o una SIM?' ?></a>
-                <?= $en ? 'Compare costs in store. We also set up and repair phones and PCs.' : 'Confrontiamo i costi al banco. Configuriamo e ripariamo anche PC e smartphone.' ?>
+                <?= $en ? 'We build gaming PCs, repair phones and help you with' : 'Assembliamo PC da gioco, ripariamo smartphone e ti aiutiamo con' ?>
+                <a class="font-bold underline" style="color:var(--c-link)" href="<?= htmlspecialchars(Campaigns::carry('/telefonia#consiglio'), ENT_QUOTES, 'UTF-8') ?>"><?= $en ? 'mobile plans' : 'le tariffe telefoniche' ?></a>
+                <?= $en ? 'and' : 'e' ?>
+                <a class="font-bold underline" style="color:var(--c-link)" href="<?= htmlspecialchars(Campaigns::carry('/energia'), ENT_QUOTES, 'UTF-8') ?>"><?= $en ? 'energy bills' : 'le bollette di luce e gas' ?></a>.
             </p>
             <div class="mt-8 flex flex-wrap gap-3">
                 <a href="/servizi" class="btn-primary">Scopri i servizi</a>
