@@ -54,7 +54,7 @@ final class NavigationController extends Controller
         }
 
         $this->view('admin/navigation/index', [
-            'title' => 'Navigation',
+            'title' => 'Menu di navigazione',
             'groups' => $structured,
             'notice' => Flash::pull('admin.navigation.notice'),
             'error' => Flash::pull('admin.navigation.error'),
@@ -68,7 +68,7 @@ final class NavigationController extends Controller
 
         $group = $this->groups->find($id);
         if (!$group) {
-            Flash::set('admin.navigation.error', 'Navigation group not found.');
+            Flash::set('admin.navigation.error', 'Gruppo di navigazione non trovato.');
             $this->redirect('/admin/navigation');
         }
 
@@ -77,7 +77,7 @@ final class NavigationController extends Controller
         $sortOrder = max(0, (int)($_POST['sort_order'] ?? $group['sort_order'] ?? 0));
 
         if ($title === '') {
-            Flash::set('admin.navigation.error', 'Group title cannot be empty.');
+            Flash::set('admin.navigation.error', 'Inserisci il titolo del gruppo.');
             $this->redirect('/admin/navigation');
         }
 
@@ -87,7 +87,7 @@ final class NavigationController extends Controller
             'sort_order' => $sortOrder,
         ]);
 
-        Flash::set('admin.navigation.notice', 'Navigation group updated.');
+        Flash::set('admin.navigation.notice', 'Gruppo di navigazione aggiornato.');
         $this->redirect('/admin/navigation');
     }
 
@@ -97,7 +97,7 @@ final class NavigationController extends Controller
 
         $item = $this->items->find($id);
         if (!$item) {
-            Flash::set('admin.navigation.error', 'Navigation item not found.');
+            Flash::set('admin.navigation.error', 'Collegamento non trovato.');
             $this->redirect('/admin/navigation');
         }
 
@@ -109,12 +109,12 @@ final class NavigationController extends Controller
         $sortOrder = max(0, (int)($_POST['sort_order'] ?? $item['sort_order'] ?? 0));
 
         if ($label === '') {
-            Flash::set('admin.navigation.error', 'Item label is required.');
+            Flash::set('admin.navigation.error', 'Inserisci il testo del collegamento.');
             $this->redirect('/admin/navigation');
         }
 
         if ($url === '') {
-            Flash::set('admin.navigation.error', 'Item URL is required.');
+            Flash::set('admin.navigation.error', 'Inserisci l’indirizzo del collegamento.');
             $this->redirect('/admin/navigation');
         }
 
@@ -127,14 +127,14 @@ final class NavigationController extends Controller
             'sort_order' => $sortOrder,
         ]);
 
-        Flash::set('admin.navigation.notice', 'Navigation link updated.');
+        Flash::set('admin.navigation.notice', 'Collegamento aggiornato.');
         $this->redirect('/admin/navigation');
     }
 
     private function assertValidCsrf(?string $token): void
     {
         if (!Csrf::verify((string)$token)) {
-            Flash::set('admin.navigation.error', 'Invalid CSRF token.');
+            Flash::set('admin.navigation.error', 'Sessione scaduta. Ricarica la pagina e riprova.');
             $this->redirect('/admin/navigation');
         }
     }

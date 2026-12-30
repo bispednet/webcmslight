@@ -30,7 +30,7 @@ final class TransparencyController extends Controller
         $reportStmt = $this->db->query('SELECT * FROM transparency_reports ORDER BY sort_order ASC, id ASC');
 
         $this->view('admin/transparency/index', [
-            'title' => 'Transparency',
+            'title' => 'Trasparenza',
             'wallets' => $walletStmt->fetchAll() ?: [],
             'reports' => $reportStmt->fetchAll() ?: [],
             'notice' => Flash::pull('admin.transparency.notice'),
@@ -41,7 +41,7 @@ final class TransparencyController extends Controller
 
     public function createWallet(): void
     {
-        $this->renderWalletForm($this->defaultWallet(), [], 'Add Wallet', '/admin/transparency/wallets/store');
+        $this->renderWalletForm($this->defaultWallet(), [], 'Aggiungi portafoglio', '/admin/transparency/wallets/store');
     }
 
     public function storeWallet(): void
@@ -50,12 +50,12 @@ final class TransparencyController extends Controller
 
         [$wallet, $errors] = $this->prepareWallet($_POST);
         if ($errors) {
-            $this->renderWalletForm($wallet, $errors, 'Add Wallet', '/admin/transparency/wallets/store');
+            $this->renderWalletForm($wallet, $errors, 'Aggiungi portafoglio', '/admin/transparency/wallets/store');
             return;
         }
 
         $this->wallets->create($wallet);
-        Flash::set('admin.transparency.notice', 'Wallet added.');
+        Flash::set('admin.transparency.notice', 'Portafoglio aggiunto.');
         $this->redirect('/admin/transparency');
     }
 
@@ -63,11 +63,11 @@ final class TransparencyController extends Controller
     {
         $wallet = $this->wallets->find($id);
         if (!$wallet) {
-            Flash::set('admin.transparency.error', 'Wallet entry not found.');
+            Flash::set('admin.transparency.error', 'Portafoglio non trovato.');
             $this->redirect('/admin/transparency');
         }
 
-        $this->renderWalletForm($wallet, [], 'Edit Wallet', "/admin/transparency/wallets/update/{$id}");
+        $this->renderWalletForm($wallet, [], 'Modifica portafoglio', "/admin/transparency/wallets/update/{$id}");
     }
 
     public function updateWallet(string $id): void
@@ -75,19 +75,19 @@ final class TransparencyController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null, "/admin/transparency/wallets/edit/{$id}");
 
         if (!$this->wallets->find($id)) {
-            Flash::set('admin.transparency.error', 'Wallet entry not found.');
+            Flash::set('admin.transparency.error', 'Portafoglio non trovato.');
             $this->redirect('/admin/transparency');
         }
 
         [$wallet, $errors] = $this->prepareWallet($_POST);
         if ($errors) {
             $wallet['id'] = $id;
-            $this->renderWalletForm($wallet, $errors, 'Edit Wallet', "/admin/transparency/wallets/update/{$id}");
+            $this->renderWalletForm($wallet, $errors, 'Modifica portafoglio', "/admin/transparency/wallets/update/{$id}");
             return;
         }
 
         $this->wallets->update($id, $wallet);
-        Flash::set('admin.transparency.notice', 'Wallet updated.');
+        Flash::set('admin.transparency.notice', 'Portafoglio aggiornato.');
         $this->redirect('/admin/transparency');
     }
 
@@ -96,18 +96,18 @@ final class TransparencyController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null);
 
         if (!$this->wallets->find($id)) {
-            Flash::set('admin.transparency.error', 'Wallet entry not found.');
+            Flash::set('admin.transparency.error', 'Portafoglio non trovato.');
             $this->redirect('/admin/transparency');
         }
 
         $this->wallets->delete($id);
-        Flash::set('admin.transparency.notice', 'Wallet removed.');
+        Flash::set('admin.transparency.notice', 'Portafoglio rimosso.');
         $this->redirect('/admin/transparency');
     }
 
     public function createReport(): void
     {
-        $this->renderReportForm($this->defaultReport(), [], 'Add Report', '/admin/transparency/reports/store');
+        $this->renderReportForm($this->defaultReport(), [], 'Aggiungi rapporto', '/admin/transparency/reports/store');
     }
 
     public function storeReport(): void
@@ -116,12 +116,12 @@ final class TransparencyController extends Controller
 
         [$report, $errors] = $this->prepareReport($_POST);
         if ($errors) {
-            $this->renderReportForm($report, $errors, 'Add Report', '/admin/transparency/reports/store');
+            $this->renderReportForm($report, $errors, 'Aggiungi rapporto', '/admin/transparency/reports/store');
             return;
         }
 
         $this->reports->create($report);
-        Flash::set('admin.transparency.notice', 'Report link added.');
+        Flash::set('admin.transparency.notice', 'Link al rapporto aggiunto.');
         $this->redirect('/admin/transparency');
     }
 
@@ -129,11 +129,11 @@ final class TransparencyController extends Controller
     {
         $report = $this->reports->find($id);
         if (!$report) {
-            Flash::set('admin.transparency.error', 'Report entry not found.');
+            Flash::set('admin.transparency.error', 'Rapporto non trovato.');
             $this->redirect('/admin/transparency');
         }
 
-        $this->renderReportForm($report, [], 'Edit Report', "/admin/transparency/reports/update/{$id}");
+        $this->renderReportForm($report, [], 'Modifica rapporto', "/admin/transparency/reports/update/{$id}");
     }
 
     public function updateReport(string $id): void
@@ -141,19 +141,19 @@ final class TransparencyController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null, "/admin/transparency/reports/edit/{$id}");
 
         if (!$this->reports->find($id)) {
-            Flash::set('admin.transparency.error', 'Report entry not found.');
+            Flash::set('admin.transparency.error', 'Rapporto non trovato.');
             $this->redirect('/admin/transparency');
         }
 
         [$report, $errors] = $this->prepareReport($_POST);
         if ($errors) {
             $report['id'] = $id;
-            $this->renderReportForm($report, $errors, 'Edit Report', "/admin/transparency/reports/update/{$id}");
+            $this->renderReportForm($report, $errors, 'Modifica rapporto', "/admin/transparency/reports/update/{$id}");
             return;
         }
 
         $this->reports->update($id, $report);
-        Flash::set('admin.transparency.notice', 'Report updated.');
+        Flash::set('admin.transparency.notice', 'Rapporto aggiornato.');
         $this->redirect('/admin/transparency');
     }
 
@@ -162,12 +162,12 @@ final class TransparencyController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null);
 
         if (!$this->reports->find($id)) {
-            Flash::set('admin.transparency.error', 'Report entry not found.');
+            Flash::set('admin.transparency.error', 'Rapporto non trovato.');
             $this->redirect('/admin/transparency');
         }
 
         $this->reports->delete($id);
-        Flash::set('admin.transparency.notice', 'Report removed.');
+        Flash::set('admin.transparency.notice', 'Rapporto rimosso.');
         $this->redirect('/admin/transparency');
     }
 
@@ -178,7 +178,7 @@ final class TransparencyController extends Controller
             'wallet' => $wallet,
             'errors' => $errors,
             'formAction' => $action,
-            'submitLabel' => str_contains($title, 'Edit') ? 'Save Changes' : 'Add Wallet',
+            'submitLabel' => str_contains($action, '/update/') ? 'Salva modifiche' : 'Aggiungi portafoglio',
             'csrfToken' => Csrf::token(),
         ]);
     }
@@ -190,7 +190,7 @@ final class TransparencyController extends Controller
             'report' => $report,
             'errors' => $errors,
             'formAction' => $action,
-            'submitLabel' => str_contains($title, 'Edit') ? 'Save Changes' : 'Add Report',
+            'submitLabel' => str_contains($action, '/update/') ? 'Salva modifiche' : 'Aggiungi rapporto',
             'csrfToken' => Csrf::token(),
         ]);
     }
@@ -202,16 +202,18 @@ final class TransparencyController extends Controller
     {
         $wallet = [
             'label' => trim((string)($source['label'] ?? '')),
-            'wallet_address' => strtoupper(trim((string)($source['wallet_address'] ?? ''))),
+            'wallet_address' => is_string($source['wallet_address'] ?? null) ? $source['wallet_address'] : '',
             'sort_order' => max(0, (int)($source['sort_order'] ?? 0)),
         ];
 
         $errors = [];
         if ($wallet['label'] === '') {
-            $errors[] = 'Label is required.';
+            $errors[] = 'Inserisci un’etichetta.';
         }
-        if ($wallet['wallet_address'] === '') {
-            $errors[] = 'Wallet address is required.';
+        if (trim($wallet['wallet_address']) === '') {
+            $errors[] = 'Inserisci l’indirizzo del portafoglio.';
+        } elseif (mb_strlen($wallet['wallet_address']) > 120) {
+            $errors[] = 'L’indirizzo può contenere al massimo 120 caratteri.';
         }
 
         return [$wallet, $errors];
@@ -231,10 +233,10 @@ final class TransparencyController extends Controller
 
         $errors = [];
         if ($report['label'] === '') {
-            $errors[] = 'Label is required.';
+            $errors[] = 'Inserisci un’etichetta.';
         }
         if ($report['report_url'] === '') {
-            $errors[] = 'Report URL is required.';
+            $errors[] = 'Inserisci il link al rapporto.';
         } elseif (!preg_match('#^https?://#i', $report['report_url']) && !str_starts_with($report['report_url'], '/')) {
             $report['report_url'] = '/' . ltrim($report['report_url'], '/');
         }
@@ -263,7 +265,7 @@ final class TransparencyController extends Controller
     private function assertValidCsrf(?string $token, ?string $redirect = null): void
     {
         if (!Csrf::verify((string)$token)) {
-            Flash::set('admin.transparency.error', 'Invalid CSRF token.');
+            Flash::set('admin.transparency.error', 'Ricarica la pagina e riprova.');
             $this->redirect($redirect ?? '/admin/transparency');
         }
     }

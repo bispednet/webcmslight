@@ -2,7 +2,7 @@
 
 ## Iniziare dal banco
 
-Apri [Marketing e social](https://bisped.net/admin/marketing) con un account amministratore o commesso. Sono disponibili nove temi per Facebook, Instagram, Profilo Google, LinkedIn, Stato WhatsApp e vetrina. I link del kit di dicembre continuano a funzionare. La demo SmartAssist è il tema SA. Le richieste dalle schede sul sito sono distinte dai canali esterni.
+Apri [Marketing e social](https://bisped.net/admin/marketing) con un account amministratore o commesso. Per ciascuno dei nove temi puoi preparare contenuti per 18 destinazioni. Sono disponibili sette pagine Facebook, due profili LinkedIn, Instagram, TikTok, cinque schede Google, lo Stato WhatsApp e la vetrina. I collegamenti del kit di dicembre restano validi. Il tema SA presenta Birdesk ai laboratori. Per aggiornamenti sulle riparazioni il sito indica soltanto il recapito del negozio.
 
 1. Scegli tema e canale e premi **Prepara testo**. In alternativa usa **Crea post social** dal blog o dal catalogo. Il link è generato dal CMS. Una fonte deve essere pubblica. Il catalogo applica le stesse verifiche delle schede di vendita e ricontrolla prezzi, scorte e distinta dei PC.
 2. Adatta il testo, scegli una foto del negozio dalla mediateca, annota data di uscita e scadenza. Salva. La scadenza impedisce di utilizzare materiale superato dal CMS. I post già usciti su un social richiedono una verifica sulla piattaforma.
@@ -19,15 +19,15 @@ Apri [Marketing e social](https://bisped.net/admin/marketing) con un account amm
 | 2 | PC assemblato per il monitor del cliente | Copertura Wi-Fi e qualità della linea | Preventivi accettati e attivazioni concluse |
 | 3 | [Guida per strutture ricettive](https://bisped.net/media/bisped/guida-ospitalita.pdf) | Bolletta simulata in negozio | Richieste BB-GD01 e pratiche confermate |
 | 4 | Ripristino su un file di prova | Automazione con esempi inventati | Contratti, progetti e ore tecniche |
-| Su appuntamento | Dimostrazione SmartAssist | Avvisi, ricambi e ritiro | Demo svolte e proposte accettate |
+| Su richiesta | Birdesk per laboratori | Preventivi, ricambi e consegne | Richieste e proposte accettate |
 
 Il venerdì controllare i preventivi fermi e i tempi di prima risposta. Valutare il margine per ora solo dove i dati sono completi. Prima di aumentare la spesa pubblicitaria suggeriamo di avere un esito o un prossimo passo per almeno nove pratiche su dieci.
 
 ## Profili e recensioni
 
-Un amministratore usa [Profili e recensioni](https://bisped.net/admin/marketing?tab=profiles). LinkedIn parte dalla pagina aziendale associata al dominio. Un campo vuoto nasconde il profilo. Controllare le eventuali pagine degli operatori telefonici con il responsabile di ciascuno sportello. Gli orari dello schema in home sono quelli pubblicati per il negozio.
+Un amministratore usa [Profili e recensioni](https://bisped.net/admin/marketing?tab=profiles). I collegamenti predefiniti sono quelli confermati dal negozio il 30 dicembre 2026. Un campo vuoto nasconde il profilo dopo il salvataggio. La pagina Vodafone mantiene la denominazione attuale. I profili personali e quelli dei singoli operatori sono distinti dall’identità societaria nei dati strutturati. Il piè di pagina mostra i canali principali. Le altre pagine sono in **Dove siamo → Altri profili social**.
 
-Inserire separatamente la scheda Maps e il link Google per scrivere una recensione. Il QR per il banco compare solo con il link diretto. Invito uguale per tutti, senza incentivi. Vedi [guida Google](https://support.google.com/business/answer/16816815?hl=it), [profili social](https://support.google.com/business/answer/13580646?hl=it) e [prenotazioni](https://support.google.com/business/answer/6218037?hl=it).
+Nel pannello **QR per il banco** apri l’attività, verifica la scheda, scarica il QR in formato SVG o copia l’invito. I cinque link di recensione derivano dai Place ID forniti dal negozio. Sono modificabili separatamente dalle mappe. Verifica dal telefono l’apertura del modulo Google prima di stampare in serie. Invito uguale per tutti, senza incentivi. Vedi [guida Google](https://support.google.com/business/answer/16816815?hl=it), [profili social](https://support.google.com/business/answer/13580646?hl=it) e [prenotazioni](https://support.google.com/business/answer/6218037?hl=it).
 
 Gli ID pubblici GA4 e Meta Pixel sono facoltativi. Se presenti nella configurazione del server prevalgono sui campi del CMS. Controllare informativa e consenso prima di attivarli. Gli eventi contact_click e ContactClick indicano solo un clic e la categoria dell’azione. Gli esiti commerciali vengono dal CRM. Per le riparazioni consulta [configurazione SmartAssist](RIPARAZIONI.md). Quella pagina non include chat o analytics.
 

@@ -13,6 +13,7 @@ View::renderPartial('layouts/admin', [
     'title' => $title,
     'contentTemplate' => 'admin/press/form-content',
     'contentData' => [
+        'title' => $title,
         'asset' => $asset,
         'errors' => $errors,
         'formAction' => $formAction,

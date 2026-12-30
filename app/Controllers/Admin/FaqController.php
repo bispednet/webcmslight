@@ -25,7 +25,7 @@ final class FaqController extends Controller
     {
         $stmt = $this->db->query('SELECT * FROM faq_items ORDER BY sort_order ASC, id ASC');
         $this->view('admin/faq/index', [
-            'title' => 'FAQ',
+            'title' => 'Domande frequenti',
             'items' => $stmt->fetchAll() ?: [],
             'notice' => Flash::pull('admin.faq.notice'),
             'error' => Flash::pull('admin.faq.error'),
@@ -35,7 +35,7 @@ final class FaqController extends Controller
 
     public function create(): void
     {
-        $this->renderForm($this->defaultItem(), [], 'Create FAQ Entry', '/admin/faq/store');
+        $this->renderForm($this->defaultItem(), [], 'Crea domanda', '/admin/faq/store');
     }
 
     public function store(): void
@@ -44,12 +44,12 @@ final class FaqController extends Controller
 
         [$item, $errors] = $this->prepareInput($_POST);
         if ($errors) {
-            $this->renderForm($item, $errors, 'Create FAQ Entry', '/admin/faq/store');
+            $this->renderForm($item, $errors, 'Crea domanda', '/admin/faq/store');
             return;
         }
 
         $this->faqs->create($item);
-        Flash::set('admin.faq.notice', 'FAQ entry created.');
+        Flash::set('admin.faq.notice', 'Domanda creata.');
         $this->redirect('/admin/faq');
     }
 
@@ -57,11 +57,11 @@ final class FaqController extends Controller
     {
         $item = $this->faqs->find($id);
         if (!$item) {
-            Flash::set('admin.faq.error', 'FAQ entry not found.');
+            Flash::set('admin.faq.error', 'Domanda non trovata.');
             $this->redirect('/admin/faq');
         }
 
-        $this->renderForm($item, [], 'Edit FAQ Entry', "/admin/faq/update/{$id}");
+        $this->renderForm($item, [], 'Modifica domanda', "/admin/faq/update/{$id}");
     }
 
     public function update(string $id): void
@@ -69,19 +69,19 @@ final class FaqController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null, "/admin/faq/edit/{$id}");
 
         if (!$this->faqs->find($id)) {
-            Flash::set('admin.faq.error', 'FAQ entry not found.');
+            Flash::set('admin.faq.error', 'Domanda non trovata.');
             $this->redirect('/admin/faq');
         }
 
         [$item, $errors] = $this->prepareInput($_POST);
         if ($errors) {
             $item['id'] = $id;
-            $this->renderForm($item, $errors, 'Edit FAQ Entry', "/admin/faq/update/{$id}");
+            $this->renderForm($item, $errors, 'Modifica domanda', "/admin/faq/update/{$id}");
             return;
         }
 
         $this->faqs->update($id, $item);
-        Flash::set('admin.faq.notice', 'FAQ entry updated.');
+        Flash::set('admin.faq.notice', 'Domanda aggiornata.');
         $this->redirect('/admin/faq');
     }
 
@@ -90,12 +90,12 @@ final class FaqController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null);
 
         if (!$this->faqs->find($id)) {
-            Flash::set('admin.faq.error', 'FAQ entry not found.');
+            Flash::set('admin.faq.error', 'Domanda non trovata.');
             $this->redirect('/admin/faq');
         }
 
         $this->faqs->delete($id);
-        Flash::set('admin.faq.notice', 'FAQ entry deleted.');
+        Flash::set('admin.faq.notice', 'Domanda eliminata.');
         $this->redirect('/admin/faq');
     }
 
@@ -106,7 +106,7 @@ final class FaqController extends Controller
             'item' => $item,
             'errors' => $errors,
             'formAction' => $action,
-            'submitLabel' => str_contains($title, 'Edit') ? 'Save Changes' : 'Create FAQ Entry',
+            'submitLabel' => str_contains($action, '/update/') ? 'Salva modifiche' : 'Crea domanda',
             'csrfToken' => Csrf::token(),
         ]);
     }
@@ -124,11 +124,11 @@ final class FaqController extends Controller
 
         $errors = [];
         if ($item['question'] === '') {
-            $errors[] = 'Question is required.';
+            $errors[] = 'Inserisci la domanda.';
         }
 
         if ($item['answer'] === '') {
-            $errors[] = 'Answer is required.';
+            $errors[] = 'Inserisci la risposta.';
         }
 
         return [$item, $errors];
@@ -146,7 +146,7 @@ final class FaqController extends Controller
     private function assertValidCsrf(?string $token, ?string $redirect = null): void
     {
         if (!Csrf::verify((string)$token)) {
-            Flash::set('admin.faq.error', 'Invalid CSRF token.');
+            Flash::set('admin.faq.error', 'Ricarica la pagina e riprova.');
             $this->redirect($redirect ?? '/admin/faq');
         }
     }

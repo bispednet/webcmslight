@@ -12,8 +12,8 @@ $offers = require __DIR__ . '/partials/service-offers.php';
 $tagline      = $settings['site_tagline']     ?? ($en ? 'IT · Telecom · Service · Piombino' : 'Informatica · Telefonia · Assistenza · Piombino');
 $heroTitle    = $settings['hero_title_home']  ?? ($en ? 'Technology chosen well.<br>Installed better.' : 'Tecnologia scelta bene.<br>Installata meglio.');
 $heroSubtitle = $en
-    ? ($settings['hero_subtitle_home_en'] ?? 'In Piombino, our team helps you choose PCs, smartphones and gaming equipment, compare connectivity and energy plans, and get technical support.')
-    : ($settings['hero_subtitle_home'] ?? 'Bisped è il punto di riferimento tech a Piombino: PC, smartphone, gaming, connettività, energia e assistenza tecnica con persone vere.');
+    ? ($settings['hero_subtitle_home_en'] ?? 'PCs, phones and repairs in Piombino. We also help with internet and energy plans.')
+    : ($settings['hero_subtitle_home'] ?? 'PC, smartphone e riparazioni a Piombino. Ti aiutiamo anche con internet, luce e gas.');
 $storefront = '/media/bisped/fronte_negozio_bisped.png';
 $_heroRaw = trim((string)($settings['hero_image_home'] ?? '')) ?: $storefront;
 $heroImage = $_heroRaw;
@@ -34,8 +34,8 @@ $departments = [
     [
         'id'    => 'informatica',
         'label' => $en ? 'IT' : 'Informatica',
-        'title' => $en ? 'PCs, notebooks, monitors and components' : 'PC, notebook, monitor e componenti',
-        'text'  => $en ? 'Curated solutions for work, study and professional workstations.' : 'Soluzioni selezionate per lavoro, studio e postazioni professionali.',
+        'title' => $en ? 'PCs and laptops' : 'PC e notebook',
+        'text'  => $en ? 'Computers, monitors and parts for work or study.' : 'Monitor e componenti per studio e lavoro.',
         'href'  => $p . '/products',
         'cta'   => $en ? 'Browse catalog →' : 'Vai al catalogo →',
         'icon'  => '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0H3"/></svg>',
@@ -43,8 +43,8 @@ $departments = [
     [
         'id'    => 'smartphone',
         'label' => $en ? 'Smartphone' : 'Smartphone',
-        'title' => $en ? 'Phones ready to use' : 'Telefonia pronta all\'uso',
-        'text'  => $en ? 'Devices, SIMs, data transfer, accessories and stress-free setup.' : 'Dispositivi, SIM, trasferimento dati, accessori e configurazioni senza stress.',
+        'title' => $en ? 'New phone setup' : 'Telefono pronto all’uso',
+        'text'  => $en ? 'SIM cards, accessories and data transfer.' : 'SIM, accessori e trasferimento dati.',
         'href'  => $p . '/products?cat=smartphone',
         'cta'   => $en ? 'See smartphones →' : 'Vedi smartphone →',
         'icon'  => '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 0 0 6 3.75v16.5a2.25 2.25 0 0 0 2.25 2.25h7.5A2.25 2.25 0 0 0 18 20.25V3.75a2.25 2.25 0 0 0-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3"/></svg>',
@@ -52,8 +52,8 @@ $departments = [
     [
         'id'    => 'gaming',
         'label' => $en ? 'Gaming' : 'Gaming',
-        'title' => $en ? 'Setups, rigs and peripherals' : 'Setup, rig e periferiche',
-        'text'  => $en ? 'From the assembled PC to the detail that wins the match: performance, looks, reliability.' : 'Dal PC assemblato al dettaglio che cambia la partita: prestazioni, estetica, affidabilità.',
+        'title' => $en ? 'Gaming PCs' : 'PC da gioco',
+        'text'  => $en ? 'Custom builds, graphics cards and peripherals.' : 'Assemblaggio, schede video e periferiche.',
         'href'  => $p . '/products?cat=gaming',
         'cta'   => $en ? 'See gaming →' : 'Vedi gaming →',
         'icon'  => '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M14.25 6.087c0-.355.186-.676.401-.959.221-.29.349-.634.349-1.003 0-1.036-1.007-1.875-2.25-1.875s-2.25.84-2.25 1.875c0 .369.128.713.349 1.003.215.283.401.604.401.959v0a.64.64 0 0 1-.657.643 48.39 48.39 0 0 1-4.163-.3c.186 1.613.293 3.25.315 4.907a.656.656 0 0 1-.658.663v0c-.355 0-.676-.186-.959-.401a1.647 1.647 0 0 0-1.003-.349c-1.036 0-1.875 1.007-1.875 2.25s.84 2.25 1.875 2.25c.369 0 .713-.128 1.003-.349.283-.215.604-.401.959-.401v0c.31 0 .555.26.532.57a48.039 48.039 0 0 1-.642 5.056c1.518.19 3.058.309 4.616.354a.64.64 0 0 0 .657-.643v0c0-.355-.186-.676-.401-.959a1.647 1.647 0 0 1-.349-1.003c0-1.035 1.008-1.875 2.25-1.875 1.243 0 2.25.84 2.25 1.875 0 .369-.128.713-.349 1.003-.215.283-.4.604-.4.959v0c0 .333.277.599.61.58a48.1 48.1 0 0 0 5.427-.63 48.05 48.05 0 0 0 .582-4.717.532.532 0 0 0-.533-.57v0c-.355 0-.676.186-.959.401-.29.221-.634.349-1.003.349-1.035 0-1.875-1.007-1.875-2.25s.84-2.25 1.875-2.25c.37 0 .713.128 1.003.349.283.215.604.401.959.401v0a.656.656 0 0 0 .658-.663 48.422 48.422 0 0 0-.37-5.36c-1.886.342-3.81.574-5.766.689a.578.578 0 0 1-.61-.58v0Z"/></svg>',
@@ -61,8 +61,8 @@ $departments = [
     [
         'id'    => 'assistenza',
         'label' => $en ? 'Service' : 'Assistenza',
-        'title' => $en ? 'Workshop and remote support' : 'Laboratorio e supporto remoto',
-        'text'  => $en ? 'Diagnosis, repair, data recovery, upgrades and scheduled maintenance.' : 'Diagnosi, riparazione, recupero dati, upgrade e manutenzione programmata.',
+        'title' => $en ? 'Repairs and upgrades' : 'Riparazioni e aggiornamenti',
+        'text'  => $en ? 'Diagnostics and data recovery in our workshop.' : 'Diagnosi e recupero dati in laboratorio.',
         'href'  => $contactUrl . '?topic=' . rawurlencode('Assistenza tecnica'),
         'cta'   => $en ? 'Request support →' : 'Richiedi assistenza →',
         'icon'  => '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z"/></svg>',
@@ -70,8 +70,8 @@ $departments = [
     [
         'id'    => 'connettivita',
         'label' => $en ? 'Connectivity' : 'Connettività',
-        'title' => $en ? 'Fiber, FWA, networks and Wi-Fi' : 'Fibra, FWA, reti e Wi-Fi',
-        'text'  => $en ? 'Coverage checks, activations, routers, home and small-office networks.' : 'Verifica copertura, attivazioni, router, rete domestica e piccoli uffici.',
+        'title' => $en ? 'Fibre and Wi-Fi' : 'Fibra e Wi-Fi',
+        'text'  => $en ? 'Home and office coverage checks.' : 'Verifica della copertura a casa e in ufficio.',
         'href'  => $offers['WF']['href'],
         'cta'   => $en ? 'Check my network →' : 'Verifica la rete →',
         'icon'  => '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 0 1 7.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 0 1 1.06 0Z"/></svg>',
@@ -79,8 +79,8 @@ $departments = [
     [
         'id'    => 'energia',
         'label' => $en ? 'Energy' : 'Energia',
-        'title' => $en ? 'Power, gas and savings' : 'Luce, gas e risparmio',
-        'text'  => $en ? 'Clear commercial advice to pick the right deals for home and business.' : 'Consulenza commerciale chiara per scegliere offerte adatte a casa e impresa.',
+        'title' => $en ? 'Electricity and gas' : 'Luce e gas',
+        'text'  => $en ? 'Bring your bill to compare plans.' : 'Porta la bolletta per confrontare le offerte.',
         'href'  => $offers['EN']['href'],
         'cta'   => $en ? 'Request a meeting →' : 'Chiedi un incontro →',
         'icon'  => '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg>',
@@ -127,20 +127,20 @@ if (empty($featured)) {
                 </a>
             </div>
 
-            <!-- Trust stats -->
-            <div class="mt-10 grid grid-cols-3 gap-3 max-w-sm">
-                <div class="text-center p-3 border rounded-md" style="border-color:var(--c-border);background:var(--c-surface)">
-                    <div class="font-display text-2xl font-black" style="color:var(--bisped-red)">20+</div>
-                    <div class="text-xs font-bold uppercase tracking-widest text-muted mt-1"><?= $en ? 'Years' : 'Anni' ?></div>
-                </div>
-                <div class="text-center p-3 border rounded-md" style="border-color:var(--c-border);background:var(--c-surface)">
-                    <div class="font-display text-2xl font-black" style="color:var(--bisped-red)">Lab</div>
-                    <div class="text-xs font-bold uppercase tracking-widest text-muted mt-1"><?= $en ? 'Repairs' : 'Riparazioni' ?></div>
-                </div>
-                <div class="text-center p-3 border rounded-md" style="border-color:var(--c-border);background:var(--c-surface)">
-                    <div class="font-display text-2xl font-black" style="color:var(--bisped-red)">500+</div>
-                    <div class="text-xs font-bold uppercase tracking-widest text-muted mt-1"><?= $en ? 'Products' : 'Prodotti' ?></div>
-                </div>
+            <!-- Quick contacts -->
+            <div class="mt-6 grid grid-cols-3 gap-3 max-w-sm">
+                <?php foreach ([
+                    ['/dove', $en ? 'Hours' : 'Orari', 'M12 6v6l4 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0'],
+                    ['tel:+39056531136', $en ? 'Call' : 'Chiama', 'M6 3H4a1 1 0 0 0-1 1c0 9 8 17 17 17a1 1 0 0 0 1-1v-4l-5-2-2 2a14 14 0 0 1-6-6l2-2-2-5H6Z'],
+                    ['/appuntamenti', $en ? 'Book' : 'Prenota', 'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16M9 15l2 2 4-4'],
+                ] as [$url, $label, $icon]): ?>
+                    <a href="<?= $url ?>" class="text-center p-3 border rounded-md" style="border-color:var(--c-border);background:var(--c-surface)">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto w-6 h-6" style="color:var(--bisped-red)">
+                            <path d="<?= $icon ?>"/>
+                        </svg>
+                        <span class="block text-xs font-bold uppercase text-muted mt-1"><?= $label ?></span>
+                    </a>
+                <?php endforeach; ?>
             </div>
         </div>
 
@@ -169,7 +169,7 @@ if (empty($featured)) {
         <img src="/media/banners/banner-gaming.jpg" alt="<?= $en ? 'Gaming setup' : 'Postazione gaming' ?>" loading="eager">
         <div class="promo-banner__overlay">
             <span class="promo-banner__tag">Gaming</span>
-            <p class="promo-banner__title"><?= $en ? 'Rigs, GPUs<br>and gear' : 'Rig, schede video<br>e periferiche' ?></p>
+            <p class="promo-banner__title"><?= $en ? 'PCs, GPUs<br>and gear' : 'PC, schede video<br>e periferiche' ?></p>
             <span class="promo-banner__cta"><?= $en ? 'Explore →' : 'Scopri →' ?></span>
         </div>
     </a>
@@ -247,8 +247,7 @@ if (empty($featured)) {
 <section class="py-4" data-animate>
     <div class="mb-8">
         <div class="section-label mb-4"><?= $en ? 'Departments' : 'Reparti' ?></div>
-        <h2 class="font-display text-3xl font-black md:text-4xl" style="color:var(--c-acc)"><?= $en ? 'Find the right counter right away.' : 'Trova subito il banco giusto.' ?></h2>
-        <p class="mt-3 text-muted max-w-2xl"><?= $en ? 'Every department leads to something useful: a product to evaluate, a service to request, a person to talk to.' : 'Ogni reparto porta a una scelta utile: un prodotto da valutare, un servizio da richiedere, una persona con cui parlare.' ?></p>
+        <h2 class="font-display text-3xl font-black md:text-4xl" style="color:var(--c-acc)"><?= $en ? 'What do you need?' : 'Cosa cerchi?' ?></h2>
     </div>
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <?php foreach ($departments as $department): ?>
@@ -277,7 +276,7 @@ if (empty($featured)) {
     <div class="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
             <div class="section-label mb-4"><?= $en ? 'Featured' : 'In evidenza' ?></div>
-            <h2 class="font-display text-3xl font-black md:text-4xl" style="color:var(--c-acc)"><?= $en ? 'Store products,<br>with workshop-grade advice.' : 'Prodotti da negozio,<br>con consulenza da laboratorio.' ?></h2>
+            <h2 class="font-display text-3xl font-black md:text-4xl" style="color:var(--c-acc)"><?= $en ? 'Our picks' : 'La nostra selezione' ?></h2>
         </div>
         <a href="<?= $p ?>/products" class="text-sm font-black uppercase tracking-widest" style="color:var(--bisped-red)">
             <?= $en ? 'Full catalog →' : 'Tutto il catalogo →' ?>
@@ -286,7 +285,7 @@ if (empty($featured)) {
     <div class="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
         <?php foreach ($featured as $index => $product): ?>
             <a href="<?= $p ?>/products/<?= htmlspecialchars($product['slug'], ENT_QUOTES, 'UTF-8') ?>"
-               style="text-decoration:none"
+               style="text-decoration:none;overflow-wrap:anywhere"
                data-animate
                data-animate-delay="<?= $index * 60 ?>">
                 <?php View::renderPartial('public/partials/product-card', ['product' => $product]); ?>
@@ -311,14 +310,10 @@ if (empty($featured)) {
 <section data-animate>
     <div class="mb-8">
         <div class="section-label mb-4"><?= $en ? 'At the counter' : 'Al banco' ?></div>
-        <h2 class="font-display text-3xl font-black md:text-4xl" style="color:var(--c-acc)"><?= $en ? 'How can we help today?' : 'Di cosa hai bisogno oggi?' ?></h2>
-        <p class="mt-3 text-muted max-w-2xl">
-            <?= $en ? 'Already left your device with us?' : 'Hai già lasciato il dispositivo in laboratorio?' ?>
-            <a class="font-bold underline" style="color:var(--c-link)" href="<?= $en ? '/en/repairs' : '/riparazioni' ?>"><?= $en ? 'SmartAssist · Repair updates' : 'SmartAssist · Stato della riparazione' ?> →</a>
-        </p>
+        <h2 class="font-display text-3xl font-black md:text-4xl" style="color:var(--c-acc)"><?= $en ? 'In-store services' : 'Servizi su richiesta' ?></h2>
     </div>
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <?php View::renderPartial('public/partials/service-steps', ['offers' => $offers, 'codes' => ['PC', 'NU', 'BB']]); ?>
+        <?php View::renderPartial('public/partials/service-steps', ['offers' => $offers, 'codes' => ['NU', 'SA', 'BB']]); ?>
     </div>
 </section>
 
@@ -329,34 +324,34 @@ if (empty($featured)) {
             <div class="section-label mb-4"><?= $en ? 'Frequently asked questions' : 'Domande frequenti' ?></div>
             <h2 class="font-display text-3xl font-black md:text-4xl mb-2" style="color:var(--c-acc)"><?= $en ? 'Before you visit' : 'Prima di venire in negozio' ?></h2>
             <p class="text-muted text-sm leading-6 mb-6"><?= $en
-                ? 'Bring the model name and a description of the issue. For a transfer we need both devices. Enter your own passwords during the visit.'
-            : 'Porta il nome del modello e descrivi il problema. Per il passaggio dei dati servono entrambi i dispositivi. Le password le digiti tu in negozio.' ?></p>
+                ? 'Tell us the model and the problem. Always enter passwords yourself.'
+                : 'Indicaci modello e problema. Le password le digiti tu.' ?></p>
             <a href="<?= $p ?>/faq" class="btn-outline btn-sm"><?= $en ? 'All FAQs →' : 'Tutte le FAQ →' ?></a>
         </div>
         <div class="space-y-3">
             <details class="faq-item">
                 <summary><?= $en ? 'Which payments do you accept?' : 'Quali pagamenti accettate?' ?></summary>
                 <p><?= $en
-                    ? 'We accept cash, debit and credit cards and bank transfers. For business purchases, deferred payments with invoice can be arranged.'
-                    : 'Accettiamo contanti, bancomat, carte di credito e bonifico bancario. Per acquisti aziendali è possibile concordare pagamenti differiti con fattura.' ?></p>
+                    ? 'Cash, cards and bank transfer. Businesses can ask about payment terms.'
+                    : 'Contanti, carte e bonifico. Le aziende possono concordare pagamenti differiti.' ?></p>
             </details>
             <details class="faq-item">
                 <summary><?= $en ? 'How does the warranty work?' : 'Come funziona la garanzia?' ?></summary>
                 <p><?= $en
-                    ? 'All products are sold with the official manufacturer warranty (minimum 24 months for consumers). For devices repaired in our workshop we offer a warranty on the work performed.'
-                    : 'Tutti i prodotti sono venduti con garanzia ufficiale del produttore (minimo 24 mesi per i privati). Per i dispositivi riparati in laboratorio offriamo garanzia sul lavoro eseguito.' ?></p>
+                    ? 'Bring your proof of purchase or repair receipt. We’ll check what’s covered.'
+                    : 'Porta la prova d’acquisto o la ricevuta della riparazione. Verifichiamo insieme la copertura.' ?></p>
             </details>
             <details class="faq-item">
                 <summary><?= $en ? 'Do you ship?' : 'Fate spedizioni?' ?></summary>
                 <p><?= $en
-                    ? 'Yes, we ship nationwide. Contact us for a quote or to check immediate availability before ordering online.'
-                    : 'Sì, spediamo su tutto il territorio nazionale. Contattateci per un preventivo o per verificare la disponibilità immediata prima di ordinare online.' ?></p>
+                    ? 'Yes, throughout Italy. Ask us about stock and shipping costs.'
+                    : 'Sì, in tutta Italia. Chiedici disponibilità e costi di spedizione.' ?></p>
             </details>
             <details class="faq-item">
                 <summary><?= $en ? 'How much does technical support cost?' : 'Quanto costa un\'assistenza tecnica?' ?></summary>
                 <p><?= $en
-                    ? 'We agree on the checks and any diagnostic fee with you in advance. You can decline the repair quote. Agreed work, including diagnostics, remains payable even when repair is impossible.'
-                    : 'Prima dei controlli concordiamo con te le verifiche e l’eventuale costo della diagnosi. Puoi rifiutare il preventivo. Le attività concordate e svolte restano da pagare anche se il dispositivo risulta non riparabile.' ?></p>
+                    ? 'We agree on any diagnostic fee first. You can decline the quote. Agreed work already done is payable even if a repair is impossible.'
+                    : 'Concordiamo prima il costo della diagnosi. Puoi rifiutare il preventivo. Il lavoro concordato e svolto va pagato anche se la riparazione è impossibile.' ?></p>
             </details>
         </div>
     </div>
@@ -368,13 +363,13 @@ if (empty($featured)) {
         <div class="grid gap-8 md:grid-cols-[1fr_1fr] md:items-center">
             <div>
                 <p class="section-label mb-3"><?= $en ? 'Bisped newsletter' : 'Newsletter Bisped' ?></p>
-                <h2 class="font-display text-2xl font-black" style="color:var(--c-acc)"><?= $en ? 'Tech news straight from Piombino' : 'Novità tech direttamente da Piombino' ?></h2>
+                <h2 class="font-display text-2xl font-black" style="color:var(--c-acc)"><?= $en ? 'News from the shop' : 'Novità dal negozio' ?></h2>
                 <p class="mt-3 text-sm" style="color:var(--c-muted)">
                     <?= $en
-                        ? 'New products, buying guides and workshop tips. Up to two emails per month.'
-                        : 'Novità, guide all’acquisto e consigli dal laboratorio. Al massimo due email al mese.' ?>
+                        ? 'Buying guides and tips. Up to two emails per month.'
+                        : 'Guide e consigli. Al massimo due email al mese.' ?>
                 </p>
-                <p class="mt-2 text-xs" style="color:var(--c-muted)"><?= $en ? 'Read our' : 'Leggi la nostra' ?> <a href="<?= $p ?>/legal" style="color:var(--bisped-red)">privacy policy</a>. <?= $en ? 'You can unsubscribe via the link in your email.' : 'Puoi annullare l’iscrizione dal link nell’email.' ?></p>
+                <p class="mt-2 text-xs" style="color:var(--c-muted)"><a href="<?= $p ?>/legal" style="color:var(--bisped-red)">Privacy</a> · <?= $en ? 'Unsubscribe from any email.' : 'Puoi disiscriverti da ogni email.' ?></p>
             </div>
             <?php View::renderPartial('partials/newsletter-form', ['en' => $en]); ?>
         </div>
@@ -385,10 +380,8 @@ if (empty($featured)) {
 <section class="cta-strip" data-animate>
     <div class="grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
         <div>
-            <h2 class="font-display text-2xl font-black md:text-3xl" style="color:var(--c-acc)"><?= $en ? "Not sure what to choose? Even better." : 'Non sai cosa scegliere? Meglio così.' ?></h2>
-            <p class="mt-2 text-muted max-w-xl"><?= $en
-                ? 'Helping you buy once, well: the right product, a clean setup, support when you need it. That is the value of Bisped.'
-                : 'Aiutarti a comprare una volta sola, bene: prodotto giusto, configurazione pulita, assistenza quando serve. Questo è il valore di Bisped.' ?></p>
+            <h2 class="font-display text-2xl font-black md:text-3xl" style="color:var(--c-acc)"><?= $en ? 'Need advice?' : 'Ti serve un consiglio?' ?></h2>
+            <p class="mt-2 text-muted max-w-xl"><?= $en ? 'Tell us what you need and your budget.' : 'Indicaci cosa ti serve e il tuo budget.' ?></p>
         </div>
         <div class="flex flex-wrap gap-3">
             <a href="<?= $contactUrl ?>" class="btn-primary"><?= $en ? 'Talk to us' : 'Parla con noi' ?></a>

@@ -27,7 +27,7 @@ final class PartnersController extends Controller
     {
         $stmt = $this->db->query('SELECT * FROM partners ORDER BY featured_order ASC, name ASC');
         $this->view('admin/partners/index', [
-            'title' => 'Partners',
+            'title' => 'Partner',
             'partners' => $stmt->fetchAll() ?: [],
             'notice' => Flash::pull('admin.partners.notice'),
             'error' => Flash::pull('admin.partners.error'),
@@ -37,7 +37,7 @@ final class PartnersController extends Controller
 
     public function create(): void
     {
-        $this->renderForm($this->defaultPartner(), [], 'Create Partner', '/admin/partners/store');
+        $this->renderForm($this->defaultPartner(), [], 'Crea partner', '/admin/partners/store');
     }
 
     public function store(): void
@@ -46,12 +46,12 @@ final class PartnersController extends Controller
 
         [$partner, $errors] = $this->prepareInput($_POST, $_FILES);
         if ($errors) {
-            $this->renderForm($partner, $errors, 'Create Partner', '/admin/partners/store');
+            $this->renderForm($partner, $errors, 'Crea partner', '/admin/partners/store');
             return;
         }
 
         $this->partners->create($partner);
-        Flash::set('admin.partners.notice', 'Partner created successfully.');
+        Flash::set('admin.partners.notice', 'Partner creato.');
         $this->redirect('/admin/partners');
     }
 
@@ -59,11 +59,11 @@ final class PartnersController extends Controller
     {
         $partner = $this->partners->find($id);
         if (!$partner) {
-            Flash::set('admin.partners.error', 'Partner not found.');
+            Flash::set('admin.partners.error', 'Partner non trovato.');
             $this->redirect('/admin/partners');
         }
 
-        $this->renderForm($partner, [], 'Edit Partner', "/admin/partners/update/{$id}");
+        $this->renderForm($partner, [], 'Modifica partner', "/admin/partners/update/{$id}");
     }
 
     public function update(string $id): void
@@ -71,19 +71,19 @@ final class PartnersController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null, "/admin/partners/edit/{$id}");
 
         if (!$this->partners->find($id)) {
-            Flash::set('admin.partners.error', 'Partner not found.');
+            Flash::set('admin.partners.error', 'Partner non trovato.');
             $this->redirect('/admin/partners');
         }
 
         [$partner, $errors] = $this->prepareInput($_POST, $_FILES);
         if ($errors) {
             $partner['id'] = $id;
-            $this->renderForm($partner, $errors, 'Edit Partner', "/admin/partners/update/{$id}");
+            $this->renderForm($partner, $errors, 'Modifica partner', "/admin/partners/update/{$id}");
             return;
         }
 
         $this->partners->update($id, $partner);
-        Flash::set('admin.partners.notice', 'Partner updated successfully.');
+        Flash::set('admin.partners.notice', 'Partner aggiornato.');
         $this->redirect('/admin/partners');
     }
 
@@ -92,12 +92,12 @@ final class PartnersController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null);
 
         if (!$this->partners->find($id)) {
-            Flash::set('admin.partners.error', 'Partner not found.');
+            Flash::set('admin.partners.error', 'Partner non trovato.');
             $this->redirect('/admin/partners');
         }
 
         $this->partners->delete($id);
-        Flash::set('admin.partners.notice', 'Partner deleted.');
+        Flash::set('admin.partners.notice', 'Partner eliminato.');
         $this->redirect('/admin/partners');
     }
 
@@ -108,7 +108,7 @@ final class PartnersController extends Controller
             'partner' => $partner,
             'errors' => $errors,
             'formAction' => $action,
-            'submitLabel' => str_contains($title, 'Edit') ? 'Save Changes' : 'Create Partner',
+            'submitLabel' => str_contains($action, '/update/') ? 'Salva modifiche' : 'Crea partner',
             'csrfToken' => Csrf::token(),
         ]);
     }
@@ -168,23 +168,23 @@ final class PartnersController extends Controller
         $errors = [];
 
         if ($partner['name'] === '') {
-            $errors[] = 'Name is required.';
+            $errors[] = 'Inserisci il nome.';
         }
 
         if ($partner['logo_url'] === '' && !$hasUpload) {
-            $errors[] = 'Provide a logo URL or upload a new logo.';
+            $errors[] = 'Carica un logo o sceglilo dalla mediateca.';
         }
 
         if ($partner['url'] === '') {
-            $errors[] = 'Website URL is required.';
+            $errors[] = 'Inserisci l’indirizzo del sito.';
         }
 
         if ($partner['summary'] === '') {
-            $errors[] = 'Summary is required.';
+            $errors[] = 'Scrivi una breve descrizione.';
         }
 
         if (!in_array($partner['status'], ['Active', 'In Discussion'], true)) {
-            $errors[] = 'Status must be Active or In Discussion.';
+            $errors[] = 'Scegli uno stato tra Attivo e In trattativa.';
         }
 
         return $errors;
@@ -220,7 +220,7 @@ final class PartnersController extends Controller
             return;
         }
 
-        Flash::set('admin.partners.error', 'Session expired, please try again.');
+        Flash::set('admin.partners.error', 'Sessione scaduta. Ricarica la pagina e riprova.');
         $this->redirect($redirect ?? '/admin/partners');
     }
 

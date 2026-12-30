@@ -9,15 +9,15 @@
 <section class="space-y-6 max-w-4xl">
     <div class="flex items-center justify-between">
         <div>
-            <h1 class="text-2xl font-semibold text-acc"><?= htmlspecialchars($submitLabel, ENT_QUOTES, 'UTF-8'); ?></h1>
-            <p class="text-sm text-muted">Compose reusable legal sections. Basic HTML is supported.</p>
+            <h1 class="text-2xl font-semibold text-acc"><?= htmlspecialchars($title ?? $submitLabel, ENT_QUOTES, 'UTF-8'); ?></h1>
+            <p class="text-sm text-muted">Scrivi il testo della sezione e scegli l’ordine di visualizzazione.</p>
         </div>
-        <a href="/admin/legal" class="text-sm text-muted hover:text-acc transition">Back to list</a>
+        <a href="/admin/legal" class="text-sm text-muted hover:text-acc transition">Torna all’elenco</a>
     </div>
 
     <?php if ($errors): ?>
-        <div class="card border-red-500/40 bg-red-500/10 text-red-100 text-sm space-y-2">
-            <p class="font-semibold">Please fix the following:</p>
+        <div role="alert" class="card border-red-500/40 bg-red-500/10 text-red-100 text-sm space-y-2">
+            <p class="font-semibold">Controlla i campi indicati</p>
             <ul class="list-disc list-inside space-y-1 marker:text-red-300">
                 <?php foreach ($errors as $error): ?>
                     <li><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></li>
@@ -30,21 +30,21 @@
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
 
         <label class="text-sm text-muted flex flex-col gap-2">
-            <span>Title</span>
+            <span>Titolo</span>
             <input type="text" name="title" required
                    value="<?= htmlspecialchars($section['title'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
                    class="bg-bg2 border border-stroke rounded-md px-3 py-2 text-acc focus:border-cy focus:outline-none">
         </label>
 
         <label class="text-sm text-muted flex flex-col gap-2">
-            <span>Content HTML</span>
+            <span>Testo in HTML</span>
             <textarea name="content_html" rows="10" required
                       class="bg-bg2 border border-stroke rounded-md px-3 py-2 text-acc focus:border-cy focus:outline-none font-mono text-xs leading-relaxed"><?= htmlspecialchars($section['content_html'] ?? '', ENT_QUOTES, 'UTF-8'); ?></textarea>
-            <span class="text-xs text-muted">Allowed tags: p, h2-h4, strong, em, ul/ol/li, blockquote, links.</span>
+            <span class="text-xs text-muted">Puoi usare paragrafi, titoli da h2 a h4, grassetto, corsivo, elenchi, citazioni e link.</span>
         </label>
 
         <label class="text-sm text-muted flex flex-col gap-2 w-full md:w-40">
-            <span>Sort Order</span>
+            <span>Ordine di visualizzazione</span>
             <input type="number" name="sort_order" min="0"
                    value="<?= htmlspecialchars((string)($section['sort_order'] ?? 0), ENT_QUOTES, 'UTF-8'); ?>"
                    class="bg-bg2 border border-stroke rounded-md px-3 py-2 text-acc focus:border-cy focus:outline-none">
@@ -54,7 +54,7 @@
             <button type="submit" class="bg-pri text-white px-5 py-2 rounded-md text-sm font-medium hover:bg-red-500/80 transition">
                 <?= htmlspecialchars($submitLabel, ENT_QUOTES, 'UTF-8'); ?>
             </button>
-            <a href="/admin/legal" class="text-sm text-muted hover:text-acc transition">Cancel</a>
+            <a href="/admin/legal" class="text-sm text-muted hover:text-acc transition">Annulla</a>
         </div>
     </form>
 </section>

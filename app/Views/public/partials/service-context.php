@@ -9,36 +9,36 @@ return (static function (): array {
     $code = is_string($_GET['service'] ?? null) ? $_GET['service'] : $source;
     return match ($code) {
         'NU' => ['Assistenza tecnica', PublicForm::text(
-            'Dal vecchio al nuovo. Indica i due modelli e cosa vuoi trasferire. Porta entrambi i dispositivi al banco.',
-            'Moving to a new device? List both models and what you want to transfer. Bring both devices to the shop.'
+            'Quali modelli hai e cosa vuoi trasferire?',
+            'Which models do you have? What would you like to move?'
         )],
         'GM' => ['Preventivo prodotto', PublicForm::text(
-            'Per il PC su misura indica giochi o programmi, monitor e budget.',
-            'For a custom PC, list your games or applications, monitor and budget.'
+            'Indica giochi o programmi, monitor e budget.',
+            'List your games or apps, monitor and budget.'
         )],
         'WF' => ['Connettività', PublicForm::text(
-            'Descrivi dove cade il Wi-Fi, se succede anche via cavo e se il telefono funziona.',
-            'Tell us where Wi-Fi drops, whether a wired connection also fails and whether calls work.'
+            'Dove cade la connessione? Le chiamate funzionano?',
+            'Where does the connection drop? Do calls work?'
         )],
         'BB' => ['Soluzioni aziendali', PublicForm::text(
-            'Per il sopralluogo indica il tipo di struttura, il numero di camere e dove il Wi-Fi crea problemi.',
-            'For a site visit, tell us the type of accommodation, room count and where Wi-Fi problems occur.'
+            'Quante camere hai? Dove manca il segnale?',
+            'How many rooms do you have? Where is the signal weak?'
         )],
         'EN' => ['Energia', PublicForm::text(
-            'Porta la bolletta in negozio. Lascia fuori dal messaggio documenti e codici cliente.',
-            'Bring the bill to the shop. Leave account numbers and documents out of your message.'
+            'Porta la bolletta in negozio. Evita i codici cliente nel messaggio.',
+            'Bring your bill to the shop. Leave account numbers out of the message.'
         )],
         'IT' => ['Soluzioni aziendali', PublicForm::text(
-            'Per la prova di ripristino indica quante postazioni usi e quali attività devono ripartire per prime.',
-            'For a restore test, tell us how many workstations you have and what needs to run again first.'
+            'Quanti PC usi? Quali file sono indispensabili?',
+            'How many computers do you use? Which files are essential?'
         )],
         'AI' => ['AI Agent', PublicForm::text(
-            'Descrivi un’attività ripetitiva da provare in demo. Usa solo dati inventati.',
-            'Describe a repetitive task for the demo. Use fictional data only.'
+            'Descrivi una sola attività con dati fittizi.',
+            'Describe one task using fictional data.'
         )],
         'SA' => ['Soluzioni aziendali', PublicForm::text(
-            'Per la demo SmartAssist indica quali passaggi del tuo laboratorio vuoi vedere. Usa pratiche simulate.',
-            'For the SmartAssist demo, tell us which steps in your repair process you want to see. Use fictional jobs only.'
+            'Cosa vorresti gestire con Birdesk nel tuo laboratorio?',
+            'What would you like to manage with Birdesk in your workshop?'
         )],
         default => ['', ''],
     };

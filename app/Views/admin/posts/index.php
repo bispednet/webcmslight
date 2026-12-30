@@ -12,6 +12,7 @@ View::renderPartial('layouts/admin', [
     'contentTemplate' => 'admin/posts/index-content',
     'contentData' => [
         'posts' => $posts,
+        'paging' => $paging,
         'notice' => $notice,
         'error' => $error,
         'csrfToken' => $csrfToken,

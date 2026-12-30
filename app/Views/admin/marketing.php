@@ -2,7 +2,6 @@
 use App\Services\Commercial\Campaigns;
 use App\Services\Marketing\Content;
 use App\Services\Marketing\EditorialDesk;
-use App\Services\Marketing\Profiles;
 use App\Services\Security\Csrf;
 
 $e=static fn($s)=>htmlspecialchars((string)$s, ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
@@ -25,7 +24,7 @@ $dateValue=static fn($v)=>$v?date('Y-m-d\TH:i',strtotime($v)):'';
 <div class="marketing">
     <div class="mk-row">
         <h1 class="text-2xl font-black">Marketing e social</h1>
-        <a href="/admin/commercial?report=campaigns">Risultati e margini →</a>
+        <a href="/admin/commercial?report=campaigns"><?= $admin?'Risultati e margini':'Risultati' ?> →</a>
     </div>
     <nav class="mk-nav" aria-label="Sezioni marketing">
         <?php foreach (['editor'=>'Crea contenuto','desk'=>'Redazione · '.array_sum($stats),'profiles'=>'Profili e recensioni'] as $key=>$name): ?>
@@ -38,44 +37,7 @@ $dateValue=static fn($v)=>$v?date('Y-m-d\TH:i',strtotime($v)):'';
         <p class="mk-error"><a href="/admin/marketing?tab=desk&amp;state=review">Controlla <?= (int)$stats['review'] ?> esiti incerti prima di ripetere una pubblicazione.</a></p>
     <?php endif ?>
     <?php if ($tab==='profiles'): ?>
-        <div class="mk-grid">
-            <section class="card">
-                <h2>Profili ufficiali del negozio</h2>
-                <p>Usa soltanto indirizzi HTTPS che hai verificato. Lascia vuoti i canali da nascondere. I collegamenti compaiono nel piè di pagina senza incorporare contenuti esterni.</p>
-                <?php if ($admin): ?>
-                <form method="post" action="/admin/marketing">
-                    <?php $hidden('profiles'); foreach (Profiles::LABELS as $key=>$name): ?>
-                        <label><?= $e($name) ?><input name="<?= $key ?>" type="url" maxlength="500" placeholder="https://" value="<?= $e($profiles[$key]??'') ?>"></label>
-                    <?php endforeach ?>
-                    <h3>Misurazione facoltativa</h3>
-                    <p>Solo identificatori pubblici. I valori già configurati sul server hanno precedenza. Gli strumenti si caricano dopo il consenso del visitatore.</p>
-                    <label>ID di misurazione GA4<input name="ga4" placeholder="G-…" maxlength="18" value="<?= $e($settings['marketing_ga4']??'') ?>"></label>
-                    <label>ID del pixel Meta<input name="pixel" inputmode="numeric" maxlength="22" value="<?= $e($settings['marketing_pixel']??'') ?>"></label>
-                    <label class="mk-check"><input type="checkbox" name="verified" value="1" required>Ho verificato titolarità dei profili, destinazioni e impostazioni privacy.</label>
-                    <button class="btn-primary">Salva impostazioni</button>
-                </form>
-                <?php else: ?>
-                    <?php foreach ($profiles as $key=>$url): ?><a href="<?= $e($url) ?>" rel="noreferrer"><?= $e(Profiles::LABELS[$key]) ?></a><br><?php endforeach ?>
-                    <p>Solo un amministratore può modificare i profili.</p>
-                <?php endif ?>
-            </section>
-            <aside class="card">
-                <h2>Recensioni al ritiro</h2>
-                <p>Invita tutti i clienti a raccontare la loro esperienza, senza incentivi. Usa il link diretto fornito dal <a href="https://support.google.com/business/answer/16816815?hl=it" rel="noreferrer" target="_blank">Profilo dell’attività Google</a>.</p>
-                <?php if (isset($profiles['review'])): ?>
-                    <div data-qr="<?= $e($profiles['review']) ?>" data-file="recensioni-bisped"></div>
-                    <label>Testo per il banco<textarea id="review-copy" rows="5" readonly><?= $e("Com’è andata da BISP&D? Se vuoi, racconta la tua esperienza su Google. Grazie!\n".$profiles['review']) ?></textarea></label>
-                    <button type="button" data-copy="review-copy">Copia invito</button>
-                <?php else: ?><p class="mk-note">Il QR sarà disponibile dopo il salvataggio del link per scrivere una recensione.</p><?php endif ?>
-                <h3>Pubblicazione tramite Meta</h3>
-                <?php foreach (['FB','IG'] as $channelId): ?>
-                    <p><?= Content::CHANNELS[$channelId] ?> · <?= $meta->enabled($channelId)?'Configurato sul server':'Esportazione manuale' ?></p>
-                <?php endforeach ?>
-                <p>Gestisci credenziali e permessi solo sul server. L’attivazione richiede la verifica del profilo e l’abilitazione esplicita della pubblicazione.</p>
-                <h3>Controlli locali</h3>
-                <p>Confronta periodicamente orari del negozio e degli sportelli. Sul profilo Google verifica collegamenti social e <a href="https://bisped.net/appuntamenti">prenotazioni</a>.</p>
-            </aside>
-        </div>
+        <?php require __DIR__.'/partials/profiles.php'; ?>
     <?php elseif ($tab==='desk'): ?>
         <section class="card">
             <div class="mk-row">
@@ -104,10 +66,10 @@ $dateValue=static fn($v)=>$v?date('Y-m-d\TH:i',strtotime($v)):'';
     <?php else: ?>
         <?php if (!$item): ?>
             <section class="card">
-                <h2>Da dove partiamo?</h2>
+                <h2>Nuova bozza</h2>
                 <form class="mk-row" method="get">
                     <label>Tema<select name="theme"><?php $opts($themes,$theme) ?></select></label>
-                    <label>Canale<select name="channel"><?php $opts(Content::CHANNELS,$channel) ?></select></label>
+                    <label>Destinazione<select name="channel"><?php $opts(Content::channels(),$channel) ?></select></label>
                     <?php if ($type==='product'): ?>
                         <input type="hidden" name="product" value="<?= (int)$sourceId ?>">
                     <?php else: ?>
@@ -128,10 +90,15 @@ $dateValue=static fn($v)=>$v?date('Y-m-d\TH:i',strtotime($v)):'';
             $preview=$item && $state==='approved' && $valid;
             $editable=$src && (!$item || in_array($state,['draft','approved'],true));
             $selected=$row['campaign_code'];
+            $destination=$profiles[Campaigns::OUTLETS[$channel][1]??'']??'';
         ?>
         <div class="mk-grid">
             <section class="card">
                 <div class="mk-row"><h2><?= $e($label[$selected]) ?></h2><strong><?= $e(EditorialDesk::STATES[$state]??'Proposta') ?></strong></div>
+                <?php if ($destination): ?>
+                    <p><a href="<?= $e($destination) ?>" target="_blank" rel="noopener noreferrer">Apri <?= $e(Content::channels()[$channel]) ?> ↗</a></p>
+                <?php endif ?>
+                <?php if ($channel==='TT'): ?><p>Usa il testo come traccia per il video. Carica il filmato da TikTok.</p><?php endif ?>
                 <?php if ($item && $item['last_result']): ?><p class="mk-note"><?= $e($item['last_result']) ?></p><?php endif ?>
                 <?php if ($src && $type!=='service'): ?><p>Fonte · <?= $e($src['title']) ?><?= $src['price']!==null?' · '.number_format($src['price'],2,',','.').' €':'' ?></p><?php endif ?>
                 <?php if ($editable): ?>
@@ -169,7 +136,7 @@ $dateValue=static fn($v)=>$v?date('Y-m-d\TH:i',strtotime($v)):'';
                         <form method="post" action="/admin/marketing">
                             <?php $hidden('schedule') ?>
                             <input type="hidden" name="target" value="<?= $e($meta->target($item)) ?>">
-                            <label class="mk-check"><input type="checkbox" name="confirm_action" value="1" required>Ho verificato che il post non è già pubblicato o programmato altrove. Autorizzo la pubblicazione su <?= $e(Content::CHANNELS[$channel]) ?>, profilo <?= $e($meta->target($item)) ?>, dal <?= $e($item['scheduled_at']) ?>. Se l’ora è passata, l’uscita avverrà al prossimo ciclo disponibile.</label>
+                            <label class="mk-check"><input type="checkbox" name="confirm_action" value="1" required>Confermo che il post è inedito e non programmato altrove. Autorizzo la pubblicazione su <?= $e(Content::channels()[$channel]) ?>, profilo <?= $e($meta->target($item)) ?>, dal <?= $e($item['scheduled_at']) ?>. Se l’ora è passata, l’uscita avverrà al prossimo ciclo disponibile.</label>
                             <button>Programma tramite Meta</button>
                         </form>
                     <?php elseif ($state==='queued'): ?>
@@ -205,7 +172,7 @@ $dateValue=static fn($v)=>$v?date('Y-m-d\TH:i',strtotime($v)):'';
                     <button type="button" data-copy="mk-wa">Copia link WhatsApp</button>
                     <p>Il cliente sceglie se inviare la richiesta. Evita messaggi promozionali a chi ha chiesto soltanto assistenza.</p>
                 <?php elseif (!$state || $state==='draft'): ?>
-                    <p class="mk-note">Salva e fai approvare la bozza per ottenere link, QR ed esportazione. La sola approvazione non pubblica nulla.</p>
+                    <p class="mk-note">Dopo l’approvazione puoi copiare il testo, scaricare il QR ed esportare la bozza.</p>
                 <?php endif ?>
                 <h3>Foto o dimostrazione</h3><p><?= $e($topic['photo']) ?></p>
                 <h3>Prima di pubblicare</h3><p><?= $e($topic['check']) ?></p>
@@ -219,7 +186,7 @@ $dateValue=static fn($v)=>$v?date('Y-m-d\TH:i',strtotime($v)):'';
             <div class="mk-topics">
                 <?php foreach (Content::topics() as $key=>$v): ?>
                 <a href="/admin/marketing?theme=<?= $key ?>&amp;channel=<?= in_array($key,['IT','AI','BB','SA'],true)?'LI':'FB' ?>">
-                    <span><?= $v['week']<=4?'Settimana '.$v['week']:'Demo per laboratori' ?></span>
+                    <span><?= $v['week']<=4?'Settimana '.$v['week']:'Birdesk per laboratori' ?></span>
                     <?= $e($v['title']) ?>
                 </a>
                 <?php endforeach ?>

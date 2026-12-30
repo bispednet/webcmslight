@@ -20,11 +20,12 @@ final class MessagesController extends Controller
 
     public function index(): void
     {
-        $stmt = $this->db->query('SELECT * FROM contact_messages ORDER BY created_at DESC, id DESC LIMIT 200');
+        [$messages,$paging] = \App\Services\Cms\IndexPage::fetch($this->db,'messages',$_GET);
 
         $this->view('admin/messages/index', [
-            'title' => 'Messaggi contatto',
-            'messages' => $stmt->fetchAll() ?: [],
+            'title' => 'Messaggi di contatto',
+            'messages' => $messages,
+            'paging' => $paging,
             'notice' => Flash::pull('admin.messages.notice'),
             'error' => Flash::pull('admin.messages.error'),
             'csrfToken' => Csrf::token(),

@@ -26,12 +26,12 @@ final class PostsController extends Controller
 
     public function index(): void
     {
-        $stmt = $this->db->query('SELECT * FROM blog_posts ORDER BY published_at DESC, id DESC');
-        $posts = $stmt->fetchAll() ?: [];
+        [$posts, $paging] = \App\Services\Cms\IndexPage::fetch($this->db, 'posts', $_GET);
 
         $this->view('admin/posts/index', [
-            'title' => 'Blog Posts',
+            'title' => 'Articoli',
             'posts' => $posts,
+            'paging' => $paging,
             'notice' => Flash::pull('admin.posts.notice'),
             'error' => Flash::pull('admin.posts.error'),
             'csrfToken' => Csrf::token(),
@@ -40,7 +40,7 @@ final class PostsController extends Controller
 
     public function create(): void
     {
-        $this->renderForm($this->defaultPost(), [], 'Create Post', '/admin/posts/store', 'create');
+        $this->renderForm($this->defaultPost(), [], 'Crea articolo', '/admin/posts/store', 'create');
     }
 
     public function store(): void
@@ -49,14 +49,14 @@ final class PostsController extends Controller
 
         [$post, $errors] = $this->prepareInput($_POST, $_FILES);
         if ($errors) {
-            $this->renderForm($post, $errors, 'Create Post', '/admin/posts/store', 'create');
+            $this->renderForm($post, $errors, 'Crea articolo', '/admin/posts/store', 'create');
             return;
         }
 
         $post['is_published'] = $post['is_published'] ? 1 : 0;
         $this->posts->create($post);
 
-        Flash::set('admin.posts.notice', 'Post created successfully.');
+        Flash::set('admin.posts.notice', 'Articolo creato.');
         $this->redirect('/admin/posts');
     }
 
@@ -64,13 +64,13 @@ final class PostsController extends Controller
     {
         $post = $this->posts->find($id);
         if (!$post) {
-            Flash::set('admin.posts.error', 'Post not found.');
+            Flash::set('admin.posts.error', 'Articolo non trovato.');
             $this->redirect('/admin/posts');
         }
 
         $post['is_published'] = (bool)$post['is_published'];
 
-        $this->renderForm($post, [], 'Edit Post', "/admin/posts/update/{$id}", 'edit');
+        $this->renderForm($post, [], 'Modifica articolo', "/admin/posts/update/{$id}", 'edit');
     }
 
     public function update(string $id): void
@@ -79,25 +79,25 @@ final class PostsController extends Controller
 
         $current = $this->posts->find($id);
         if (!$current) {
-            Flash::set('admin.posts.error', 'Post not found.');
+            Flash::set('admin.posts.error', 'Articolo non trovato.');
             $this->redirect('/admin/posts');
         }
 
         [$post, $errors] = $this->prepareInput($_POST, $_FILES, (int)$id);
         if (!empty($current['auto_generated']) && $post['is_published']
             && !(new EditorialCover(BASE_PATH . '/public'))->usable($post['image_url'])) {
-            $errors[] = 'Select a valid local JPEG, PNG or WebP cover (at least 320 × 180, up to 5 MiB) before publishing.';
+            $errors[] = 'Prima di pubblicare, scegli una copertina locale JPEG, PNG o WebP di almeno 320 × 180 pixel e fino a 5 MiB.';
         }
         if ($errors) {
             $post['id'] = $id;
-            $this->renderForm($post, $errors, 'Edit Post', "/admin/posts/update/{$id}", 'edit');
+            $this->renderForm($post, $errors, 'Modifica articolo', "/admin/posts/update/{$id}", 'edit');
             return;
         }
 
         $post['is_published'] = $post['is_published'] ? 1 : 0;
         $this->posts->update($id, $post);
 
-        Flash::set('admin.posts.notice', 'Post updated successfully.');
+        Flash::set('admin.posts.notice', 'Articolo aggiornato.');
         $this->redirect('/admin/posts');
     }
 
@@ -106,13 +106,13 @@ final class PostsController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null);
 
         if (!$this->posts->find($id)) {
-            Flash::set('admin.posts.error', 'Post not found.');
+            Flash::set('admin.posts.error', 'Articolo non trovato.');
             $this->redirect('/admin/posts');
         }
 
         $this->posts->delete($id);
 
-        Flash::set('admin.posts.notice', 'Post deleted.');
+        Flash::set('admin.posts.notice', 'Articolo eliminato.');
         $this->redirect('/admin/posts');
     }
 
@@ -123,7 +123,7 @@ final class PostsController extends Controller
             'post' => $post,
             'errors' => $errors,
             'formAction' => $action,
-            'submitLabel' => $mode === 'edit' ? 'Save Changes' : 'Create Post',
+            'submitLabel' => $mode === 'edit' ? 'Salva modifiche' : 'Crea articolo',
             'csrfToken' => Csrf::token(),
         ]);
     }
@@ -150,7 +150,7 @@ final class PostsController extends Controller
             try {
                 $post['image_url'] = $this->storeUploadedFile($files['image_upload'], $post['title'] ?: 'blog-post');
             } catch (\Throwable $e) {
-                $uploadError = $e->getMessage();
+                $uploadError = 'Caricamento non riuscito. Verifica il formato della copertina e il limite di 5 MB.';
                 $post['image_url'] = $imageUrl;
             }
         }
@@ -172,31 +172,31 @@ final class PostsController extends Controller
         $errors = [];
 
         if ($post['title'] === '') {
-            $errors[] = 'Title is required.';
+            $errors[] = 'Inserisci il titolo.';
         }
 
         if ($post['slug'] === '') {
-            $errors[] = 'Slug is required.';
+            $errors[] = 'Inserisci l’URL breve.';
         } elseif (!preg_match('/^[a-z0-9\\-]+$/', $post['slug'])) {
-            $errors[] = 'Slug may only contain lowercase letters, numbers, and hyphens.';
+            $errors[] = 'Per l’URL breve usa solo lettere minuscole, numeri e trattini.';
         } elseif ($this->slugExists($post['slug'], $ignoreId)) {
-            $errors[] = 'Slug is already in use.';
+            $errors[] = 'Questo URL breve è già in uso. Scegline un altro.';
         }
 
         if ($post['published_at'] === '' || !$this->validateDate($post['published_at'])) {
-            $errors[] = 'Published date must be a valid YYYY-MM-DD value.';
+            $errors[] = 'Inserisci una data di pubblicazione valida.';
         }
 
         if ($post['image_url'] === '' && !$hasUpload) {
-            $errors[] = 'Provide an image URL or upload a new hero image.';
+            $errors[] = 'Inserisci l’URL della copertina o carica un’immagine.';
         }
 
         if ($post['snippet'] === '') {
-            $errors[] = 'Snippet is required.';
+            $errors[] = 'Scrivi un breve riassunto.';
         }
 
         if ($post['content_html'] === '') {
-            $errors[] = 'Content is required.';
+            $errors[] = 'Inserisci il testo dell’articolo.';
         }
 
         return $errors;
@@ -241,7 +241,7 @@ final class PostsController extends Controller
             return;
         }
 
-        Flash::set('admin.posts.error', 'Session expired, please try again.');
+        Flash::set('admin.posts.error', 'Sessione scaduta. Ricarica la pagina e riprova.');
         $this->redirect($redirect ?? '/admin/posts');
     }
 

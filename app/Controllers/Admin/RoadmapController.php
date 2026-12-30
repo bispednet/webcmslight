@@ -41,7 +41,7 @@ final class RoadmapController extends Controller
         $tracks = $this->tracks->all();
 
         $this->view('admin/roadmap/index', [
-            'title' => 'Roadmap',
+            'title' => 'Piano di sviluppo',
             'phases' => $phases,
             'tracks' => array_map(static fn (array $track) => $track['title'], $tracks),
             'notice' => Flash::pull('admin.roadmap.notice'),
@@ -52,7 +52,7 @@ final class RoadmapController extends Controller
 
     public function create(): void
     {
-        $this->renderForm($this->defaultPhase(), [], 'Create Phase', '/admin/roadmap/store');
+        $this->renderForm($this->defaultPhase(), [], 'Crea fase', '/admin/roadmap/store');
     }
 
     public function store(): void
@@ -61,12 +61,12 @@ final class RoadmapController extends Controller
 
         [$phase, $errors] = $this->preparePhase($_POST);
         if ($errors) {
-            $this->renderForm($phase, $errors, 'Create Phase', '/admin/roadmap/store');
+            $this->renderForm($phase, $errors, 'Crea fase', '/admin/roadmap/store');
             return;
         }
 
         $this->phases->create($phase);
-        Flash::set('admin.roadmap.notice', 'Phase created successfully.');
+        Flash::set('admin.roadmap.notice', 'Fase creata.');
         $this->redirect('/admin/roadmap');
     }
 
@@ -74,11 +74,11 @@ final class RoadmapController extends Controller
     {
         $phase = $this->phases->find($id);
         if (!$phase) {
-            Flash::set('admin.roadmap.error', 'Phase not found.');
+            Flash::set('admin.roadmap.error', 'Fase non trovata.');
             $this->redirect('/admin/roadmap');
         }
 
-        $this->renderForm($phase, [], 'Edit Phase', "/admin/roadmap/update/{$id}");
+        $this->renderForm($phase, [], 'Modifica fase', "/admin/roadmap/update/{$id}");
     }
 
     public function update(string $id): void
@@ -86,19 +86,19 @@ final class RoadmapController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null, "/admin/roadmap/edit/{$id}");
 
         if (!$this->phases->find($id)) {
-            Flash::set('admin.roadmap.error', 'Phase not found.');
+            Flash::set('admin.roadmap.error', 'Fase non trovata.');
             $this->redirect('/admin/roadmap');
         }
 
         [$phase, $errors] = $this->preparePhase($_POST, (int)$id);
         if ($errors) {
             $phase['id'] = $id;
-            $this->renderForm($phase, $errors, 'Edit Phase', "/admin/roadmap/update/{$id}");
+            $this->renderForm($phase, $errors, 'Modifica fase', "/admin/roadmap/update/{$id}");
             return;
         }
 
         $this->phases->update($id, $phase);
-        Flash::set('admin.roadmap.notice', 'Phase updated.');
+        Flash::set('admin.roadmap.notice', 'Fase aggiornata.');
         $this->redirect('/admin/roadmap');
     }
 
@@ -107,7 +107,7 @@ final class RoadmapController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null);
 
         if (!$this->phases->find($id)) {
-            Flash::set('admin.roadmap.error', 'Phase not found.');
+            Flash::set('admin.roadmap.error', 'Fase non trovata.');
             $this->redirect('/admin/roadmap');
         }
 
@@ -119,11 +119,11 @@ final class RoadmapController extends Controller
             $this->db->commit();
         } catch (\Throwable $e) {
             $this->db->rollBack();
-            Flash::set('admin.roadmap.error', 'Unable to delete phase.');
+            Flash::set('admin.roadmap.error', 'Impossibile eliminare la fase.');
             $this->redirect('/admin/roadmap');
         }
 
-        Flash::set('admin.roadmap.notice', 'Phase deleted.');
+        Flash::set('admin.roadmap.notice', 'Fase eliminata.');
         $this->redirect('/admin/roadmap');
     }
 
@@ -131,7 +131,7 @@ final class RoadmapController extends Controller
     {
         $phase = $this->phases->find($id);
         if (!$phase) {
-            Flash::set('admin.roadmap.error', 'Phase not found.');
+            Flash::set('admin.roadmap.error', 'Fase non trovata.');
             $this->redirect('/admin/roadmap');
         }
 
@@ -146,13 +146,13 @@ final class RoadmapController extends Controller
 
         $phase = $this->phases->find($id);
         if (!$phase) {
-            Flash::set('admin.roadmap.error', 'Phase not found.');
+            Flash::set('admin.roadmap.error', 'Fase non trovata.');
             $this->redirect('/admin/roadmap');
         }
 
         $itemsInput = $_POST['items'] ?? [];
         if (!is_array($itemsInput)) {
-            $this->renderItems($phase, [], ['Invalid items payload.']);
+            $this->renderItems($phase, [], ['Controlla i dati delle attività.']);
             return;
         }
 
@@ -186,11 +186,11 @@ final class RoadmapController extends Controller
             $this->db->commit();
         } catch (\Throwable $e) {
             $this->db->rollBack();
-            $this->renderItems($phase, $items, ['Unable to save items.']);
+            $this->renderItems($phase, $items, ['Impossibile salvare le attività.']);
             return;
         }
 
-        Flash::set('admin.roadmap.notice', 'Phase items updated.');
+        Flash::set('admin.roadmap.notice', 'Attività aggiornate.');
         $this->redirect("/admin/roadmap/{$id}/items");
     }
 
@@ -219,11 +219,11 @@ final class RoadmapController extends Controller
             $this->db->commit();
         } catch (\Throwable $e) {
             $this->db->rollBack();
-            Flash::set('admin.roadmap.error', 'Unable to update tracks.');
+            Flash::set('admin.roadmap.error', 'Impossibile salvare le attività continuative.');
             $this->redirect('/admin/roadmap');
         }
 
-        Flash::set('admin.roadmap.notice', 'Tracks updated.');
+        Flash::set('admin.roadmap.notice', 'Attività continuative aggiornate.');
         $this->redirect('/admin/roadmap');
     }
 
@@ -234,7 +234,7 @@ final class RoadmapController extends Controller
             'phase' => $phase,
             'errors' => $errors,
             'formAction' => $action,
-            'submitLabel' => str_contains($title, 'Edit') ? 'Save Changes' : 'Create Phase',
+            'submitLabel' => str_contains($action, '/update/') ? 'Salva modifiche' : 'Crea fase',
             'csrfToken' => Csrf::token(),
         ]);
     }
@@ -242,7 +242,7 @@ final class RoadmapController extends Controller
     private function renderItems(array $phase, array $items, array $errors): void
     {
         $this->view('admin/roadmap/items', [
-            'title' => 'Manage Items',
+            'title' => 'Gestisci attività',
             'phase' => $phase,
             'items' => $items,
             'errors' => $errors,
@@ -273,23 +273,23 @@ final class RoadmapController extends Controller
         $errors = [];
 
         if ($phase['phase_label'] === '') {
-            $errors[] = 'Phase label is required.';
+            $errors[] = 'Inserisci il nome della fase.';
         }
 
         if ($phase['phase_key'] === '') {
-            $errors[] = 'Phase key is required.';
+            $errors[] = 'Inserisci il codice della fase.';
         } elseif (!preg_match('/^[a-z0-9\\-]+$/', $phase['phase_key'])) {
-            $errors[] = 'Phase key may only contain lowercase letters, numbers, and hyphens.';
+            $errors[] = 'Usa solo lettere minuscole, numeri e trattini nel codice.';
         } elseif ($this->phaseKeyExists($phase['phase_key'], $ignoreId)) {
-            $errors[] = 'Phase key is already in use.';
+            $errors[] = 'Questo codice è già in uso.';
         }
 
         if ($phase['timeline'] === '') {
-            $errors[] = 'Timeline is required.';
+            $errors[] = 'Indica il periodo.';
         }
 
         if ($phase['goal'] === '') {
-            $errors[] = 'Goal is required.';
+            $errors[] = 'Indica l’obiettivo.';
         }
 
         return $errors;
@@ -329,7 +329,7 @@ final class RoadmapController extends Controller
             }
 
             if ($title === '' || $description === '') {
-                $errors[] = 'Each item requires both a title and description.';
+                $errors[] = 'Aggiungi titolo e descrizione a ogni attività.';
                 continue;
             }
 
@@ -371,7 +371,7 @@ final class RoadmapController extends Controller
             return;
         }
 
-        Flash::set('admin.roadmap.error', 'Session expired, please try again.');
+        Flash::set('admin.roadmap.error', 'Sessione scaduta. Ricarica la pagina e riprova.');
         $this->redirect($redirect ?? '/admin/roadmap');
     }
 }

@@ -65,14 +65,7 @@ if (PHP_SAPI !== 'cli') {
 }
 
 if (PHP_SAPI !== 'cli' && session_status() !== PHP_SESSION_ACTIVE) {
-    $sessionName = $config['app']['session_name'] ?? 'bisped_session';
-    session_name($sessionName);
-    session_start([
-        'cookie_httponly' => true,
-        'cookie_samesite' => 'Lax',
-        'cookie_secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https',
-    ]);
+    \App\Support\Session::ensureStarted();
 }
 
 \App\Core\Logger::init(BASE_PATH . '/storage/logs/app.log', (bool)($config['app']['debug'] ?? false));

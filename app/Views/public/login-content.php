@@ -16,7 +16,7 @@ $error  = $error  ?? null;
     <div data-animate>
         <p class="section-label mb-5">Area riservata</p>
         <h1 class="font-display text-4xl font-black" style="color:var(--c-acc)">Accedi al tuo account</h1>
-        <p class="mt-4 text-sm leading-6" style="color:var(--c-muted)">Clienti, commessi e amministratori: un unico accesso per seguire richieste, gestire catalogo e storico ordini.</p>
+
     </div>
 
     <?php if ($notice): ?>
@@ -25,7 +25,7 @@ $error  = $error  ?? null;
         </div>
     <?php endif; ?>
     <?php if ($error): ?>
-        <div class="rounded border px-4 py-3 text-sm" style="background:rgba(209,25,32,.08);border-color:rgba(209,25,32,.30);color:var(--bisped-red)">
+        <div role="alert" class="rounded border px-4 py-3 text-sm" style="background:rgba(209,25,32,.08);border-color:rgba(209,25,32,.30);color:var(--bisped-red)">
             <?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?>
         </div>
     <?php endif; ?>
@@ -33,15 +33,10 @@ $error  = $error  ?? null;
     <div class="info-card space-y-5" data-animate data-animate-delay="80">
         <?php if ($googleConfigured): ?>
             <?php View::renderPartial('public/partials/google-button', ['label' => 'Accedi con Google']); ?>
-        <?php else: ?>
-            <div class="rounded border px-4 py-3 text-xs" style="background:rgba(234,179,8,.08);border-color:rgba(234,179,8,.30);color:#fde68a">
-                Login Google configurato solo dopo credenziali OAuth valide.
-            </div>
-        <?php endif; ?>
-
         <div class="relative py-1 text-center">
             <span class="text-xs uppercase tracking-[0.2em]" style="color:var(--c-muted)">oppure</span>
         </div>
+        <?php endif; ?>
 
         <form method="post" action="/login" class="space-y-5">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">

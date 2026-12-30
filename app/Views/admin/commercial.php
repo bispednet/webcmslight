@@ -11,29 +11,36 @@ $options = static function(array $items,$selected) use($e): void {
     foreach ($items as $v=>$label) echo '<option value="'.$e($v).'" '.((string)$selected===(string)$v?'selected':'').'>'.$e($label).'</option>';
 };
 ?>
-<div class="space-y-6">
+<div class="space-y-6 cms-cases">
 <div class="flex flex-wrap gap-3 items-center justify-between">
     <h1 class="text-2xl font-black">Pratiche commerciali</h1>
     <a class="btn-primary" href="/admin/commercial?report=campaigns">Risultati campagne</a>
 </div>
 <?php if ($msg=Flash::pull('commercial_result')): ?><p role="status" class="info-card"><?= $e($msg) ?></p><?php endif ?>
-<form method="get" class="flex flex-wrap gap-3 items-end">
+<form method="get" class="flex flex-wrap gap-3 items-end cms-case-filter">
     <label>Cerca nome, recapito o pratica<input type="search" class="form-input" name="q" value="<?= $e($filters['q']) ?>"></label>
     <label>Reparto<select class="form-select" name="sector"><?php $options([''=>'Tutti']+VerifiedKnowledge::SECTORS,$filters['sector']) ?></select></label>
     <label>Stato<select class="form-select" name="stage"><?php $options([''=>'Tutti gli attivi']+CaseQueue::STAGES,$filters['stage']) ?></select></label>
     <label>Origine<select class="form-select" name="campaign"><?php $options([''=>'Tutte']+$origins,$filters['campaign']) ?></select></label>
     <button class="btn-primary">Filtra</button><a href="/admin/commercial">Azzera</a>
 </form>
-<div class="grid gap-3 md:grid-cols-4">
+<div class="grid gap-3 md:grid-cols-4 cms-kpi">
 <?php foreach (['total'=>'Pratiche principali','qualified'=>'Qualificate','quoted'=>'Preventivi','won'=>'Acquisite','overdue'=>'Scadute o ferme','response_minutes'=>'Prima risposta media (min)','minutes'=>'Lavoro (min)','hourly'=>'Margine acquisito (€/h)'] as $k=>$label): ?>
     <div class="info-card"><p class="text-sm"><?= $label ?></p><strong class="text-2xl"><?= $e($stats[$k]??(in_array($k,['hourly','response_minutes'])?'—':'0')) ?></strong></div>
 <?php endforeach ?>
 </div>
-<p class="text-sm">I conteggi seguono i filtri. Una pratica aperta è ferma dopo 48 ore senza aggiornamenti o alla scadenza. Per riunire più canali inserisci nella seconda scheda il codice della principale. Cerca il codice per ritrovare tutte le schede collegate. Registra tempo e margine complessivi sulla principale.</p>
+<details class="cms-help">
+    <summary>Come leggere i numeri e unire le pratiche</summary>
+    <p>Il riepilogo segue i filtri. Una pratica aperta è ferma alla scadenza o dopo 48 ore senza aggiornamenti.</p>
+    <p>Per unire più canali, inserisci nella seconda scheda il codice della principale. Cerca il codice per ritrovarle entrambe. Registra tempo e margine sulla principale.</p>
+</details>
 <?php foreach ($rows as $item): $ref=$item['channel'].'-'.$item['id']; ?>
-<details class="info-card" style="overflow-wrap:anywhere">
-    <summary class="cursor-pointer font-bold"><?= $e(implode(' · ',[$ref,$item['created_at'],$item['name']?:'Senza nome',CaseQueue::STAGES[$item['stage']],$item['owner']?:'Da assegnare',$item['origin']])) ?>
-        <?= $item['due_at']?' · '.$e($item['due_at']):'' ?></summary>
+<details class="info-card cms-case">
+    <summary>
+        <span><strong><?= $e($item['name']?:'Senza nome') ?></strong><small><?= $e($ref.' · '.$item['created_at']) ?></small></span>
+        <span><?= $e(CaseQueue::STAGES[$item['stage']]) ?><small><?= $e($item['origin']) ?></small></span>
+        <span><?= $e($item['owner']?:'Da assegnare') ?><small><?= $item['due_at']?'Scadenza '.$e($item['due_at']):'Senza scadenza' ?></small></span>
+    </summary>
     <p class="my-3"><?= $e($item['email'].' '.$item['phone']) ?></p>
     <?php if ($item['channel']==='chat'): ?><strong><?= $item['permission']?'Ricontatto accettato per questa richiesta':'Ricontatto non autorizzato in chat' ?></strong><?php endif ?>
     <p class="my-3"><?= nl2br($e($item['note'])) ?></p>

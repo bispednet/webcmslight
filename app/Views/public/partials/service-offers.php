@@ -10,93 +10,93 @@ return (static function (): array {
     $offers = [
         'PC' => [
             'id' => 'assistenza',
-            'label' => $en ? 'Windows support' : 'Aiuto PC Windows',
-            'title' => $en ? 'Can we fix it remotely?' : 'Possiamo risolvere a distanza?',
+            'label' => $en ? 'Windows PC' : 'PC Windows',
+            'title' => $en ? 'Remote support' : 'Aiuto a distanza',
             'text' => $en
-                ? 'Tell us by phone what went wrong. We agree on the cost before starting. For suitable Windows issues we use Birdesk Lite. If the PC needs hands-on work, we arrange a workshop visit.'
-                : 'Raccontaci il problema al telefono. Concordiamo il costo prima di iniziare. Su Windows possiamo usare Birdesk Lite se il caso lo permette. Se serve un controllo fisico, ti aspettiamo in laboratorio.',
+                ? 'Call us about your PC. We’ll confirm whether we can help remotely and what it costs.'
+                : 'Chiamaci per capire se possiamo intervenire a distanza e a quale costo.',
             'path' => '/teleassistenza',
-            'cta' => $en ? 'Request remote support' : 'Chiedi teleassistenza',
+            'cta' => $en ? 'Get PC help' : 'Chiedi assistenza',
         ],
         'NU' => [
             'id' => 'dal-vecchio-al-nuovo',
-            'label' => $en ? 'Device setup' : 'Cambio dispositivo',
-            'title' => $en ? 'From your old device to your new one' : 'Dal vecchio al nuovo',
+            'label' => $en ? 'Data transfer' : 'Trasferimento dati',
+            'title' => $en ? 'Switching devices?' : 'Dal vecchio al nuovo',
             'text' => $en
-                ? 'Tell us both models and what you want to move. At handover we check photos, email and sign-ins together using a checklist. We quote the transfer separately from the device.'
-                : 'Indicaci i due modelli e cosa vuoi trasferire. Al ritiro controlliamo insieme foto, posta e accessi con una lista di verifica. Il trasferimento ha un preventivo separato dal prezzo del dispositivo.',
+                ? 'Bring both devices. We’ll check photos, email and logins with you.'
+                : 'Porta entrambi i dispositivi. Verifichiamo insieme foto, posta e accessi.',
             'path' => '/appuntamenti?service_type=Assistenza%20tecnica',
-            'cta' => $en ? 'Plan the transfer' : 'Pianifica il passaggio',
+            'cta' => $en ? 'Plan a transfer' : 'Prenota il passaggio',
         ],
         'GM' => [
             'id' => 'gaming',
-            'label' => $en ? 'Gaming and hardware' : 'Gaming e hardware',
-            'title' => $en ? 'A PC built for your screen' : 'Un PC su misura per il tuo monitor',
+            'label' => $en ? 'Gaming' : 'Gaming',
+            'title' => $en ? 'Custom PCs' : 'PC su misura',
             'text' => $en
-                ? 'Which games or apps do you use? Share your monitor model and budget. We check availability and compatibility before comparing two builds and specifying how long the quote is valid.'
-                : 'Quali giochi o programmi usi? Indicaci monitor e budget. Verifichiamo scorte e compatibilità, poi confrontiamo due configurazioni e indichiamo la validità del preventivo.',
+                ? 'Tell us your games, monitor and budget. We’ll compare two builds.'
+                : 'Indicaci giochi, monitor e budget. Confrontiamo due configurazioni.',
             'path' => '/contatti?topic=Preventivo%20prodotto',
-            'cta' => $en ? 'Compare two PC builds' : 'Confronta due configurazioni',
+            'cta' => $en ? 'Get a quote' : 'Chiedi un preventivo',
         ],
         'WF' => [
             'id' => 'connettivita',
-            'label' => $en ? 'Connectivity and calls' : 'Connettività e fonia',
-            'title' => $en ? 'The line or the Wi-Fi?' : 'È la linea o il Wi-Fi?',
+            'label' => $en ? 'Connectivity' : 'Connettività',
+            'title' => $en ? 'Line or Wi-Fi?' : 'Linea o Wi-Fi?',
             'text' => $en
-                ? 'Does the connection drop near the router or only in one room? We check indoor coverage, the internet line and phone calls before suggesting changes to your network or a new connection.'
-                : 'La connessione cade vicino al router o solo in una stanza? Controlliamo copertura interna, linea e chiamate prima di proporti un intervento sulla rete o una nuova attivazione.',
+                ? 'We check the line, calls and Wi-Fi coverage in each room.'
+                : 'Controlliamo linea, chiamate e copertura Wi-Fi nelle stanze.',
             'path' => '/contatti?topic=Connettivit%C3%A0',
-            'cta' => $en ? 'Request a network check' : 'Chiedi una verifica della rete',
+            'cta' => $en ? 'Request a check' : 'Chiedi una verifica',
         ],
         'BB' => [
             'id' => 'ospitalita',
-            'label' => $en ? 'Hospitality' : 'Ospitalità',
-            'title' => $en ? 'Guest Wi-Fi before check-in' : 'Wi-Fi ospiti prima del check-in',
+            'label' => $en ? 'Hotels and B&Bs' : 'Hotel e B&B',
+            'title' => $en ? 'Guest Wi-Fi' : 'Wi-Fi per gli ospiti',
             'text' => $en
-                ? 'For hotels and B&Bs we can check guest and office network separation and a backup connection on site. Ask for a report, guest instructions in Italian and English, and seasonal support options.'
-                : 'Per B&B e alberghi possiamo verificare sul posto la separazione fra rete ospiti e ufficio e la connessione di riserva. Chiedi un rapporto, istruzioni in italiano e inglese e assistenza stagionale.',
+                ? 'We check guest coverage, your private network and backup line on site.'
+                : 'Verifichiamo sul posto copertura, rete privata e linea di riserva.',
             'path' => '/contatti?topic=Soluzioni%20aziendali',
-            'cta' => $en ? 'Discuss a site visit' : 'Richiedi un sopralluogo',
+            'cta' => $en ? 'Request a site visit' : 'Chiedi un sopralluogo',
         ],
         'EN' => [
             'id' => 'energia',
             'label' => $en ? 'Energy' : 'Energia',
-            'title' => $en ? 'Read your bill with us' : 'Leggiamo insieme la bolletta',
+            'title' => $en ? 'Electricity and gas' : 'Luce e gas',
             'text' => $en
-                ? 'Bring your bill to the shop. We look at the billing period, usage and fixed charges with you. Keep documents and account details off social media and chat.'
-                : 'Porta la bolletta in negozio. Confrontiamo periodo di fatturazione, consumi e costi fissi prima di valutare un’offerta. Evita di inviare documenti e codici cliente via chat o social.',
+                ? 'Bring a bill to the shop to compare usage and fixed charges.'
+                : 'Porta la bolletta in negozio per confrontare consumi e costi fissi.',
             'path' => '/appuntamenti?service_type=Energia',
-            'cta' => $en ? 'Request an in-store review' : 'Prenota un incontro in negozio',
+            'cta' => $en ? 'Book a visit' : 'Prenota in negozio',
         ],
         'IT' => [
             'id' => 'aziende',
-            'label' => $en ? 'Offices and shops' : 'Studi e negozi',
-            'title' => $en ? 'Could you restore a file today?' : 'Riusciresti a recuperare un file oggi?',
+            'label' => $en ? 'Business support' : 'Aziende',
+            'title' => $en ? 'Test your backups' : 'Verifica dei backup',
             'text' => $en
-                ? 'Start with an equipment inventory and a test restore. For ongoing support we can set out the fee, included hours, coverage and exclusions in writing, with a monthly report on work and time spent.'
-                : 'Partiamo dall’inventario e da una prova di ripristino. Per l’assistenza continuativa possiamo definire per iscritto canone, ore, orari ed esclusioni, con un rapporto mensile su attività e tempi.',
+                ? 'We test file recovery and plan ongoing support for your office or shop.'
+                : 'Proviamo a recuperare un file e pianifichiamo l’assistenza al tuo ufficio o negozio.',
             'path' => '/contatti?topic=Soluzioni%20aziendali',
-            'cta' => $en ? 'Plan a restore test' : 'Pianifica una prova di ripristino',
+            'cta' => $en ? 'Plan a test' : 'Prenota una prova',
         ],
         'AI' => [
             'id' => 'ai',
-            'label' => $en ? 'AI and software' : 'AI e software',
-            'title' => $en ? 'What do you enter twice?' : 'Quali dati ricopi ogni giorno?',
+            'label' => $en ? 'Software and AI' : 'Software e AI',
+            'title' => $en ? 'Repetitive tasks' : 'Attività ripetitive',
             'text' => $en
-                ? 'We use sample data to compare a simple rule, your business software and local AI. We look at time, errors and cost before recommending whether to proceed.'
-                : 'Con dati fittizi confrontiamo una regola automatica, il gestionale e l’AI locale. Misuriamo tempi, errori e costi prima di valutare insieme se conviene procedere.',
+                ? 'Try a task with sample data and see how much time you could save.'
+                : 'Usiamo dati di esempio per misurare il tempo che puoi risparmiare.',
             'path' => '/contatti?topic=AI%20Agent',
-            'cta' => $en ? 'Request a workflow demo' : 'Chiedi una demo sul tuo processo',
+            'cta' => $en ? 'Request a demo' : 'Chiedi una demo',
         ],
         'SA' => [
             'id' => 'smartassist',
-            'label' => $en ? 'Repair shops' : 'Laboratori',
-            'title' => $en ? 'SmartAssist from intake to pickup' : 'SmartAssist dalla consegna al ritiro',
+            'label' => $en ? 'Workshop' : 'Laboratorio',
+            'title' => $en ? 'Repair updates' : 'La tua riparazione',
             'text' => $en
-                ? 'Run a repair shop? See how to follow a quote, a spare part and a pickup using fictional jobs. We can then assess installation, training and support with your team.'
-                : 'Gestisci un laboratorio? Con pratiche simulate ti mostriamo come seguire un preventivo, un ricambio e un ritiro. Valutiamo insieme installazione, formazione e assistenza.',
-            'path' => '/contatti?topic=Soluzioni%20aziendali',
-            'cta' => $en ? 'Request a SmartAssist demo' : 'Richiedi la demo SmartAssist',
+                ? 'Have your receipt handy when you call about collection or a quote.'
+                : 'Per notizie sul preventivo o sul ritiro, chiamaci con la ricevuta a portata di mano.',
+            'path' => 'tel:+39056531136',
+            'cta' => $en ? 'Call +39 0565 31136' : 'Chiama 0565 31136',
         ],
     ];
     foreach ($offers as $code => $offer) {
@@ -104,7 +104,9 @@ return (static function (): array {
         if (str_contains($path, '?')) {
             $path .= '&service=' . $code;
         }
-        $offers[$code]['href'] = Campaigns::url(I18n::localizedUrl($path, $locale), $code . '-SN01');
+        $offers[$code]['href'] = str_starts_with($path, 'tel:')
+            ? $path
+            : Campaigns::url(I18n::localizedUrl($path, $locale), $code . '-SN01');
     }
     return $offers;
 })();

@@ -27,7 +27,7 @@ final class PressController extends Controller
     {
         $stmt = $this->db->query('SELECT * FROM press_assets ORDER BY sort_order ASC, asset_type ASC, id ASC');
         $this->view('admin/press/index', [
-            'title' => 'Press Assets',
+            'title' => 'Materiali stampa',
             'assets' => $stmt->fetchAll() ?: [],
             'notice' => Flash::pull('admin.press.notice'),
             'error' => Flash::pull('admin.press.error'),
@@ -38,7 +38,7 @@ final class PressController extends Controller
 
     public function create(): void
     {
-        $this->renderForm($this->defaultAsset(), [], 'Create Press Asset', '/admin/press/store');
+        $this->renderForm($this->defaultAsset(), [], 'Aggiungi materiale stampa', '/admin/press/store');
     }
 
     public function store(): void
@@ -47,12 +47,12 @@ final class PressController extends Controller
 
         [$asset, $errors] = $this->prepareInput($_POST);
         if ($errors) {
-            $this->renderForm($asset, $errors, 'Create Press Asset', '/admin/press/store');
+            $this->renderForm($asset, $errors, 'Aggiungi materiale stampa', '/admin/press/store');
             return;
         }
 
         $this->assets->create($asset);
-        Flash::set('admin.press.notice', 'Press asset created.');
+        Flash::set('admin.press.notice', 'Materiale aggiunto.');
         $this->redirect('/admin/press');
     }
 
@@ -60,11 +60,11 @@ final class PressController extends Controller
     {
         $asset = $this->assets->find($id);
         if (!$asset) {
-            Flash::set('admin.press.error', 'Press asset not found.');
+            Flash::set('admin.press.error', 'Materiale non trovato.');
             $this->redirect('/admin/press');
         }
 
-        $this->renderForm($asset, [], 'Edit Press Asset', "/admin/press/update/{$id}");
+        $this->renderForm($asset, [], 'Modifica materiale stampa', "/admin/press/update/{$id}");
     }
 
     public function update(string $id): void
@@ -72,19 +72,19 @@ final class PressController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null, "/admin/press/edit/{$id}");
 
         if (!$this->assets->find($id)) {
-            Flash::set('admin.press.error', 'Press asset not found.');
+            Flash::set('admin.press.error', 'Materiale non trovato.');
             $this->redirect('/admin/press');
         }
 
         [$asset, $errors] = $this->prepareInput($_POST);
         if ($errors) {
             $asset['id'] = $id;
-            $this->renderForm($asset, $errors, 'Edit Press Asset', "/admin/press/update/{$id}");
+            $this->renderForm($asset, $errors, 'Modifica materiale stampa', "/admin/press/update/{$id}");
             return;
         }
 
         $this->assets->update($id, $asset);
-        Flash::set('admin.press.notice', 'Press asset updated.');
+        Flash::set('admin.press.notice', 'Materiale aggiornato.');
         $this->redirect('/admin/press');
     }
 
@@ -93,12 +93,12 @@ final class PressController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null);
 
         if (!$this->assets->find($id)) {
-            Flash::set('admin.press.error', 'Press asset not found.');
+            Flash::set('admin.press.error', 'Materiale non trovato.');
             $this->redirect('/admin/press');
         }
 
         $this->assets->delete($id);
-        Flash::set('admin.press.notice', 'Press asset deleted.');
+        Flash::set('admin.press.notice', 'Materiale eliminato.');
         $this->redirect('/admin/press');
     }
 
@@ -109,7 +109,7 @@ final class PressController extends Controller
             'asset' => $asset,
             'errors' => $errors,
             'formAction' => $action,
-            'submitLabel' => str_contains($title, 'Edit') ? 'Save Changes' : 'Create Press Asset',
+            'submitLabel' => str_contains($action, '/update/') ? 'Salva modifiche' : 'Aggiungi materiale stampa',
             'csrfToken' => Csrf::token(),
             'types' => self::TYPES,
         ]);
@@ -130,15 +130,15 @@ final class PressController extends Controller
         $errors = [];
 
         if (!in_array($asset['asset_type'], self::TYPES, true)) {
-            $errors[] = 'Select a valid asset type.';
+            $errors[] = 'Scegli un tipo di materiale dall’elenco.';
         }
 
         if ($asset['label'] === '') {
-            $errors[] = 'Label is required.';
+            $errors[] = 'Inserisci un’etichetta.';
         }
 
         if ($asset['file_path'] === '') {
-            $errors[] = 'Provide a file path or URL.';
+            $errors[] = 'Inserisci il link o il percorso del file.';
         }
 
         if ($asset['file_path'] !== '' && !str_starts_with($asset['file_path'], 'http') && !str_starts_with($asset['file_path'], '/')) {
@@ -161,7 +161,7 @@ final class PressController extends Controller
     private function assertValidCsrf(?string $token, ?string $redirect = null): void
     {
         if (!Csrf::verify((string)$token)) {
-            Flash::set('admin.press.error', 'Invalid CSRF token.');
+            Flash::set('admin.press.error', 'Ricarica la pagina e riprova.');
             $this->redirect($redirect ?? '/admin/press');
         }
     }

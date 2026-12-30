@@ -12,6 +12,7 @@ View::renderPartial('layouts/admin', [
     'title' => $title,
     'contentTemplate' => 'admin/social-proof/form-content',
     'contentData' => [
+        'title' => $title,
         'item' => $item,
         'errors' => $errors,
         'formAction' => $formAction,

@@ -3,15 +3,15 @@
 /** @var string|null $notice */
 /** @var string|null $error */
 /** @var string $csrfToken */
+$statusLabels = ['new'=>'Nuovo', 'read'=>'Letto', 'archived'=>'Archiviato'];
 ?>
 
 <section class="space-y-6">
     <div class="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
         <div>
-            <p class="text-sm uppercase tracking-[0.2em] text-cy">Lead dal sito</p>
-            <h1 class="text-2xl font-semibold text-acc">Messaggi contatto</h1>
+            <p class="text-sm uppercase tracking-[0.2em] text-cy">Richieste dal sito</p>
+            <h1 class="text-2xl font-semibold text-acc">Messaggi di contatto</h1>
         </div>
-        <p class="text-sm text-muted">Ultimi 200 messaggi ricevuti dai form pubblici.</p>
     </div>
 
     <?php if ($notice): ?>
@@ -26,9 +26,10 @@
         </div>
     <?php endif; ?>
 
+    <?php if (isset($paging)) \App\Core\View::renderPartial('admin/partials/paging', $paging); ?>
     <?php if (empty($messages)): ?>
         <div class="card text-sm text-muted">
-            Nessun messaggio ricevuto al momento.
+            Nessun messaggio in questa vista.
         </div>
     <?php else: ?>
         <div class="grid gap-4">
@@ -49,7 +50,7 @@
                                     <?= htmlspecialchars((string)$message['name'], ENT_QUOTES, 'UTF-8') ?>
                                 </h2>
                                 <span class="inline-flex rounded-full border px-3 py-1 text-xs font-semibold <?= $badgeClass ?>">
-                                    <?= htmlspecialchars($status, ENT_QUOTES, 'UTF-8') ?>
+                                    <?= htmlspecialchars($statusLabels[$status] ?? $status, ENT_QUOTES, 'UTF-8') ?>
                                 </span>
                             </div>
                             <a class="text-sm text-cy hover:underline" href="mailto:<?= htmlspecialchars((string)$message['email'], ENT_QUOTES, 'UTF-8') ?>">
@@ -63,7 +64,7 @@
                             <?php if ($status !== 'read'): ?>
                                 <form method="post" action="/admin/messages/read/<?= urlencode((string)$message['id']) ?>">
                                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
-                                    <button class="rounded-md border border-cy/30 px-3 py-2 text-sm text-cy hover:bg-cy/10" type="submit">Letto</button>
+                                    <button class="rounded-md border border-cy/30 px-3 py-2 text-sm text-cy hover:bg-cy/10" type="submit"><?= $status === 'archived' ? 'Ripristina come letto' : 'Segna come letto' ?></button>
                                 </form>
                             <?php endif; ?>
                             <?php if ($status !== 'archived'): ?>
@@ -79,4 +80,5 @@
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
+    <?php if (isset($paging)) \App\Core\View::renderPartial('admin/partials/paging', $paging+['bottom'=>true]); ?>
 </section>

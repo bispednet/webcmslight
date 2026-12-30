@@ -37,7 +37,7 @@ final class TeamController extends Controller
 
     public function create(): void
     {
-        $this->renderForm($this->defaultMember(), [], 'Add Team Member', '/admin/team/store');
+        $this->renderForm($this->defaultMember(), [], 'Aggiungi una persona al team', '/admin/team/store');
     }
 
     public function store(): void
@@ -46,12 +46,12 @@ final class TeamController extends Controller
 
         [$member, $errors] = $this->prepareInput($_POST, $_FILES);
         if ($errors) {
-            $this->renderForm($member, $errors, 'Add Team Member', '/admin/team/store');
+            $this->renderForm($member, $errors, 'Aggiungi una persona al team', '/admin/team/store');
             return;
         }
 
         $this->team->create($member);
-        Flash::set('admin.team.notice', 'Team member added.');
+        Flash::set('admin.team.notice', 'Persona aggiunta al team.');
         $this->redirect('/admin/team');
     }
 
@@ -59,11 +59,11 @@ final class TeamController extends Controller
     {
         $member = $this->team->find($id);
         if (!$member) {
-            Flash::set('admin.team.error', 'Team member not found.');
+            Flash::set('admin.team.error', 'Persona non trovata.');
             $this->redirect('/admin/team');
         }
 
-        $this->renderForm($member, [], 'Edit Team Member', "/admin/team/update/{$id}");
+        $this->renderForm($member, [], 'Modifica profilo del team', "/admin/team/update/{$id}");
     }
 
     public function update(string $id): void
@@ -71,19 +71,19 @@ final class TeamController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null, "/admin/team/edit/{$id}");
 
         if (!$this->team->find($id)) {
-            Flash::set('admin.team.error', 'Team member not found.');
+            Flash::set('admin.team.error', 'Persona non trovata.');
             $this->redirect('/admin/team');
         }
 
         [$member, $errors] = $this->prepareInput($_POST, $_FILES);
         if ($errors) {
             $member['id'] = $id;
-            $this->renderForm($member, $errors, 'Edit Team Member', "/admin/team/update/{$id}");
+            $this->renderForm($member, $errors, 'Modifica profilo del team', "/admin/team/update/{$id}");
             return;
         }
 
         $this->team->update($id, $member);
-        Flash::set('admin.team.notice', 'Team member updated.');
+        Flash::set('admin.team.notice', 'Profilo aggiornato.');
         $this->redirect('/admin/team');
     }
 
@@ -92,12 +92,12 @@ final class TeamController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null);
 
         if (!$this->team->find($id)) {
-            Flash::set('admin.team.error', 'Team member not found.');
+            Flash::set('admin.team.error', 'Persona non trovata.');
             $this->redirect('/admin/team');
         }
 
         $this->team->delete($id);
-        Flash::set('admin.team.notice', 'Team member removed.');
+        Flash::set('admin.team.notice', 'Persona rimossa dal team.');
         $this->redirect('/admin/team');
     }
 
@@ -108,7 +108,7 @@ final class TeamController extends Controller
             'member' => $member,
             'errors' => $errors,
             'formAction' => $action,
-            'submitLabel' => str_contains($title, 'Edit') ? 'Save Changes' : 'Add Member',
+            'submitLabel' => str_contains($action, '/update/') ? 'Salva modifiche' : 'Aggiungi persona',
             'csrfToken' => Csrf::token(),
         ]);
     }
@@ -157,19 +157,19 @@ final class TeamController extends Controller
         $errors = [];
 
         if ($member['name'] === '') {
-            $errors[] = 'Name is required.';
+            $errors[] = 'Inserisci il nome.';
         }
 
         if ($member['role'] === '') {
-            $errors[] = 'Role is required.';
+            $errors[] = 'Indica il ruolo.';
         }
 
         if ($member['bio'] === '') {
-            $errors[] = 'Bio is required.';
+            $errors[] = 'Scrivi una breve presentazione.';
         }
 
         if ($member['avatar_url'] === '' && !$hasUpload) {
-            $errors[] = 'Provide an avatar URL or upload a new image.';
+            $errors[] = 'Carica una foto o sceglila dalla mediateca.';
         }
 
         return $errors;
@@ -205,7 +205,7 @@ final class TeamController extends Controller
             return;
         }
 
-        Flash::set('admin.team.error', 'Session expired, please try again.');
+        Flash::set('admin.team.error', 'Sessione scaduta. Ricarica la pagina e riprova.');
         $this->redirect($redirect ?? '/admin/team');
     }
 

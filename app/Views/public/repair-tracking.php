@@ -127,10 +127,10 @@ dl{display:flex;flex-wrap:wrap;gap:12px 32px;margin:20px 0 0}dt{color:var(--dim)
     </form>
     <?php else: ?>
     <section aria-labelledby="help">
-        <h2 id="help"><?= $result['result'] === 'limited' ? $t('Attendi prima di riprovare', 'Please wait before trying again') : $t('Chiedi un aggiornamento al laboratorio', 'Ask the workshop for an update') ?></h2>
+        <h2 id="help"><?= $result['result'] === 'limited' ? $t('Attendi prima di riprovare', 'Please wait before trying again') : $t('Parla con il laboratorio', 'Call the workshop') ?></h2>
         <p><?= $result['result'] === 'limited'
-            ? $t('Hai raggiunto il limite di tentativi. Riprova tra dieci minuti oppure chiamaci.', 'You have reached the attempt limit. Try again in ten minutes or call us.')
-            : $t('La verifica online non è disponibile. Tieni la ricevuta a portata di mano e chiamaci per conoscere lo stato del dispositivo.', 'Online status checks are unavailable. Have your receipt handy and call us for an update on your device.') ?></p>
+            ? $t('Riprova tra dieci minuti oppure chiamaci.', 'Please try again in ten minutes or call us.')
+            : $t('Chiamaci con la ricevuta a portata di mano. Ti aggiorniamo sulla riparazione.', 'Have your receipt handy when you call. We’ll update you on your repair.') ?></p>
         <?php if ($available): ?><p class="secondary"><a href="<?= $path ?>"><?= $t('Torna al modulo', 'Back to the form') ?></a></p><?php endif; ?>
     </section>
     <?php endif; ?>

@@ -103,7 +103,11 @@ final class AdminInlineController extends Controller
         }
 
         $payload = json_decode(file_get_contents('php://input') ?: '[]', true);
-        $enabled = !empty($payload['enabled']);
+        if (!is_array($payload) || !is_bool($payload['enabled'] ?? null)) {
+            Response::json(['ok' => false, 'error' => 'Invalid payload'], 400);
+            return;
+        }
+        $enabled = $payload['enabled'];
         $csrf = $payload['csrf'] ?? '';
 
         if (!Csrf::verify(is_string($csrf) ? $csrf : null)) {
@@ -137,8 +141,8 @@ final class AdminInlineController extends Controller
             return;
         }
 
-        $csrf = (string)($payload['csrf'] ?? '');
-        if (!Csrf::verify($csrf)) {
+        $csrf = $payload['csrf'] ?? null;
+        if (!Csrf::verify(is_string($csrf) ? $csrf : null)) {
             Response::json(['ok' => false, 'error' => 'Invalid CSRF token'], 403);
             return;
         }
@@ -180,7 +184,7 @@ final class AdminInlineController extends Controller
             $oldValue = $this->performUpdate($model, $key, $cleanValue, $idValue);
             $this->logChange($model, $key, $idValue, $oldValue, $cleanValue);
         } catch (\Throwable $e) {
-            Response::json(['ok' => false, 'error' => $e->getMessage()], 500);
+            Response::json(['ok' => false, 'error' => 'Aggiornamento non riuscito.', 'csrf' => Csrf::token()], 500);
             return;
         }
 

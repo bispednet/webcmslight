@@ -32,7 +32,7 @@ final class AiConciergeController extends Controller
         )->fetchAll() ?: [];
 
         $this->view('admin/ai-concierge/index', [
-            'title' => 'AI Concierge',
+            'title' => 'Conversazioni AI',
             'stats' => $stats,
             'conversations' => $conversations,
         ]);

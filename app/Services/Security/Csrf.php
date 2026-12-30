@@ -26,7 +26,18 @@ final class Csrf
         return $token;
     }
 
+    /** A middleware check must not consume the form token before the handler verifies it. */
+    public static function valid(mixed $token): bool
+    {
+        return is_string($token) && self::matches($token, false);
+    }
+
     public static function verify(?string $token): bool
+    {
+        return self::matches($token, true);
+    }
+
+    private static function matches(?string $token, bool $consume): bool
     {
         Session::ensureStarted();
 
@@ -39,8 +50,10 @@ final class Csrf
 
         foreach ($tokens as $index => $storedToken) {
             if (is_string($storedToken) && hash_equals($storedToken, $token)) {
-                unset($tokens[$index]);
-                $_SESSION[self::SESSION_KEY] = array_values($tokens);
+                if ($consume) {
+                    unset($tokens[$index]);
+                    $_SESSION[self::SESSION_KEY] = array_values($tokens);
+                }
                 return true;
             }
         }

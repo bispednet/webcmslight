@@ -26,7 +26,7 @@ final class SettingsController extends Controller
         $settings = $stmt->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
 
         $this->view('admin/settings/index', [
-            'title' => 'Site Settings',
+            'title' => 'Impostazioni del sito',
             'settings' => $settings,
             'notice' => Flash::pull('admin.settings.notice'),
             'error' => Flash::pull('admin.settings.error'),
@@ -45,13 +45,13 @@ final class SettingsController extends Controller
                 'brand' => $this->handleBrandUpdate(),
                 'seo' => $this->handleSeoUpdate(),
                 'pricing' => $this->handlePricingUpdate(),
-                default => throw new \InvalidArgumentException('Unknown settings action.'),
+                default => throw new \InvalidArgumentException('Operazione non riconosciuta.'),
             };
             Flash::set('admin.settings.notice', $message);
         } catch (\InvalidArgumentException $e) {
             Flash::set('admin.settings.error', $e->getMessage());
         } catch (\Throwable $e) {
-            Flash::set('admin.settings.error', 'Unable to save settings. Please try again.');
+            Flash::set('admin.settings.error', 'Impossibile salvare le impostazioni. Riprova.');
         }
 
         $this->redirect('/admin/settings');
@@ -63,7 +63,7 @@ final class SettingsController extends Controller
             return;
         }
 
-        Flash::set('admin.settings.error', 'Session expired, please try again.');
+        Flash::set('admin.settings.error', 'Sessione scaduta. Ricarica la pagina e riprova.');
         $this->redirect('/admin/settings');
     }
 
@@ -86,7 +86,7 @@ final class SettingsController extends Controller
         ];
 
         $this->persistSettings($payload);
-        return 'General settings saved.';
+        return 'Informazioni generali salvate.';
     }
 
     private function handleBrandUpdate(): string
@@ -105,11 +105,11 @@ final class SettingsController extends Controller
         }
 
         if (empty($updates)) {
-            throw new \InvalidArgumentException('Upload a logo or favicon before saving.');
+            throw new \InvalidArgumentException('Seleziona un logo o una nuova icona prima di salvare.');
         }
 
         $this->persistSettings($updates);
-        return 'Brand assets updated.';
+        return 'Immagini del sito aggiornate.';
     }
 
     private function handleSeoUpdate(): string
@@ -132,7 +132,7 @@ final class SettingsController extends Controller
         }
 
         $this->persistSettings($payload);
-        return 'SEO settings saved.';
+        return 'Anteprime di ricerca e condivisione salvate.';
     }
 
 

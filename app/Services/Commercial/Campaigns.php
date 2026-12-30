@@ -14,9 +14,23 @@ final class Campaigns
         'EN'=>['bolletta','Energia'],
         'IT'=>['continuita','Supporto alle imprese'],
         'AI'=>['locale','Software e AI locale'],
-        'SA'=>['smartassist','SmartAssist'],
+        'SA'=>['smartassist','Birdesk per laboratori'],
+    ];
+    // The suffix is permanent so existing links and reports always identify the same destination.
+    public const OUTLETS = [
+        'FB'=>['Facebook · Bisp&d','facebook'], 'FB02'=>['Facebook · Sara Bisped','facebook_sara'],
+        'FB03'=>['Facebook · WINDTRE','facebook_wind'], 'FB04'=>['Facebook · Vodafone','facebook_vodafone'],
+        'FB05'=>['Facebook · TIM','facebook_tim'], 'FB06'=>['Facebook · Fastweb','facebook_fastweb'],
+        'FB07'=>['Facebook · SaraBisped secondaria','facebook_secondary'],
+        'IG'=>['Instagram · Sara Bisped','instagram'], 'TT'=>['TikTok · Sara Bisped','tiktok'],
+        'LI'=>['LinkedIn · Bisped','linkedin'], 'LI02'=>['LinkedIn · Sara Calvello','linkedin_sara'],
+        'GO'=>['Google · Bisp&d','maps'], 'GO02'=>['Google · Fastweb','maps_fastweb'],
+        'GO03'=>['Google · WINDTRE','maps_wind'], 'GO04'=>['Google · TIM','maps_tim'],
+        'GO05'=>['Google · Energia','maps_energia'],
+        'WA'=>['Stato WhatsApp',null], 'VT'=>['Vetrina',null],
     ];
     private const CHANNELS = [
+        'TT'=>['TikTok','tiktok','social'],
         'IG'=>['Instagram','instagram','social'],
         'FB'=>['Facebook','facebook','social'],
         'GO'=>['Profilo Google','google','organic'],
@@ -33,13 +47,17 @@ final class Campaigns
         static $list = [];
         if ($list) return $list;
         foreach (self::THEMES as $themeId => [$key,$theme]) {
-            foreach (self::CHANNELS as $channelId => [$channel,$source,$medium]) {
+            foreach (self::OUTLETS + ['SN'=>['Sito interno'], 'GD'=>['PDF su carta o in digitale']] as $outlet=>[$channel]) {
+                $channelId=substr($outlet,0,2);
+                $number=substr($outlet,2) ?: '01';
+                [, $source,$medium]=self::CHANNELS[$channelId];
                 if ($channelId === 'GD' && $themeId !== 'BB') continue;
-                $code = $themeId . '-' . $channelId . '01';
+                $code = $themeId . '-' . $channelId . $number;
                 $list[$code] = [
+                    'network'=>self::CHANNELS[$channelId][0],
                     'code'=>$code, 'theme'=>$channelId === 'GD' ? 'Guida ospitalità' : $theme, 'channel'=>$channel,
                     'utm_source'=>$source, 'utm_medium'=>$medium, 'utm_campaign'=>'piombino_' . $key,
-                    'utm_content'=>strtolower($channelId) . '_01',
+                    'utm_content'=>strtolower($channelId) . '_' . $number,
                 ];
             }
         }

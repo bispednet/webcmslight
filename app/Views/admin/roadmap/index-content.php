@@ -8,36 +8,36 @@
 
 <section class="space-y-8">
     <div class="flex items-center justify-between">
-        <h1 class="text-2xl font-semibold text-acc">Roadmap</h1>
+        <h1 class="text-2xl font-semibold text-acc">Piano di sviluppo</h1>
         <a href="/admin/roadmap/create" class="inline-flex items-center px-4 py-2 rounded-md bg-pri text-white text-sm font-medium hover:bg-red-500/80 transition">
-            New Phase
+            Nuova fase
         </a>
     </div>
 
     <?php if ($notice): ?>
-        <div class="card border-emerald-500/40 bg-emerald-500/10 text-emerald-100 text-sm">
+        <div role="status" class="card border-emerald-500/40 bg-emerald-500/10 text-emerald-100 text-sm">
             <?= htmlspecialchars($notice, ENT_QUOTES, 'UTF-8') ?>
         </div>
     <?php endif; ?>
 
     <?php if ($error): ?>
-        <div class="card border-red-500/40 bg-red-500/10 text-red-100 text-sm">
+        <div role="alert" class="card border-red-500/40 bg-red-500/10 text-red-100 text-sm">
             <?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?>
         </div>
     <?php endif; ?>
 
     <div class="card overflow-x-auto">
         <?php if (empty($phases)): ?>
-            <p class="text-sm text-muted">No roadmap phases yet. <a href="/admin/roadmap/create" class="text-acc underline">Create the first phase</a>.</p>
+            <p class="text-sm text-muted">Nessuna fase. <a href="/admin/roadmap/create" class="text-acc underline">Crea la prima fase</a>.</p>
         <?php else: ?>
             <table class="w-full text-sm">
                 <thead class="text-xs uppercase text-muted tracking-wide">
                     <tr>
-                        <th class="text-left py-2">Label</th>
-                        <th class="text-left py-2 hidden md:table-cell">Timeline</th>
-                        <th class="text-left py-2 hidden md:table-cell">Items</th>
-                        <th class="text-left py-2 hidden md:table-cell">Order</th>
-                        <th class="text-right py-2">Actions</th>
+                        <th scope="col" class="text-left py-2">Etichetta</th>
+                        <th scope="col" class="text-left py-2 hidden md:table-cell">Periodo</th>
+                        <th scope="col" class="text-left py-2 hidden md:table-cell">Attività</th>
+                        <th scope="col" class="text-left py-2 hidden md:table-cell">Posizione</th>
+                        <th scope="col" class="text-right py-2">Azioni</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border/60">
@@ -57,11 +57,11 @@
                             </td>
                             <td class="py-3">
                                 <div class="flex items-center justify-end gap-3 flex-wrap">
-                                    <a href="/admin/roadmap/edit/<?= urlencode((string)$phase['id']) ?>" class="text-cy hover:underline">Edit</a>
-                                    <a href="/admin/roadmap/<?= urlencode((string)$phase['id']) ?>/items" class="text-cy hover:underline">Items</a>
-                                    <form method="post" action="/admin/roadmap/delete/<?= urlencode((string)$phase['id']) ?>" onsubmit="return confirm('Delete this phase and all items?');">
+                                    <a href="/admin/roadmap/edit/<?= urlencode((string)$phase['id']) ?>" class="text-cy hover:underline">Modifica</a>
+                                    <a href="/admin/roadmap/<?= urlencode((string)$phase['id']) ?>/items" class="text-cy hover:underline">Attività</a>
+                                    <form method="post" action="/admin/roadmap/delete/<?= urlencode((string)$phase['id']) ?>" onsubmit="return confirm('Eliminare la fase e tutte le sue attività?');">
                                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
-                                        <button type="submit" class="text-red-400 hover:text-red-300 text-sm">Delete</button>
+                                        <button type="submit" class="text-red-400 hover:text-red-300 text-sm">Elimina</button>
                                     </form>
                                 </div>
                             </td>
@@ -75,18 +75,18 @@
     <div class="card space-y-4">
         <div class="flex items-center justify-between">
             <div>
-                <h2 class="text-lg font-semibold text-acc">Always-On Tracks</h2>
-                <p class="text-xs text-muted">One track per line, displayed beneath the roadmap.</p>
+                <h2 class="text-lg font-semibold text-acc" id="tracks-title">Attività continuative</h2>
+                <p class="text-xs text-muted" id="tracks-hint">Inserisci un’attività per riga.</p>
             </div>
         </div>
         <form method="post" action="/admin/roadmap/tracks" class="space-y-4">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
-            <textarea name="tracks" rows="5" class="bg-bg2 border border-stroke rounded-md px-3 py-2 text-acc focus:border-cy focus:outline-none"><?php
+            <textarea name="tracks" aria-labelledby="tracks-title" aria-describedby="tracks-hint" rows="5" class="bg-bg2 border border-stroke rounded-md px-3 py-2 text-acc focus:border-cy focus:outline-none"><?php
                 echo htmlspecialchars(implode("\n", $tracks), ENT_QUOTES, 'UTF-8');
             ?></textarea>
             <div class="flex items-center gap-3">
                 <button type="submit" class="bg-pri text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-red-500/80 transition">
-                    Save Tracks
+                    Salva attività continuative
                 </button>
             </div>
         </form>

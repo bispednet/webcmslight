@@ -13,7 +13,16 @@ use PDO;
 final class Content
 {
     public const ORIGIN = 'https://bisped.net';
-    public const CHANNELS = ['FB'=>'Facebook', 'IG'=>'Instagram', 'GO'=>'Profilo Google', 'LI'=>'LinkedIn', 'WA'=>'Stato WhatsApp', 'VT'=>'Vetrina'];
+    public static function channels(): array
+    {
+        return array_map(static fn(array $pair)=>$pair[0], Campaigns::OUTLETS);
+    }
+
+    public static function outlet(string $code): string
+    {
+        $key=substr($code,3);
+        return str_ends_with($key,'01')?substr($key,0,2):$key;
+    }
     public function __construct(private PDO $db) {}
 
     public static function topics(): array
@@ -24,8 +33,8 @@ final class Content
 
     public static function code(string $theme, string $channel): string
     {
-        $code=$theme.'-'.$channel.'01';
-        if (!isset(self::topics()[$theme], self::CHANNELS[$channel], Campaigns::all()[$code])) {
+        $code=$theme.'-'.$channel.(strlen($channel)===2?'01':'');
+        if (!isset(self::topics()[$theme], Campaigns::OUTLETS[$channel], Campaigns::all()[$code])) {
             throw new InvalidArgumentException('Seleziona un tema e un canale.');
         }
         return $code;
@@ -40,7 +49,7 @@ final class Content
     {
         $code=$post['campaign_code'];
         $link=match(substr($code,3,2)) {
-            'IG'=>'#Piombino #ValDiCornia',
+            'IG','TT'=>'#Piombino #ValDiCornia',
             'GO'=>'', // URL goes on the separate action button.
             'VT'=>'Inquadra il QR o chiedi al banco.',
             default=>self::link($post),

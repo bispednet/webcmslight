@@ -1,9 +1,11 @@
 <?php
+use App\Services\Commercial\Campaigns;
 use App\Support\I18n;
 
 /** @var array $settings */
 $en = I18n::currentLocale() === 'en';
 $offers = require __DIR__ . '/partials/service-offers.php';
+$businessUrl = Campaigns::url(I18n::localizedUrl('/contatti?topic=Soluzioni%20aziendali&service=SA', $en ? 'en' : 'it'), 'SA-SN01');
 
 $_storeRaw  = $settings['storefront_image'] ?? '/media/bisped/fronte_negozio_bisped.png';
 $_storeFile = dirname(__DIR__, 3) . '/public' . parse_url($_storeRaw, PHP_URL_PATH);
@@ -27,10 +29,10 @@ $mapsDirections = 'https://www.google.com/maps/dir/?api=1&destination=Piazza+del
         <div>
             <p class="section-label mb-5"><?= $en ? 'Serving Piombino and Val di Cornia' : 'A Piombino e in Val di Cornia' ?></p>
             <h1 class="font-display text-4xl font-black tracking-tight md:text-5xl" style="color:var(--c-acc)">
-                <?= $en ? 'bisp&amp;d brings together a shop,' : 'bisp&amp;d unisce negozio,' ?><br class="hidden md:block"> <?= $en ? 'a workshop and IT consulting.' : 'laboratorio e consulenza IT.' ?>
+                <?= $en ? 'bisp&amp;d shop and workshop' : 'Negozio e laboratorio bisp&amp;d' ?>
             </h1>
             <p class="mt-6 max-w-2xl text-lg leading-8" style="color:var(--c-muted)">
-                <?= $en ? 'Tell us how you use your devices. We can help you choose, set up and check them together. If you need help after collection, you can speak to the same shop.' : 'Raccontaci come usi i tuoi dispositivi. Ti aiutiamo a sceglierli e configurarli, poi li proviamo insieme. Se hai bisogno dopo il ritiro, puoi tornare allo stesso banco.' ?>
+                <?= $en ? 'We help you choose, set up and repair your computers and phones.' : 'Ti aiutiamo a scegliere, configurare e riparare PC e smartphone.' ?>
             </p>
             <div class="mt-8 flex flex-wrap gap-3">
                 <a href="/servizi" class="btn-primary">Scopri i servizi</a>
@@ -50,21 +52,21 @@ $mapsDirections = 'https://www.google.com/maps/dir/?api=1&destination=Piazza+del
         <p class="section-label mb-8">Come lavoriamo</p>
         <div class="grid gap-5 md:grid-cols-3">
             <article class="service-card" data-animate data-animate-delay="0">
-                <span class="font-display text-5xl font-black mb-4 block" style="color:var(--bisped-red)">01</span>
+                <span class="font-display text-xl font-black mb-2 block" style="color:var(--bisped-red)">01</span>
                 <h2 class="font-display text-xl font-black mb-3" style="color:var(--c-acc)"><?= $en ? 'What to bring' : 'Cosa portare' ?></h2>
-                <p class="text-sm leading-6" style="color:var(--c-muted)"><?= $en ? 'Bring the model name, a description of the problem and any relevant accessories. We agree on the checks and cost first.' : 'Porta il nome del modello, una descrizione del problema e gli accessori utili. Prima di iniziare concordiamo i controlli e il costo.' ?></p>
+                <p class="text-sm leading-6" style="color:var(--c-muted)"><?= $en ? 'Bring your device and any accessories needed to reproduce the problem.' : 'Porta il dispositivo e gli accessori utili a riprodurre il problema.' ?></p>
             </article>
             <article class="service-card" data-animate data-animate-delay="80">
-                <span class="font-display text-5xl font-black mb-4 block" style="color:var(--bisped-red)">02</span>
-                <h2 class="font-display text-xl font-black mb-3" style="color:var(--c-acc)"><?= $en ? 'At handover' : 'Alla consegna' ?></h2>
-                <p class="text-sm leading-6" style="color:var(--c-muted)"><?= $en ? 'When moving devices, we go through a checklist together, from photos and email to sign-ins. You type your own passwords.' : 'Nel cambio dispositivo verifichiamo insieme foto, posta e accessi seguendo una lista di controllo. Le password le digiti tu.' ?></p>
+                <span class="font-display text-xl font-black mb-2 block" style="color:var(--bisped-red)">02</span>
+                <h2 class="font-display text-xl font-black mb-3" style="color:var(--c-acc)"><?= $en ? 'Changing devices?' : 'Cambi dispositivo?' ?></h2>
+                <p class="text-sm leading-6" style="color:var(--c-muted)"><?= $en ? 'Check photos and email with us. You enter your own passwords.' : 'Controlliamo insieme foto e posta. Le password le digiti tu.' ?></p>
                 <a class="inline-flex mt-4 text-sm font-bold underline" style="color:var(--c-link)" href="<?= htmlspecialchars($offers['NU']['href'], ENT_QUOTES, 'UTF-8') ?>"><?= $en ? 'Plan the transfer' : 'Pianifica il passaggio' ?> →</a>
             </article>
             <article class="service-card" data-animate data-animate-delay="160">
-                <span class="font-display text-5xl font-black mb-4 block" style="color:var(--bisped-red)">03</span>
-                <h2 class="font-display text-xl font-black mb-3" style="color:var(--c-acc)"><?= $en ? 'While we work' : 'Durante la riparazione' ?></h2>
-                <p class="text-sm leading-6" style="color:var(--c-muted)"><?= $en ? 'Keep your receipt handy for repair updates. Call the workshop or use the private code when online tracking is available.' : 'Per gli aggiornamenti tieni a portata di mano la ricevuta SmartAssist. Chiama il laboratorio o usa il codice riservato quando la verifica online è disponibile.' ?></p>
-                <a class="inline-flex mt-4 text-sm font-bold underline" style="color:var(--c-link)" href="<?= $en ? '/en/repairs' : '/riparazioni' ?>"><?= $en ? 'Track a repair' : 'Stato riparazione' ?> →</a>
+                <span class="font-display text-xl font-black mb-2 block" style="color:var(--bisped-red)">03</span>
+                <h2 class="font-display text-xl font-black mb-3" style="color:var(--c-acc)"><?= $en ? 'Repairs' : 'Riparazioni' ?></h2>
+                <p class="text-sm leading-6" style="color:var(--c-muted)"><?= $en ? 'Have your receipt handy when you call for an update.' : 'Per aggiornamenti tieni a portata di mano la ricevuta.' ?></p>
+                <a class="inline-flex mt-4 text-sm font-bold underline" style="color:var(--c-link)" href="tel:+39056531136"><?= $en ? 'Call the workshop' : 'Chiama il laboratorio' ?> →</a>
             </article>
         </div>
     </section>
@@ -100,11 +102,8 @@ $mapsDirections = 'https://www.google.com/maps/dir/?api=1&destination=Piazza+del
             <div>
                 <p class="section-label mb-4"><?= $en ? 'Visit the shop' : 'Vieni in negozio' ?></p>
                 <h2 class="font-display text-2xl font-black leading-tight" style="color:var(--c-acc)">
-                    <?= $en ? 'Meet us at the counter' : 'Incontriamoci al banco' ?>
+                    <?= $en ? 'Hours and contacts' : 'Orari e contatti' ?>
                 </h2>
-                <p class="mt-4 text-sm leading-6" style="color:var(--c-muted)">
-                    <?= $en ? 'These are our shop hours. For an operator service or a holiday visit, check with us first.' : 'Questi sono gli orari del negozio. Per le pratiche con un operatore e nei giorni festivi chiedi conferma prima della visita.' ?>
-                </p>
 
                 <div class="mt-6 space-y-4 text-sm" style="color:var(--c-muted)">
                     <div class="flex items-start gap-3">
@@ -155,11 +154,11 @@ $mapsDirections = 'https://www.google.com/maps/dir/?api=1&destination=Piazza+del
     <!-- CTA -->
     <div class="cta-strip flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between" data-animate>
         <div>
-            <h2 class="font-display text-2xl font-black" style="color:var(--c-acc)"><?= $en ? 'Do you run a repair shop?' : 'Gestisci un laboratorio?' ?></h2>
-            <p class="mt-2 text-sm" style="color:var(--c-muted)"><?= $en ? 'Ask for a SmartAssist demo using sample jobs. See who follows up on a quote or a spare part and when.' : 'Chiedi una demo di SmartAssist con pratiche simulate. Scopri chi segue un preventivo o un ricambio e quando ricontattare il cliente.' ?></p>
+            <h2 class="font-display text-2xl font-black" style="color:var(--c-acc)"><?= $en ? 'Birdesk for repair shops' : 'Birdesk per laboratori' ?></h2>
+            <p class="mt-2 text-sm" style="color:var(--c-muted)"><?= $en ? 'Manage quotes, parts and collections in one place.' : 'Un gestionale per seguire preventivi, ricambi e ritiri.' ?></p>
         </div>
         <div class="flex flex-wrap gap-3">
-            <a href="<?= htmlspecialchars($offers['SA']['href'], ENT_QUOTES, 'UTF-8') ?>" class="btn-primary"><?= $en ? 'Request a demo' : 'Richiedi la demo' ?></a>
+            <a href="<?= htmlspecialchars($businessUrl, ENT_QUOTES, 'UTF-8') ?>" class="btn-primary"><?= $en ? 'Ask about Birdesk' : 'Chiedi di Birdesk' ?></a>
             <a href="tel:+39056531136" class="btn-outline">Chiama</a>
         </div>
     </div>

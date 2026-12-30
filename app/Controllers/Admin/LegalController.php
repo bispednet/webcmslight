@@ -26,7 +26,7 @@ final class LegalController extends Controller
     {
         $stmt = $this->db->query('SELECT * FROM legal_sections ORDER BY sort_order ASC, id ASC');
         $this->view('admin/legal/index', [
-            'title' => 'Legal Sections',
+            'title' => 'Note legali',
             'sections' => $stmt->fetchAll() ?: [],
             'notice' => Flash::pull('admin.legal.notice'),
             'error' => Flash::pull('admin.legal.error'),
@@ -36,7 +36,7 @@ final class LegalController extends Controller
 
     public function create(): void
     {
-        $this->renderForm($this->defaultSection(), [], 'Create Legal Section', '/admin/legal/store');
+        $this->renderForm($this->defaultSection(), [], 'Crea sezione', '/admin/legal/store');
     }
 
     public function store(): void
@@ -45,12 +45,12 @@ final class LegalController extends Controller
 
         [$section, $errors] = $this->prepareInput($_POST);
         if ($errors) {
-            $this->renderForm($section, $errors, 'Create Legal Section', '/admin/legal/store');
+            $this->renderForm($section, $errors, 'Crea sezione', '/admin/legal/store');
             return;
         }
 
         $this->sections->create($section);
-        Flash::set('admin.legal.notice', 'Legal section created.');
+        Flash::set('admin.legal.notice', 'Sezione creata.');
         $this->redirect('/admin/legal');
     }
 
@@ -58,11 +58,11 @@ final class LegalController extends Controller
     {
         $section = $this->sections->find($id);
         if (!$section) {
-            Flash::set('admin.legal.error', 'Legal section not found.');
+            Flash::set('admin.legal.error', 'Sezione non trovata.');
             $this->redirect('/admin/legal');
         }
 
-        $this->renderForm($section, [], 'Edit Legal Section', "/admin/legal/update/{$id}");
+        $this->renderForm($section, [], 'Modifica sezione', "/admin/legal/update/{$id}");
     }
 
     public function update(string $id): void
@@ -70,19 +70,19 @@ final class LegalController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null, "/admin/legal/edit/{$id}");
 
         if (!$this->sections->find($id)) {
-            Flash::set('admin.legal.error', 'Legal section not found.');
+            Flash::set('admin.legal.error', 'Sezione non trovata.');
             $this->redirect('/admin/legal');
         }
 
         [$section, $errors] = $this->prepareInput($_POST);
         if ($errors) {
             $section['id'] = $id;
-            $this->renderForm($section, $errors, 'Edit Legal Section', "/admin/legal/update/{$id}");
+            $this->renderForm($section, $errors, 'Modifica sezione', "/admin/legal/update/{$id}");
             return;
         }
 
         $this->sections->update($id, $section);
-        Flash::set('admin.legal.notice', 'Legal section updated.');
+        Flash::set('admin.legal.notice', 'Sezione aggiornata.');
         $this->redirect('/admin/legal');
     }
 
@@ -91,12 +91,12 @@ final class LegalController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null);
 
         if (!$this->sections->find($id)) {
-            Flash::set('admin.legal.error', 'Legal section not found.');
+            Flash::set('admin.legal.error', 'Sezione non trovata.');
             $this->redirect('/admin/legal');
         }
 
         $this->sections->delete($id);
-        Flash::set('admin.legal.notice', 'Legal section deleted.');
+        Flash::set('admin.legal.notice', 'Sezione eliminata.');
         $this->redirect('/admin/legal');
     }
 
@@ -107,7 +107,7 @@ final class LegalController extends Controller
             'section' => $section,
             'errors' => $errors,
             'formAction' => $action,
-            'submitLabel' => str_contains($title, 'Edit') ? 'Save Changes' : 'Create Legal Section',
+            'submitLabel' => str_contains($action, '/update/') ? 'Salva modifiche' : 'Crea sezione',
             'csrfToken' => Csrf::token(),
         ]);
     }
@@ -127,11 +127,11 @@ final class LegalController extends Controller
         $errors = [];
 
         if ($section['title'] === '') {
-            $errors[] = 'Title is required.';
+            $errors[] = 'Inserisci il titolo.';
         }
 
         if ($section['content_html'] === '') {
-            $errors[] = 'Provide content for the section.';
+            $errors[] = 'Inserisci il testo della sezione.';
         }
 
         return [$section, $errors];
@@ -149,7 +149,7 @@ final class LegalController extends Controller
     private function assertValidCsrf(?string $token, ?string $redirect = null): void
     {
         if (!Csrf::verify((string)$token)) {
-            Flash::set('admin.legal.error', 'Invalid CSRF token.');
+            Flash::set('admin.legal.error', 'Ricarica la pagina e riprova.');
             $this->redirect($redirect ?? '/admin/legal');
         }
     }

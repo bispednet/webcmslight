@@ -122,8 +122,8 @@ final class CampaignReport
         $groups = ['campaigns'=>[], 'channels'=>[]];
         $total = self::EMPTY;
         foreach ($codes as $code => $row) {
-            foreach (['campaigns'=>'utm_campaign','channels'=>'channel'] as $group=>$field) {
-                $label = $catalog[$code][$field];
+            foreach (['campaigns'=>'utm_campaign','channels'=>'network'] as $group=>$field) {
+                $label = $catalog[$code][$field] ?? $catalog[$code]['channel'];
                 $groups[$group][$label] ??= self::EMPTY;
                 self::add($groups[$group][$label], $row);
             }

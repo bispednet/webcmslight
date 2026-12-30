@@ -15,11 +15,11 @@ final class Uploads
     public static function store(array $file, string $nameHint): array
     {
         if (!isset($file['tmp_name'], $file['error'], $file['size'])) {
-            throw new \RuntimeException('Invalid file upload payload.');
+            throw new \RuntimeException('Dati di caricamento non validi.');
         }
 
         if ($file['error'] !== UPLOAD_ERR_OK) {
-            throw new \RuntimeException('Upload error: ' . self::errorMessage($file['error']));
+            throw new \RuntimeException('Caricamento non riuscito. ' . self::errorMessage($file['error']));
         }
 
         return self::processFile(
@@ -39,12 +39,12 @@ final class Uploads
     public static function storeFromPath(string $path, string $originalName, string $nameHint): array
     {
         if (!is_file($path)) {
-            throw new \RuntimeException('The provided path is not a file.');
+            throw new \RuntimeException('Il percorso indicato non corrisponde a un file.');
         }
 
         $size = filesize($path);
         if ($size === false) {
-            throw new \RuntimeException('Unable to determine file size.');
+            throw new \RuntimeException('Impossibile determinare la dimensione del file.');
         }
 
         return self::processFile($path, $originalName, $nameHint, false, (int)$size);
@@ -58,27 +58,27 @@ final class Uploads
     public static function overwrite(array $file, string $relativePath): array
     {
         if (!isset($file['tmp_name'], $file['error'], $file['size'])) {
-            throw new \RuntimeException('Invalid file upload payload.');
+            throw new \RuntimeException('Dati di caricamento non validi.');
         }
 
         if ($file['error'] !== UPLOAD_ERR_OK) {
-            throw new \RuntimeException('Upload error: ' . self::errorMessage($file['error']));
+            throw new \RuntimeException('Caricamento non riuscito. ' . self::errorMessage($file['error']));
         }
 
         $normalized = Media::normalizeMediaPath($relativePath);
         if ($normalized === '' || !str_starts_with($normalized, '/media/')) {
-            throw new \RuntimeException('Only media library files can be replaced.');
+            throw new \RuntimeException('Puoi sostituire solo i file della libreria media.');
         }
 
         $targetRelative = ltrim($normalized, '/');
         $targetAbsolute = dirname(__DIR__, 2) . '/public/' . $targetRelative;
         if (!is_file($targetAbsolute)) {
-            throw new \RuntimeException('Existing file not found on disk.');
+            throw new \RuntimeException('File originale non trovato sul disco.');
         }
 
         $targetExt = strtolower(pathinfo($targetAbsolute, PATHINFO_EXTENSION));
         if ($targetExt === '') {
-            throw new \RuntimeException('Unable to determine the target file type.');
+            throw new \RuntimeException('Impossibile determinare il formato del file originale.');
         }
 
         $label = pathinfo($targetRelative, PATHINFO_FILENAME) ?: 'media';
@@ -87,7 +87,7 @@ final class Uploads
         $sourceAbsolute = dirname(__DIR__, 2) . '/public/' . ltrim($sourceRelative, '/');
 
         if (!is_file($sourceAbsolute)) {
-            throw new \RuntimeException('Temporary upload missing from disk.');
+            throw new \RuntimeException('File temporaneo non trovato sul disco.');
         }
 
         $newExt = strtolower(pathinfo($sourceAbsolute, PATHINFO_EXTENSION));
@@ -97,7 +97,7 @@ final class Uploads
                 $variantAbs = dirname(__DIR__, 2) . '/public/' . ltrim($variant['path'], '/');
                 @unlink($variantAbs);
             }
-            throw new \RuntimeException('Replacement file must keep the original file type.');
+            throw new \RuntimeException('Scegli un file dello stesso formato dell’originale.');
         }
 
         $targetBase = preg_replace('/\.[^.]+$/', '', $targetAbsolute) ?: $targetAbsolute;
@@ -121,7 +121,7 @@ final class Uploads
                 $variantAbs = dirname(__DIR__, 2) . '/public/' . ltrim($variant['path'], '/');
                 @unlink($variantAbs);
             }
-            throw new \RuntimeException('Unable to prepare existing file for replacement.');
+            throw new \RuntimeException('Impossibile preparare il file originale per la sostituzione.');
         }
 
         $renamedVariants = [];
@@ -129,7 +129,7 @@ final class Uploads
 
         try {
             if (!@rename($sourceAbsolute, $targetAbsolute)) {
-                throw new \RuntimeException('Unable to write replacement file.');
+                throw new \RuntimeException('Impossibile salvare il file sostitutivo.');
             }
 
             foreach ($stored['variants'] as $variantFormat => $variant) {
@@ -144,7 +144,7 @@ final class Uploads
                 }
                 $targetVariantAbsolute = $targetBase . '.' . $ext;
                 if (!@rename($sourceVariantAbsolute, $targetVariantAbsolute)) {
-                    throw new \RuntimeException('Unable to write replacement variant.');
+                    throw new \RuntimeException('Impossibile salvare una variante del file sostitutivo.');
                 }
                 $renamedVariants[] = $targetVariantAbsolute;
                 $relativeVariant = ltrim(str_replace(dirname(__DIR__, 2) . '/public/', '', $targetVariantAbsolute), '/');
@@ -223,7 +223,7 @@ final class Uploads
     private static function processFile(string $sourcePath, string $originalName, string $nameHint, bool $isUploaded, int $size): array
     {
         if ($size > self::MAX_BYTES) {
-            throw new \RuntimeException('File exceeds the 5 MB limit.');
+            throw new \RuntimeException('Il file supera il limite di 5 MB.');
         }
 
         $originalName = $originalName !== '' ? $originalName : 'upload';
@@ -233,17 +233,17 @@ final class Uploads
         }
 
         if ($ext === '') {
-            throw new \RuntimeException('File type not allowed.');
+            throw new \RuntimeException('Tipo di file non consentito.');
         }
 
         if (!in_array($ext, self::ALLOWED_EXT, true)) {
-            throw new \RuntimeException('File type not allowed.');
+            throw new \RuntimeException('Tipo di file non consentito.');
         }
 
         $finfo = new \finfo(FILEINFO_MIME_TYPE);
         $mime = $finfo->file($sourcePath) ?: '';
         if (!self::isAllowedMime($mime, $ext)) {
-            throw new \RuntimeException('File format not recognized.');
+            throw new \RuntimeException('Formato del file non riconosciuto.');
         }
 
         $dimensions = [null, null];
@@ -255,7 +255,7 @@ final class Uploads
                 if ($ext === 'ico') {
                     $dimensions = [null, null];
                 } else {
-                    throw new \RuntimeException('Invalid image file.');
+                    throw new \RuntimeException('Immagine non valida.');
                 }
             } else {
                 $dimensions = [$info[0], $info[1]];
@@ -271,24 +271,24 @@ final class Uploads
         $relativeDir = self::BASE_DIR . '/' . date('Y/m');
         $basePath = dirname(__DIR__, 2) . '/public/' . $relativeDir;
         if (!is_dir($basePath) && !mkdir($basePath, 0775, true) && !is_dir($basePath)) {
-            throw new \RuntimeException('Unable to create upload directory.');
+            throw new \RuntimeException('Impossibile creare la cartella di destinazione.');
         }
 
         $target = $basePath . '/' . $filename;
         if ($isUploaded) {
             if (!move_uploaded_file($sourcePath, $target)) {
-                throw new \RuntimeException('Unable to save uploaded file.');
+                throw new \RuntimeException('Impossibile salvare il file caricato.');
             }
         } else {
             if (!copy($sourcePath, $target)) {
-                throw new \RuntimeException('Unable to copy file into media library.');
+                throw new \RuntimeException('Impossibile copiare il file nella libreria media.');
             }
         }
 
         if ($ext === 'svg' && $sanitizedSvg !== null) {
             if (file_put_contents($target, $sanitizedSvg, LOCK_EX) === false) {
                 @unlink($target);
-                throw new \RuntimeException('Unable to write sanitized SVG.');
+                throw new \RuntimeException('Impossibile salvare la versione sicura del file SVG.');
             }
 
             $variants = self::createSvgVariants($sanitizedSvg, $slug, $hash, $basePath, $relativeDir);
@@ -309,7 +309,7 @@ final class Uploads
     {
         $contents = file_get_contents($path);
         if ($contents === false) {
-            throw new \RuntimeException('Unable to read SVG file.');
+            throw new \RuntimeException('Impossibile leggere il file SVG.');
         }
 
         $doc = new \DOMDocument();
@@ -319,7 +319,7 @@ final class Uploads
         libxml_use_internal_errors($previous);
 
         if (!$loaded || !$doc->documentElement || strtolower($doc->documentElement->tagName) !== 'svg') {
-            throw new \RuntimeException('Invalid SVG content.');
+            throw new \RuntimeException('Contenuto SVG non valido.');
         }
 
         $allowedElements = [
@@ -423,13 +423,13 @@ final class Uploads
     private static function errorMessage(int $code): string
     {
         return match ($code) {
-            UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'File too large.',
-            UPLOAD_ERR_PARTIAL => 'Upload was incomplete.',
-            UPLOAD_ERR_NO_FILE => 'No file was uploaded.',
-            UPLOAD_ERR_NO_TMP_DIR => 'Temporary folder is missing.',
-            UPLOAD_ERR_CANT_WRITE => 'Failed to write to disk.',
-            UPLOAD_ERR_EXTENSION => 'Upload blocked by a PHP extension.',
-            default => 'Unknown upload error.',
+            UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'Il file è troppo grande.',
+            UPLOAD_ERR_PARTIAL => 'Caricamento incompleto.',
+            UPLOAD_ERR_NO_FILE => 'Nessun file caricato.',
+            UPLOAD_ERR_NO_TMP_DIR => 'La cartella temporanea non è disponibile.',
+            UPLOAD_ERR_CANT_WRITE => 'Impossibile salvare i dati sul disco.',
+            UPLOAD_ERR_EXTENSION => 'Un’estensione PHP ha bloccato il caricamento.',
+            default => 'Errore di caricamento sconosciuto.',
         };
     }
 

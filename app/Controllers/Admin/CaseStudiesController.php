@@ -27,7 +27,7 @@ final class CaseStudiesController extends Controller
     {
         $stmt = $this->db->query('SELECT * FROM case_studies ORDER BY sort_order ASC, id ASC');
         $this->view('admin/case-studies/index', [
-            'title' => 'Case Studies',
+            'title' => 'Casi di studio',
             'studies' => $stmt->fetchAll() ?: [],
             'notice' => Flash::pull('admin.case_studies.notice'),
             'error' => Flash::pull('admin.case_studies.error'),
@@ -37,7 +37,7 @@ final class CaseStudiesController extends Controller
 
     public function create(): void
     {
-        $this->renderForm($this->defaultStudy(), [], 'Create Case Study', '/admin/case-studies/store');
+        $this->renderForm($this->defaultStudy(), [], 'Crea caso di studio', '/admin/case-studies/store');
     }
 
     public function store(): void
@@ -46,12 +46,12 @@ final class CaseStudiesController extends Controller
 
         [$study, $errors] = $this->prepareInput($_POST, $_FILES);
         if ($errors) {
-            $this->renderForm($study, $errors, 'Create Case Study', '/admin/case-studies/store');
+            $this->renderForm($study, $errors, 'Crea caso di studio', '/admin/case-studies/store');
             return;
         }
 
         $this->studies->create($study);
-        Flash::set('admin.case_studies.notice', 'Case study created.');
+        Flash::set('admin.case_studies.notice', 'Caso di studio creato.');
         $this->redirect('/admin/case-studies');
     }
 
@@ -59,11 +59,11 @@ final class CaseStudiesController extends Controller
     {
         $study = $this->studies->find($id);
         if (!$study) {
-            Flash::set('admin.case_studies.error', 'Case study not found.');
+            Flash::set('admin.case_studies.error', 'Caso di studio non trovato.');
             $this->redirect('/admin/case-studies');
         }
 
-        $this->renderForm($study, [], 'Edit Case Study', "/admin/case-studies/update/{$id}");
+        $this->renderForm($study, [], 'Modifica caso di studio', "/admin/case-studies/update/{$id}");
     }
 
     public function update(string $id): void
@@ -71,19 +71,19 @@ final class CaseStudiesController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null, "/admin/case-studies/edit/{$id}");
 
         if (!$this->studies->find($id)) {
-            Flash::set('admin.case_studies.error', 'Case study not found.');
+            Flash::set('admin.case_studies.error', 'Caso di studio non trovato.');
             $this->redirect('/admin/case-studies');
         }
 
         [$study, $errors] = $this->prepareInput($_POST, $_FILES);
         if ($errors) {
             $study['id'] = $id;
-            $this->renderForm($study, $errors, 'Edit Case Study', "/admin/case-studies/update/{$id}");
+            $this->renderForm($study, $errors, 'Modifica caso di studio', "/admin/case-studies/update/{$id}");
             return;
         }
 
         $this->studies->update($id, $study);
-        Flash::set('admin.case_studies.notice', 'Case study updated.');
+        Flash::set('admin.case_studies.notice', 'Caso di studio aggiornato.');
         $this->redirect('/admin/case-studies');
     }
 
@@ -92,12 +92,12 @@ final class CaseStudiesController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null);
 
         if (!$this->studies->find($id)) {
-            Flash::set('admin.case_studies.error', 'Case study not found.');
+            Flash::set('admin.case_studies.error', 'Caso di studio non trovato.');
             $this->redirect('/admin/case-studies');
         }
 
         $this->studies->delete($id);
-        Flash::set('admin.case_studies.notice', 'Case study deleted.');
+        Flash::set('admin.case_studies.notice', 'Caso di studio eliminato.');
         $this->redirect('/admin/case-studies');
     }
 
@@ -108,7 +108,7 @@ final class CaseStudiesController extends Controller
             'study' => $study,
             'errors' => $errors,
             'formAction' => $action,
-            'submitLabel' => str_contains($title, 'Edit') ? 'Save Changes' : 'Create Case Study',
+            'submitLabel' => str_contains($action, '/update/') ? 'Salva modifiche' : 'Crea caso di studio',
             'csrfToken' => Csrf::token(),
         ]);
     }
@@ -154,23 +154,23 @@ final class CaseStudiesController extends Controller
         $errors = [];
 
         if ($study['client'] === '') {
-            $errors[] = 'Client name is required.';
+            $errors[] = 'Inserisci il nome del cliente.';
         }
 
         if ($study['chain'] === '') {
-            $errors[] = 'Chain is required.';
+            $errors[] = 'Indica la rete.';
         }
 
         if ($study['title'] === '') {
-            $errors[] = 'Title is required.';
+            $errors[] = 'Inserisci il titolo.';
         }
 
         if ($study['summary'] === '') {
-            $errors[] = 'Summary is required.';
+            $errors[] = 'Scrivi una breve descrizione.';
         }
 
         if ($study['image_url'] === '' && !$hasUpload) {
-            $errors[] = 'Provide an image URL or upload an image.';
+            $errors[] = 'Carica o scegli un’immagine dalla mediateca.';
         }
 
         return $errors;
@@ -227,7 +227,7 @@ final class CaseStudiesController extends Controller
     private function assertValidCsrf(?string $token, ?string $redirect = null): void
     {
         if (!Csrf::verify((string)$token)) {
-            Flash::set('admin.case_studies.error', 'Invalid CSRF token.');
+            Flash::set('admin.case_studies.error', 'Ricarica la pagina e riprova.');
             $this->redirect($redirect ?? '/admin/case-studies');
         }
     }

@@ -32,12 +32,20 @@ foreach (['javascript:alert(1)','https://facebook.com@bad.example/demo','https:/
 $check(!Profiles::valid('review','https://google.com/maps/search/shop'),'not a direct review URL');
 $check(!isset(Profiles::read(['marketing_linkedin'=>''])['linkedin']),'can turn off profile');
 $reject(fn()=>Content::imageHash('/media/../../.env.php'));
+$profiles=Profiles::read([]);
+$check(count($profiles)===21,'eleven social profiles plus five listings and five review links');
+foreach (Profiles::locations($profiles) as $place) {
+    parse_str(parse_url($place['maps'],PHP_URL_QUERY),$map);
+    parse_str(parse_url($place['review'],PHP_URL_QUERY),$review);
+    $check($map['query_place_id']===$review['placeid'],'each QR targets its own listing');
+}
+$check(!Profiles::valid('facebook_wind',$profiles['linkedin']) && !Profiles::valid('linkedin',$profiles['linkedin_sara']),'separate accounts');
 $source=new Content($db);
-foreach (Content::topics() as $id=>$v) foreach (Content::CHANNELS as $channel=>$name) {
+foreach (Content::topics() as $id=>$v) foreach (Content::channels() as $channel=>$name) {
     $code=Content::code($id,$channel);
     $link=Content::link(['campaign_code'=>$code,'landing_path'=>$v['path']]);
     parse_str(parse_url($link,PHP_URL_QUERY),$query);
-    $check(Campaigns::fromUtm($query)===$code && str_starts_with($link,'https://bisped.net/'),'campaign');
+    $check(Content::outlet($code)===$channel && Campaigns::fromUtm($query)===$code && str_starts_with($link,'https://bisped.net/'),'campaign');
 }
 $reject(fn()=>$source->source('post',991,'PC'));
 $reject(fn()=>$source->source('product',999999,'GM'));
@@ -72,6 +80,7 @@ $desk->change($change('schedule',$id,5),2);
 $check($desk->processOne() && !$desk->processOne() && count($calls)===1,'only once');
 $check($desk->find($id)['provider_id']==='123456789','receipt');
 $reject(fn()=>$desk->draft($data+['id'=>$id,'revision'=>7],1));
+$reject(fn()=>$api->check(['campaign_code'=>'PC-FB02','image_path'=>'']));
 $reject(fn()=>$api->check(['campaign_code'=>'PC-IG01','image_path'=>'']));
 $api->publish(['campaign_code'=>'PC-IG01','image_path'=>'/media/bisped/logo-1024x557.jpg','body'=>'Demo','landing_path'=>'/']);
 $check(array_slice($calls,1)===['555555/media','555555/media_publish'],'Instagram two-step');

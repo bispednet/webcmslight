@@ -69,6 +69,8 @@ final class AdminRepository
         }
 
         $wallet = '0x' . substr(sha1('bisped-admin-bridge:' . strtolower($subject)), 0, 40);
+        $existing = $this->findByWallet($wallet);
+        if ($existing) return $existing;
         $stmt = $this->db->prepare(
             'INSERT INTO admins (display_name, wallet_address, email)
              VALUES (:display_name, :wallet_address, :email)'
@@ -98,7 +100,7 @@ final class AdminRepository
 
         $stmt->execute([
             'admin_id' => $adminId,
-            'token' => $sessionToken,
+            'token' => hash('sha256', $sessionToken),
             'ip' => $ip ? @inet_pton($ip) : null,
             'agent' => substr($userAgent ?? '', 0, 250),
             'expires_at' => $expires,
@@ -108,6 +110,28 @@ final class AdminRepository
     public function deleteSession(string $sessionToken): void
     {
         $stmt = $this->db->prepare('DELETE FROM admin_sessions WHERE session_token = :token');
-        $stmt->execute(['token' => $sessionToken]);
+        $stmt->execute(['token' => hash('sha256', $sessionToken)]);
+    }
+
+    public function sessionActive(int $adminId, string $sessionToken, string $wallet, string $email): bool
+    {
+        $stmt = $this->db->prepare(
+            'SELECT 1 FROM admin_sessions s INNER JOIN admins a ON a.id=s.admin_id
+             WHERE s.admin_id=? AND s.session_token=? AND s.expires_at>NOW()
+               AND a.wallet_address=? AND (? = \'\' OR LOWER(a.email)=?)'
+        );
+        $stmt->execute([$adminId, hash('sha256', $sessionToken), $wallet, $email, $email]);
+        return (bool)$stmt->fetchColumn();
+    }
+
+    public function activeUser(int $id, string $email, ?string $role): bool
+    {
+        $stmt = $this->db->prepare(
+            "SELECT 1 FROM users u WHERE u.id=? AND u.status='active'
+             AND (?='' OR LOWER(u.email)=?)
+             AND (? IS NULL OR EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id=u.id AND r.role_key=?))"
+        );
+        $stmt->execute([$id, $email, $email, $role, $role]);
+        return (bool)$stmt->fetchColumn();
     }
 }

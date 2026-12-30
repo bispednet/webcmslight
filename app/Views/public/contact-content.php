@@ -34,8 +34,8 @@ if (!empty($prefill['prodotto'])) {
 
     <section class="max-w-3xl" data-animate>
         <p class="section-label mb-5">Contatti</p>
-        <h1 class="font-display text-4xl font-black md:text-5xl" style="color:var(--c-acc)">Raccontaci cosa ti serve.</h1>
-        <p class="mt-5 text-lg leading-8" style="color:var(--c-muted)">Assistenza tecnica, disponibilità prodotto, telefonia, connettività, energia o supporto aziendale: scrivici cosa ti serve e ti richiamiamo con un riscontro concreto.</p>
+        <h1 class="font-display text-4xl font-black md:text-5xl" style="color:var(--c-acc)"><?= PublicForm::text('Come possiamo aiutarti?', 'How can we help?') ?></h1>
+        <p class="mt-3 text-base leading-7" style="color:var(--c-muted)"><?= PublicForm::text('Scrivici o chiama', 'Send us a message or call') ?> <a href="tel:+39056531136" class="font-bold underline" style="color:var(--c-link)">+39 0565 31136</a>.</p>
     </section>
 
     <?php if ($success): ?>
@@ -93,7 +93,7 @@ if (!empty($prefill['prodotto'])) {
                             'Connettività'         => 'Connettività',
                             'Energia'              => 'Energia',
                             'Soluzioni aziendali'  => 'Soluzioni aziendali',
-                            'AI Agent'             => 'AI Agent, chatbot e applicativi su misura',
+                        'AI Agent'             => PublicForm::text('Software e AI', 'Software and AI'),
                             'Altro'                => PublicForm::text('Altro', 'Other'),
                         ];
                         $selectedTopic = ($pcQuote !== '' || !empty($prefill['prodotto']))
@@ -149,17 +149,13 @@ if (!empty($prefill['prodotto'])) {
             </a>
         </div>
         <div class="info-card">
-            <h3 class="font-display text-base font-black mb-3" style="color:var(--c-acc)">Telefono</h3>
-            <a href="tel:+39056531136" class="text-sm transition-colors hover:text-red-400" style="color:var(--c-muted)">+39 0565 31136</a>
-        </div>
-        <div class="info-card">
-            <h3 class="font-display text-base font-black mb-3" style="color:var(--c-acc)"><?= PublicForm::text('Cosa succede dopo', 'What happens next') ?></h3>
-            <p class="text-sm leading-6" style="color:var(--c-muted)"><?= PublicForm::text('Ti ricontattiamo per definire priorità, tempi e soluzione. Per un dispositivo già consegnato usa il codice riservato del laboratorio.', 'We will contact you about the next steps and timing. For devices already in the workshop, use your private repair code.') ?></p>
-            <a href="/riparazioni" class="mt-4 inline-flex text-sm font-bold underline" style="color:var(--c-link)"><?= PublicForm::text('Segui la riparazione', 'Track a repair') ?> →</a>
+            <h3 class="font-display text-base font-black mb-3" style="color:var(--c-acc)"><?= PublicForm::text('Il dispositivo è in laboratorio?', 'Is your device in our workshop?') ?></h3>
+            <p class="text-sm leading-6" style="color:var(--c-muted)"><?= PublicForm::text('Quando chiami, tieni a portata di mano la ricevuta.', 'Have your receipt handy when you call.') ?></p>
+            <a href="tel:+39056531136" class="mt-3 inline-flex text-sm font-bold underline" style="color:var(--c-link)"><?= PublicForm::text('Chiama il laboratorio', 'Call the workshop') ?> →</a>
         </div>
         <div class="info-card info-card--accent">
-            <h3 class="font-display text-base font-black mb-3" style="color:var(--c-acc)">Meglio una domanda in più che un acquisto sbagliato</h3>
-            <p class="text-sm leading-6" style="color:var(--c-muted)">Se hai dubbi su compatibilità, disponibilità o prezzo aggiornato, chiedi prima: ti aiutiamo a scegliere con calma.</p>
+            <h3 class="font-display text-base font-black mb-3" style="color:var(--c-acc)"><?= PublicForm::text('Vieni in negozio', 'Visit the shop') ?></h3>
+            <a href="/dove" class="inline-flex text-sm font-bold underline" style="color:var(--c-link)"><?= PublicForm::text('Orari e indicazioni', 'Hours and directions') ?> →</a>
         </div>
     </aside>
 

@@ -3,7 +3,6 @@ use App\Core\View;
 use App\Support\I18n;
 
 $en = I18n::currentLocale() === 'en';
-$offers = require __DIR__ . '/partials/service-offers.php';
 /** @var array $settings */
 
 $phone   = '+39 0565 31136';
@@ -28,14 +27,14 @@ $canReview = is_string($reviewUrl ?? null) && str_starts_with($reviewUrl, 'https
     && filter_var($reviewUrl, FILTER_VALIDATE_URL) && $reviewUrl !== $mapsLink;
 ?>
 
-<div class="space-y-16">
+<div class="space-y-10">
 
     <!-- Header -->
     <section data-animate>
         <p class="section-label mb-5">Punto vendita</p>
         <h1 class="font-display text-4xl font-black md:text-5xl" style="color:var(--c-acc)">Dove siamo</h1>
         <p class="mt-4 max-w-2xl text-lg" style="color:var(--c-muted)">
-            <?= $en ? 'Visit our Piombino shop for purchases, repairs and advice. If you have a repair code, you can check the status before you leave.' : 'Vieni a trovarci a Piombino per acquisti, riparazioni e consigli. Se hai un codice di riparazione, puoi controllare lo stato prima di partire.' ?>
+            <?= htmlspecialchars($address . ' · ' . $city, ENT_QUOTES, 'UTF-8') ?>
         </p>
     </section>
 
@@ -61,7 +60,7 @@ $canReview = is_string($reviewUrl ?? null) && str_starts_with($reviewUrl, 'https
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z"/>
                 </svg>
-                <?= $en ? 'Get directions with Google Maps' : 'Raggiungi il negozio con Google Maps' ?>
+                <?= $en ? 'Get directions' : 'Indicazioni stradali' ?>
             </a>
         </div>
 
@@ -78,9 +77,6 @@ $canReview = is_string($reviewUrl ?? null) && str_starts_with($reviewUrl, 'https
                         <span>
                             <?= htmlspecialchars($address, ENT_QUOTES, 'UTF-8') ?><br>
                             <?= htmlspecialchars($cap . ' — ' . $city, ENT_QUOTES, 'UTF-8') ?>
-                            <br>
-                            <a href="<?= htmlspecialchars($mapsLink, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener"
-                               class="text-xs font-bold" style="color:var(--bisped-red)"><?= $en ? 'View on Google Maps' : 'Vedi su Google Maps' ?> →</a>
                         </span>
                     </div>
                     <div class="flex items-center gap-3">
@@ -110,8 +106,8 @@ $canReview = is_string($reviewUrl ?? null) && str_starts_with($reviewUrl, 'https
             <div class="info-card">
                 <h3 class="font-display text-base font-black mb-4" style="color:var(--c-acc)"><?= $en ? 'Shop opening hours' : 'Orari del negozio' ?></h3>
                 <div class="space-y-2 text-sm" style="color:var(--c-muted)">
-                    <div class="flex justify-between">
-                        <span class="font-bold" style="color:var(--c-txt)">Lun – Ven</span>
+                    <div class="flex flex-wrap gap-2 justify-between">
+                        <span class="font-bold" style="color:var(--c-txt)"><?= $en ? 'Mon – Fri' : 'Lun – Ven' ?></span>
                         <span>9:00 – 13:00 / 15:30 – 19:30</span>
                     </div>
                     <div class="flex justify-between">
@@ -122,48 +118,35 @@ $canReview = is_string($reviewUrl ?? null) && str_starts_with($reviewUrl, 'https
                         <span class="font-bold" style="color:var(--c-txt)">Domenica</span>
                         <span>Chiuso</span>
                     </div>
-                    <p class="text-xs pt-2 border-t" style="border-color:var(--c-border)"><?= $en ? 'For an operator service or a holiday visit, call first to confirm the hours and what to bring.' : 'Per le pratiche con un operatore o nei giorni festivi, chiamaci per confermare orari e documenti da portare.' ?></p>
+                    <p class="text-xs pt-2 border-t" style="border-color:var(--c-border)"><?= $en ? 'Call ahead for holiday hours.' : 'Nei giorni festivi chiamaci per conferma.' ?></p>
                 </div>
             </div>
 
             <!-- Google Reviews CTA -->
-            <a href="<?= htmlspecialchars($mapsLink, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener"
-               class="info-card flex items-center gap-4 hover:border-red-500 transition-colors cursor-pointer" style="text-decoration:none;display:flex">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-8 h-8 flex-shrink-0" style="fill:#4285f4">
+            <div id="recensioni" class="info-card flex items-center gap-4 scroll-mt-28">
+                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-8 h-8 flex-shrink-0" style="fill:#4285f4">
                     <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" style="fill:#4285f4"/>
                     <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" style="fill:#34a853"/>
                     <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" style="fill:#fbbc05"/>
                     <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" style="fill:#ea4335"/>
                 </svg>
-                <div>
-                    <div class="flex items-center gap-1 mb-1">
-                        <span class="text-xs font-bold ml-1" style="color:var(--c-acc)"><?= $en ? 'Google reviews' : 'Le nostre recensioni Google' ?></span>
-                    </div>
-                    <p class="text-xs" style="color:var(--c-muted)"><?= $en ? 'Read what customers say' : 'Leggi cosa dicono i nostri clienti' ?> →</p>
+                <div class="text-sm font-bold" style="color:var(--c-link)">
+                    <a href="<?= htmlspecialchars($mapsLink, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="block py-2 underline">
+                        <?= $en ? 'Read Google reviews' : 'Leggi le recensioni su Google' ?> →
+                    </a>
+                    <?php if ($canReview): ?>
+                        <a href="<?= htmlspecialchars($reviewUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="block py-2 underline">
+                            <?= $en ? 'Write a Google review' : 'Scrivi una recensione su Google' ?> →
+                        </a>
+                    <?php endif; ?>
                 </div>
-            </a>
+            </div>
         </aside>
     </section>
 
-    <!-- In-store options and independent Google review links -->
-    <section id="recensioni" class="scroll-mt-28" data-animate>
-        <h2 class="section-label mb-5"><?= $en ? 'Plan your visit' : 'Prepara la visita' ?></h2>
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <?php View::renderPartial('public/partials/service-steps', ['offers' => $offers, 'codes' => ['NU', 'GM', 'WF', 'EN', 'IT']]); ?>
-            <div class="review-card" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center">
-                <h3 class="font-display text-xl font-black mb-2" style="color:var(--c-acc)"><?= $en ? 'Customer reviews' : 'Recensioni dei clienti' ?></h3>
-                <p class="text-sm mb-3" style="color:var(--c-muted)"><?= $en ? 'Read customer feedback on Google Maps.' : 'Consulta le esperienze dei clienti su Google Maps.' ?></p>
-                <a href="<?= htmlspecialchars($mapsLink, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="btn-primary btn-sm">
-                    <?= $en ? 'Read reviews' : 'Leggi le recensioni' ?>
-                </a>
-                <?php if ($canReview): ?>
-                    <p class="text-sm mt-3" style="color:var(--c-muted)"><?= $en ? 'Have you visited us?' : 'Hai già visitato il negozio?' ?><br>
-                        <a href="<?= htmlspecialchars($reviewUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="font-bold underline" style="color:var(--c-link)"><?= $en ? 'Write a Google review' : 'Scrivi una recensione su Google' ?> →</a>
-                    </p>
-                <?php endif; ?>
-            </div>
-        </div>
-    </section>
+    <?php if (!empty($locations)): ?>
+        <?php View::renderPartial('public/partials/branches', ['locations' => $locations, 'isEnglish' => $en, 'otherProfiles'=>$otherProfiles??[]]); ?>
+    <?php endif; ?>
 
     <!-- Foto negozio + CTA -->
     <section class="grid gap-6 md:grid-cols-2 items-center" data-animate>
@@ -174,14 +157,13 @@ $canReview = is_string($reviewUrl ?? null) && str_starts_with($reviewUrl, 'https
                  style="border-color:var(--c-border);aspect-ratio:16/10">
         </div>
         <div class="info-card">
-            <h2 class="font-display text-xl font-black mb-3" style="color:var(--c-acc)"><?= $en ? 'Drop in without an appointment' : 'Vieni di persona, senza appuntamento' ?></h2>
+            <h2 class="font-display text-xl font-black mb-3" style="color:var(--c-acc)"><?= $en ? 'Picking up a device?' : 'Devi ritirare un dispositivo?' ?></h2>
             <p class="text-sm leading-6 mb-5" style="color:var(--c-muted)">
-                <?= $en ? 'For a pickup, bring your receipt and check that your device is ready.' : 'Per il ritiro porta la ricevuta e verifica prima che il dispositivo sia pronto.' ?>
+                <?= $en ? 'Call to confirm it’s ready and bring your receipt.' : 'Chiama per confermare il ritiro e porta la ricevuta.' ?>
             </p>
             <div class="flex flex-wrap gap-3">
                 <a href="tel:+39056531136" class="btn-primary btn-sm"><?= $en ? 'Call +39' : 'Chiama' ?> 0565 31136</a>
                 <a href="/contatti" class="btn-outline btn-sm"><?= $en ? 'Contact us' : 'Scrivi online' ?></a>
-                <a href="<?= $en ? '/en/repairs' : '/riparazioni' ?>" class="btn-outline btn-sm"><?= $en ? 'Track a repair' : 'Stato riparazione' ?></a>
             </div>
         </div>
     </section>

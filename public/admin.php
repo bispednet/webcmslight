@@ -1,7 +1,12 @@
 <?php
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/app/bootstrap.php';
+require_once dirname(__DIR__) . '/app/bootstrap.php';
+
+header('Cache-Control: no-store, private, max-age=0');
+header('Referrer-Policy: no-referrer');
+header('X-Robots-Tag: noindex, nofollow, noarchive');
+header('X-Frame-Options: DENY');
 
 use App\Core\Router;
 use App\Middleware\RequireAdmin;

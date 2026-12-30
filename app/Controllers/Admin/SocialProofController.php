@@ -27,7 +27,7 @@ final class SocialProofController extends Controller
     {
         $stmt = $this->db->query('SELECT * FROM social_proof_items ORDER BY sort_order ASC, id ASC');
         $this->view('admin/social-proof/index', [
-            'title' => 'Social Proof',
+            'title' => 'Testimonianze',
             'items' => $stmt->fetchAll() ?: [],
             'notice' => Flash::pull('admin.social.notice'),
             'error' => Flash::pull('admin.social.error'),
@@ -37,7 +37,7 @@ final class SocialProofController extends Controller
 
     public function create(): void
     {
-        $this->renderForm($this->defaultItem(), [], 'Create Entry', '/admin/social-proof/store');
+        $this->renderForm($this->defaultItem(), [], 'Crea testimonianza', '/admin/social-proof/store');
     }
 
     public function store(): void
@@ -46,12 +46,12 @@ final class SocialProofController extends Controller
 
         [$item, $errors] = $this->prepareInput($_POST, $_FILES);
         if ($errors) {
-            $this->renderForm($item, $errors, 'Create Entry', '/admin/social-proof/store');
+            $this->renderForm($item, $errors, 'Crea testimonianza', '/admin/social-proof/store');
             return;
         }
 
         $this->items->create($item);
-        Flash::set('admin.social.notice', 'Entry created.');
+        Flash::set('admin.social.notice', 'Testimonianza creata.');
         $this->redirect('/admin/social-proof');
     }
 
@@ -59,11 +59,11 @@ final class SocialProofController extends Controller
     {
         $item = $this->items->find($id);
         if (!$item) {
-            Flash::set('admin.social.error', 'Entry not found.');
+            Flash::set('admin.social.error', 'Testimonianza non trovata.');
             $this->redirect('/admin/social-proof');
         }
 
-        $this->renderForm($item, [], 'Edit Entry', "/admin/social-proof/update/{$id}");
+        $this->renderForm($item, [], 'Modifica testimonianza', "/admin/social-proof/update/{$id}");
     }
 
     public function update(string $id): void
@@ -71,19 +71,19 @@ final class SocialProofController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null, "/admin/social-proof/edit/{$id}");
 
         if (!$this->items->find($id)) {
-            Flash::set('admin.social.error', 'Entry not found.');
+            Flash::set('admin.social.error', 'Testimonianza non trovata.');
             $this->redirect('/admin/social-proof');
         }
 
         [$item, $errors] = $this->prepareInput($_POST, $_FILES);
         if ($errors) {
             $item['id'] = $id;
-            $this->renderForm($item, $errors, 'Edit Entry', "/admin/social-proof/update/{$id}");
+            $this->renderForm($item, $errors, 'Modifica testimonianza', "/admin/social-proof/update/{$id}");
             return;
         }
 
         $this->items->update($id, $item);
-        Flash::set('admin.social.notice', 'Entry updated.');
+        Flash::set('admin.social.notice', 'Testimonianza aggiornata.');
         $this->redirect('/admin/social-proof');
     }
 
@@ -92,12 +92,12 @@ final class SocialProofController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null);
 
         if (!$this->items->find($id)) {
-            Flash::set('admin.social.error', 'Entry not found.');
+            Flash::set('admin.social.error', 'Testimonianza non trovata.');
             $this->redirect('/admin/social-proof');
         }
 
         $this->items->delete($id);
-        Flash::set('admin.social.notice', 'Entry removed.');
+        Flash::set('admin.social.notice', 'Testimonianza eliminata.');
         $this->redirect('/admin/social-proof');
     }
 
@@ -108,7 +108,7 @@ final class SocialProofController extends Controller
             'item' => $item,
             'errors' => $errors,
             'formAction' => $action,
-            'submitLabel' => str_contains($title, 'Edit') ? 'Save Changes' : 'Create Entry',
+            'submitLabel' => str_contains($action, '/update/') ? 'Salva modifiche' : 'Crea testimonianza',
             'csrfToken' => Csrf::token(),
         ]);
     }
@@ -157,27 +157,27 @@ final class SocialProofController extends Controller
         $errors = [];
 
         if (!in_array($item['content_type'], ['Tweet', 'Testimonial', 'Media'], true)) {
-            $errors[] = 'Content type must be Tweet, Testimonial, or Media.';
+            $errors[] = 'Scegli il tipo di contenuto dall’elenco.';
         }
 
         if ($item['author_name'] === '') {
-            $errors[] = 'Author name is required.';
+            $errors[] = 'Inserisci il nome dell’autore.';
         }
 
         if ($item['author_handle'] === '') {
-            $errors[] = 'Author handle is required.';
+            $errors[] = 'Inserisci il nome utente.';
         }
 
         if ($item['author_avatar_url'] === '' && !$hasUpload) {
-            $errors[] = 'Provide an author avatar URL or upload a new image.';
+            $errors[] = 'Carica o scegli la foto dell’autore.';
         }
 
         if ($item['content'] === '') {
-            $errors[] = 'Content text is required.';
+            $errors[] = 'Inserisci il testo.';
         }
 
         if ($item['link'] === '') {
-            $errors[] = 'Link is required.';
+            $errors[] = 'Inserisci il link alla fonte.';
         }
 
         return $errors;
@@ -213,7 +213,7 @@ final class SocialProofController extends Controller
             return;
         }
 
-        Flash::set('admin.social.error', 'Session expired, please try again.');
+        Flash::set('admin.social.error', 'Sessione scaduta. Ricarica la pagina e riprova.');
         $this->redirect($redirect ?? '/admin/social-proof');
     }
 

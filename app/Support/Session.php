@@ -21,6 +21,10 @@ final class Session
             || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
 
         session_start([
+            'use_strict_mode' => true,
+            'use_only_cookies' => true,
+            'use_cookies' => true,
+            'cookie_path' => '/',
             'cookie_httponly' => true,
             'cookie_samesite' => 'Lax',
             'cookie_secure' => $isHttps,

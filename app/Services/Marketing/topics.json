@@ -89,13 +89,13 @@
     },
     "SA": {
         "week": 5,
-        "title": "Come segui una riparazione?",
-        "body": "Un ricambio da ordinare, un preventivo da confermare e una consegna da organizzare. SmartAssist aiuta il laboratorio a seguire queste scadenze. Ti mostriamo il flusso su una pratica di esempio, dal banco alla riconsegna.",
+        "title": "Gestisci un laboratorio?",
+        "body": "Con Birdesk segui preventivi, ricambi e consegne. Raccontaci come lavori al banco.",
         "path": "/contatti?topic=Soluzioni+aziendali",
-        "cta": "Richiedi una dimostrazione per il tuo laboratorio",
+        "cta": "Chiedi informazioni su Birdesk",
         "photo": "Usa dati di prova. Mostra gli avvisi di laboratorio senza nomi o codici reali.",
-        "check": "Confermare la disponibilità per una dimostrazione. Evitare promesse sul servizio cloud.",
-        "kpi": "Dimostrazioni effettuate e proposte accettate",
-        "ask": "una dimostrazione di SmartAssist"
+        "check": "Verificare il flusso con il laboratorio. Nessuna promessa di consultazione online.",
+        "kpi": "Richieste di informazioni e proposte accettate",
+        "ask": "informazioni su Birdesk per il mio laboratorio"
     }
 }

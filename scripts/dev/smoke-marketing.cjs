@@ -63,11 +63,12 @@ const test=async()=>{
         await check('desk');
         await go('/admin/marketing?tab=profiles');
         await check('profiles');
+        const previous=await p.evaluate(()=>['facebook','review'].map(k=>document.querySelector('input[name='+k+']').value));
         await p.fill('input[name=facebook]','https://facebook.com/example');
         await p.fill('input[name=review]','https://g.page/r/localDemo/review');
         await p.check('input[name=verified]');
         await submit('profiles');
-        assert.equal(await p.locator('[data-qr] img').count(),1);
+        assert.equal(await p.locator('[data-qr] img').count(),5);
         await go('/');
         assert((await p.locator('script[type="application/ld+json"]').first().textContent()).includes('facebook.com/example'));
         await go('/en/find-us');
@@ -84,7 +85,17 @@ const test=async()=>{
         await go('/admin/marketing?theme=SA&channel=LI');
         assert((await p.inputValue('#mk-link')).includes('piombino_smartassist'));
         await go('/admin/marketing?tab=profiles');
-        assert.equal(await p.locator('[data-qr]').count(),0);
+        assert.equal(await p.locator('[data-file=recensioni-bisped]').count(),0);
+        assert.equal(await p.locator('[data-qr]').count(),4);
+        await p.fill('input[name=facebook]',previous[0]);
+        await p.fill('input[name=review]',previous[1]);
+        await p.check('input[name=verified]');
+        await submit('profiles');
+        await go('/admin/marketing?channel=FB03');
+        assert((await p.inputValue('#mk-link')).includes('utm_content=fb_03'));
+        assert.equal(await p.locator('main a[href*="Wind3Piombino"]').count(),1);
+        await go('/admin/marketing?channel=TT');
+        assert((await p.inputValue('#mk-link')).includes('utm_source=tiktok'));
         assert.deepEqual(errors,[]);
         console.log('OK',name,'login, forms, approval, QR, CSV, manual confirmation, settings, report, protected drafts, 4 layouts');
     } finally {await browser.close()}

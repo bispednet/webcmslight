@@ -31,7 +31,7 @@ final class MediaController extends Controller
         $library = $this->gatherMedia();
 
         $this->view('admin/media/index', [
-            'title' => 'Media Library',
+            'title' => 'Libreria media',
             'media' => $library,
             'csrfToken' => Csrf::token(),
             'notice' => Flash::pull('admin.media.notice'),
@@ -47,14 +47,14 @@ final class MediaController extends Controller
         try {
             $report = $optimizer->mirror();
             $message = sprintf(
-                'Mirrored %d of %d assets (errors: %d).',
+                'Immagini copiate %d su %d. Errori %d.',
                 $report['processed'],
                 $report['total'],
                 $report['errors']
             );
             $this->respond($report, true, $message);
         } catch (\Throwable $e) {
-            $this->respond(['error' => $e->getMessage()], false, 'Failed to mirror remote assets.', 500);
+            $this->respond(['error' => $e->getMessage()], false, 'Impossibile copiare le immagini esterne.', 500);
         }
     }
 
@@ -66,14 +66,14 @@ final class MediaController extends Controller
         try {
             $report = $optimizer->optimize();
             $message = sprintf(
-                'Optimized %d of %d files to WebP (errors: %d).',
+                'File convertiti in WebP %d su %d. Errori %d.',
                 $report['processed'],
                 $report['total'],
                 $report['errors']
             );
             $this->respond($report, true, $message);
         } catch (\Throwable $e) {
-            $errorMessage = $e->getMessage() ?: 'Image optimization failed.';
+            $errorMessage = $e->getMessage() ?: 'Ottimizzazione delle immagini non riuscita.';
             $this->respond(['error' => $errorMessage], false, $errorMessage, 500);
         }
     }
@@ -83,7 +83,7 @@ final class MediaController extends Controller
         $this->assertValidCsrf($_POST['csrf_token'] ?? null);
 
         if (!isset($_FILES['file']) || ($_FILES['file']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-            $this->respond([], false, 'Select a file to upload.', 422);
+            $this->respond([], false, 'Seleziona un file da caricare.', 422);
         }
 
         $label = trim((string)($_POST['label'] ?? ($_FILES['file']['name'] ?? 'media')));
@@ -108,14 +108,14 @@ final class MediaController extends Controller
                     'phase' => 0,
                     'current' => 1,
                     'total' => 1,
-                    'message' => sprintf('Uploaded %s', basename($path)),
+                    'message' => sprintf('File caricato · %s', basename($path)),
                     'status' => 'ok',
                 ]],
             ];
-            $message = sprintf('Uploaded %s.', basename($path));
+            $message = sprintf('File caricato · %s.', basename($path));
             $this->respond($payload, true, $message);
         } catch (\Throwable $e) {
-            $this->respond(['error' => $e->getMessage()], false, 'Upload failed.', 400);
+            $this->respond(['error' => $e->getMessage()], false, 'Caricamento non riuscito.', 400);
         }
     }
 
@@ -133,16 +133,16 @@ final class MediaController extends Controller
         $path = (string)($_POST['path'] ?? '');
         $relative = $this->normalizeRelativePath($path);
         if ($relative === null) {
-            $this->respond(['error' => 'Invalid media path.'], false, 'Invalid media path.', 422);
+            $this->respond(['error' => 'Percorso del file non valido.'], false, 'Percorso del file non valido.', 422);
         }
 
         if ($this->isMediaReferenced($relative)) {
-            $this->respond(['error' => 'This media asset is still referenced. Update references before deleting.'], false, 'Asset still in use.', 409);
+            $this->respond(['error' => 'Questo file è in uso. Rimuovi i riferimenti prima di eliminarlo.'], false, 'Il file è ancora in uso.', 409);
         }
 
         $absolute = dirname(__DIR__, 3) . '/public/' . $relative;
         if (!is_file($absolute)) {
-            $this->respond(['error' => 'File not found on disk.'], false, 'File not found.', 404);
+            $this->respond(['error' => 'File non trovato sul disco.'], false, 'File non trovato.', 404);
         }
 
         $this->removeFileSet($absolute);
@@ -150,7 +150,8 @@ final class MediaController extends Controller
 
         Response::json([
             'ok' => true,
-            'message' => 'Media removed.',
+            'csrf' => Csrf::token(),
+            'message' => 'File eliminato.',
         ]);
     }
 
@@ -161,16 +162,16 @@ final class MediaController extends Controller
         $path = (string)($_POST['path'] ?? '');
         $relative = $this->normalizeRelativePath($path);
         if ($relative === null) {
-            $this->respond(['error' => 'Invalid media path.'], false, 'Invalid media path.', 422);
+            $this->respond(['error' => 'Percorso del file non valido.'], false, 'Percorso del file non valido.', 422);
         }
 
         if (!isset($_FILES['file']) || ($_FILES['file']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-            $this->respond(['error' => 'Select a file to upload.'], false, 'Select a file to upload.', 422);
+            $this->respond(['error' => 'Seleziona un file da caricare.'], false, 'Seleziona un file da caricare.', 422);
         }
 
         $absoluteOld = dirname(__DIR__, 3) . '/public/' . $relative;
         if (!is_file($absoluteOld)) {
-            $this->respond(['error' => 'Existing file not found.'], false, 'Existing file not found.', 404);
+            $this->respond(['error' => 'File originale non trovato.'], false, 'File originale non trovato.', 404);
         }
 
         try {
@@ -188,14 +189,15 @@ final class MediaController extends Controller
 
             Response::json([
                 'ok' => true,
-                'message' => 'Media replaced.',
+                'csrf' => Csrf::token(),
+                'message' => 'File sostituito.',
                 'path' => Media::normalizeMediaPath($relative),
                 'width' => $result['width'],
                 'height' => $result['height'],
                 'variants' => $variantsPayload,
             ]);
         } catch (\Throwable $e) {
-            $this->respond(['error' => $e->getMessage()], false, 'Replace operation failed.', 400);
+            $this->respond(['error' => $e->getMessage()], false, 'Sostituzione non riuscita.', 400);
         }
     }
 
@@ -273,7 +275,7 @@ final class MediaController extends Controller
         }
 
         foreach ($items as $item) {
-            if ($item === '.' || $item === '..') {
+            if (str_starts_with($item, '.')) {
                 continue;
             }
 
@@ -490,17 +492,18 @@ final class MediaController extends Controller
         }
     }
 
-    private function respond(array $payload, bool $success, string $message, int $statusCode = 200): void
+    private function respond(array $payload, bool $success, string $message, int $statusCode = 200): never
     {
         if ($this->wantsJson()) {
-            $body = ['ok' => $success, 'message' => $message] + $payload;
+            $body = ['ok' => $success, 'message' => $message, 'csrf' => Csrf::token()] + $payload;
             Response::json($body, $success ? $statusCode : ($statusCode >= 400 ? $statusCode : 400));
-            return;
+            exit;
         }
 
         $key = $success ? 'admin.media.notice' : 'admin.media.error';
         Flash::set($key, $message);
         $this->redirect('/admin/media');
+        exit;
     }
 
     private function wantsJson(): bool

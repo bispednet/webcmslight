@@ -2,7 +2,7 @@
 use App\Core\View;
 
 View::renderPartial('layouts/admin', [
-    'title'           => 'Auto-Update Catalogo',
+    'title'           => 'Redazione blog',
     'contentTemplate' => 'admin/ingest-content',
     'contentData'     => [
         'runs' => $runs,

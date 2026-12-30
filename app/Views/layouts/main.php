@@ -17,7 +17,9 @@ $layoutSettings = $contentRepository->getSettings();
 $socialProfiles = Profiles::read($layoutSettings);
 $mapsUrl = $socialProfiles['maps'] ?? '';
 $reviewUrl = $socialProfiles['review'] ?? '';
-unset($socialProfiles['maps'], $socialProfiles['review']);
+$locations = Profiles::locations($socialProfiles);
+$otherProfiles = array_intersect_key($socialProfiles, array_flip(Profiles::OTHER));
+$socialProfiles = array_intersect_key($socialProfiles, array_flip(Profiles::FOOTER));
 $headerNavigation = $contentRepository->getNavigation('header');
 $footerNavigation = $contentRepository->getNavigation('footer');
 
@@ -106,7 +108,7 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
         '@context'    => 'https://schema.org',
         '@type'       => 'ElectronicsStore',
         'hasMap'      => $mapsUrl ?: 'https://maps.google.com/?q=bisp%26d+Piombino+Piazza+della+Costituzione+68',
-        ...($socialProfiles ? ['sameAs'=>array_values(array_unique($socialProfiles))] : []),
+        ...(($companyProfiles = array_intersect_key($socialProfiles, array_flip(['facebook','linkedin','google','youtube']))) ? ['sameAs'=>array_values(array_unique($companyProfiles))] : []),
         'openingHours' => ['Mo-Fr 09:00-13:00', 'Mo-Fr 15:30-19:30', 'Sa 09:00-13:00'],
         'name'        => $company['legal_name'] ?? 'Bisped',
         'image'       => $shareImageUrl,
@@ -229,7 +231,7 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
     <?php if ($isAdmin): ?>
         <?php View::renderPartial('partials/admin-toolbar', [
             'enabled' => $adminModeEnabled,
-            'logoutCsrf' => $adminCsrf,
+            'logoutCsrf' => Csrf::token(),
         ]); ?>
     <?php endif; ?>
     <?php View::renderPartial('partials/header', [
@@ -239,7 +241,7 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
         'untranslatedPost' => !empty($untranslatedPost),
     ]); ?>
     <main id="main-content" tabindex="-1" class="container mx-auto max-w-7xl px-4 lg:px-6 pt-20 pb-16 space-y-16">
-        <?php View::renderPartial($contentTemplate, ($contentData ?? []) + compact('isEnglish', 'companyVat', 'reviewUrl', 'mapsUrl', 'socialProfiles')); ?>
+        <?php View::renderPartial($contentTemplate, ($contentData ?? []) + compact('isEnglish', 'companyVat', 'reviewUrl', 'mapsUrl', 'socialProfiles', 'locations', 'otherProfiles')); ?>
     </main>
     <?php View::renderPartial('partials/footer', [
         'siteLogo' => $siteLogoPath,
@@ -365,7 +367,7 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
                 }
             };
         </script>
-        <script src="/assets/js/admin.js?v=legacy-safe" defer></script>
+        <script src="/assets/js/admin.js?v=cms-session-2" defer></script>
     <?php endif; ?>
 </body>
 </html>

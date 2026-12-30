@@ -74,7 +74,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     onSuccess();
                 }
             } else if (onError) {
-                onError(new Error('Copy command not supported.'));
+                onError(new Error('Il browser non supporta la copia.'));
             }
         }
 
@@ -96,8 +96,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!button) {
             return;
         }
-        var original = button.textContent || fallback || 'Copy URL';
-        button.textContent = 'Copied!';
+        var original = button.textContent || fallback || 'Copia URL';
+        button.textContent = 'Copiato!';
         button.disabled = true;
         setTimeout(function () {
             button.textContent = original;
@@ -118,13 +118,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
                 copyToClipboard(value, function () {
                     flashCopyState(button, fallbackLabel);
-                    showToast('Media URL copied to clipboard.');
+                    showToast('Indirizzo copiato negli appunti.');
                 }, function () {
-                    showToast('Unable to copy URL.', 'error');
+                    showToast('Impossibile copiare l’indirizzo.', 'error');
                 });
             } catch (error) {
-                console.error('Unable to copy media URL', error);
-                showToast('Unable to copy URL.', 'error');
+                console.error('Impossibile copiare l’indirizzo del file', error);
+                showToast('Impossibile copiare l’indirizzo.', 'error');
             }
         });
     }
@@ -147,24 +147,24 @@ document.addEventListener('DOMContentLoaded', function () {
         var w = Number(width);
         var h = Number(height);
         if (isFinite(w) && isFinite(h) && w > 0 && h > 0) {
-            return 'W ' + w + ' x H ' + h + ' px';
+            return w + ' × ' + h + ' px';
         }
-        return 'W n/a x H n/a px';
+        return 'Dimensioni non disponibili';
     }
 
     function formatTimestamp(timestamp) {
         var value = Number(timestamp);
         if (!value || value <= 0) {
-            return 'Unknown';
+            return 'Data non disponibile';
         }
         var date = new Date(value * 1000);
         if (isNaN(date.getTime())) {
-            return 'Unknown';
+            return 'Data non disponibile';
         }
         function pad(input) {
             return String(input).length === 1 ? '0' + String(input) : String(input);
         }
-        return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) +
+        return pad(date.getDate()) + '/' + pad(date.getMonth() + 1) + '/' + date.getFullYear() +
             ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
     }
 
@@ -330,7 +330,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     return raw;
                 }
                 return window.location.origin + raw;
-            }, 'Copy URL');
+            }, 'Copia URL');
         });
 
         qsa('[data-media-copy]', context).forEach(function (button) {
@@ -345,7 +345,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     return raw;
                 }
                 return window.location.origin + raw;
-            }, 'Copy URL');
+            }, 'Copia URL');
         });
     }
 
@@ -364,7 +364,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (xhr.status >= 200 && xhr.status < 300) {
                     callback(null, data || {});
                 } else {
-                    callback(data || { error: 'Request failed', status: xhr.status });
+                    callback(data || { error: 'Richiesta non riuscita', status: xhr.status });
                 }
             }
         };
@@ -383,6 +383,17 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function postForm(url, formData, callback) {
+        function acceptMediaToken(data) {
+            if (!data || !data.csrf || url.indexOf('/admin/media/') !== 0) return;
+            var library = qs('[data-media-library]');
+            if (library) {
+                library.setAttribute('data-csrf-token', data.csrf);
+                qsa('input[name="csrf_token"]', library).forEach(function (field) {
+                    field.value = data.csrf;
+                });
+            }
+            delete data.csrf;
+        }
         if (window.fetch) {
             fetch(url, {
                 method: 'POST',
@@ -392,14 +403,15 @@ document.addEventListener('DOMContentLoaded', function () {
             }).then(function (response) {
                 return response.text().then(function (text) {
                     var data = parseJsonSafely(text);
+                    acceptMediaToken(data);
                     if (response.ok) {
                         callback(null, data || {});
                     } else {
-                        callback(data || { error: 'Request failed', status: response.status });
+                        callback(data || { error: 'Richiesta non riuscita', status: response.status });
                     }
                 });
             }).catch(function (error) {
-                callback({ error: error && error.message ? error.message : 'Network error' });
+                callback({ error: error && error.message ? error.message : 'Errore di rete' });
             });
             return;
         }
@@ -411,10 +423,11 @@ document.addEventListener('DOMContentLoaded', function () {
         xhr.onreadystatechange = function () {
             if (xhr.readyState === 4) {
                 var data = parseJsonSafely(xhr.responseText);
+                acceptMediaToken(data);
                 if (xhr.status >= 200 && xhr.status < 300) {
                     callback(null, data || {});
                 } else {
-                    callback(data || { error: 'Request failed', status: xhr.status });
+                    callback(data || { error: 'Richiesta non riuscita', status: xhr.status });
                 }
             }
         };
@@ -437,11 +450,11 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (response.ok) {
                         callback(null, data || {});
                     } else {
-                        callback(data || { error: 'Request failed', status: response.status });
+                        callback(data || { error: 'Richiesta non riuscita', status: response.status });
                     }
                 });
             }).catch(function (error) {
-                callback({ error: error && error.message ? error.message : 'Network error' });
+                callback({ error: error && error.message ? error.message : 'Errore di rete' });
             });
             return;
         }
@@ -457,11 +470,74 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (xhr.status >= 200 && xhr.status < 300) {
                     callback(null, data || {});
                 } else {
-                    callback(data || { error: 'Request failed', status: xhr.status });
+                    callback(data || { error: 'Richiesta non riuscita', status: xhr.status });
                 }
             }
         };
         xhr.send(JSON.stringify(payload));
+    }
+
+    function mediaFormats(items) {
+        var formats = new Set();
+        items.forEach(function (item) {
+            if (item.type) formats.add(item.type);
+            Object.keys(item.variants || {}).forEach(function (type) { formats.add(type); });
+        });
+        return Array.from(formats).sort();
+    }
+
+    function matchingMedia(items, filter, term, pickVariant) {
+        var results = [];
+        var search = term.toLowerCase().trim();
+        items.forEach(function (item) {
+            var matches = function (entry) {
+                return !search || ((entry.path || '') + ' ' + (entry.url || '')).toLowerCase().indexOf(search) >= 0;
+            };
+            if ((filter === 'all' || filter === item.type) && matches(item)) {
+                results.push(item);
+                return;
+            }
+            var variants = item.variants || {};
+            var match = Object.keys(variants).find(function (type) {
+                return (filter === 'all' || type === filter) && matches(variants[type]);
+            });
+            if (match) {
+                results.push(pickVariant ? Object.assign({}, item, variants[match], {type: match}) : item);
+            }
+        });
+        return results;
+    }
+
+    // Both the library and the picker filter the full index. Only the visible page creates image elements.
+    function mediaPages(container, onPage) {
+        container.classList.add('media-pages');
+        var current = 1;
+        var previous = document.createElement('button');
+        var next = document.createElement('button');
+        var select = document.createElement('select');
+        previous.type = next.type = 'button';
+        previous.textContent = 'Indietro';
+        next.textContent = 'Avanti';
+        select.setAttribute('aria-label', 'Pagina dei risultati');
+        container.append(previous, select, next);
+        previous.addEventListener('click', function () { onPage(current - 1); });
+        next.addEventListener('click', function () { onPage(current + 1); });
+        select.addEventListener('change', function () { onPage(Number(select.value)); });
+        return function (items, pageSize, page) {
+            var pages = Math.max(1, Math.ceil(items.length / pageSize));
+            current = Math.min(Math.max(1, page || 1), pages);
+            container.hidden = pages === 1;
+            if (select.options.length !== pages) {
+                select.textContent = '';
+                for (var n = 1; n <= pages; n++) {
+                    select.add(new Option('Pagina ' + n + ' di ' + pages, String(n)));
+                }
+            }
+            select.value = String(current);
+            previous.disabled = current === 1;
+            next.disabled = current === pages;
+            return items.slice((current - 1) * pageSize, current * pageSize);
+        };
     }
 
     function MediaPicker(options) {
@@ -483,8 +559,9 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!this.modal) {
             this.buildModal();
         }
-        this.modal.classList.remove('hidden');
+        this.modal.showModal();
         document.body.classList.add('admin-modal-open');
+        this.searchInput.focus();
         this.load(true, function () {
             self.updateList();
         });
@@ -492,7 +569,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     MediaPicker.prototype.close = function () {
         if (this.modal) {
-            this.modal.classList.add('hidden');
+            this.modal.close();
         }
         document.body.classList.remove('admin-modal-open');
         this.onSelect = null;
@@ -522,8 +599,8 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         this.fetchMedia(function (error, media) {
             if (error) {
-                console.error('Unable to load media list', error);
-                showToast((error && error.error) ? error.error : 'Unable to load media list.', 'error');
+                console.error('Impossibile caricare la libreria media', error);
+                showToast((error && error.error) ? error.error : 'Impossibile caricare la libreria media.', 'error');
                 self.media = [];
             } else {
                 self.media = Array.isArray(media) ? media.slice() : [];
@@ -541,7 +618,7 @@ document.addEventListener('DOMContentLoaded', function () {
     MediaPicker.prototype.setMedia = function (media) {
         this.media = Array.isArray(media) ? media.slice() : [];
         this.updateFilterOptions();
-        if (this.modal && !this.modal.classList.contains('hidden')) {
+        if (this.modal && this.modal.open) {
             this.updateList();
         }
     };
@@ -551,21 +628,12 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
         var previous = this.filterSelect.value || 'all';
-        var seen = {};
-        var types = [];
-        for (var i = 0; i < this.media.length; i += 1) {
-            var type = (this.media[i].type || '').toLowerCase();
-            if (type && !seen[type]) {
-                seen[type] = true;
-                types.push(type);
-            }
-        }
-        types.sort();
+        var types = mediaFormats(this.media);
         this.filterSelect.innerHTML = '';
 
         var allOption = document.createElement('option');
         allOption.value = 'all';
-        allOption.textContent = 'All types';
+        allOption.textContent = 'Tutti i formati';
         this.filterSelect.appendChild(allOption);
 
         for (var j = 0; j < types.length; j += 1) {
@@ -575,7 +643,7 @@ document.addEventListener('DOMContentLoaded', function () {
             this.filterSelect.appendChild(option);
         }
 
-        if (seen[previous]) {
+        if (types.indexOf(previous) >= 0) {
             this.filterSelect.value = previous;
         } else {
             this.filterSelect.value = 'all';
@@ -584,8 +652,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
     MediaPicker.prototype.buildModal = function () {
         var self = this;
-        var overlay = document.createElement('div');
-        overlay.className = 'admin-modal media-picker hidden';
+        var overlay = document.createElement('dialog');
+        overlay.className = 'media-picker';
+        overlay.setAttribute('aria-labelledby', 'media-picker-heading');
+        overlay.addEventListener('cancel', function (event) {
+            event.preventDefault();
+            self.close();
+        });
 
         var content = document.createElement('div');
         content.className = 'admin-modal__content media-picker__content';
@@ -596,7 +669,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
         var title = document.createElement('h2');
         title.className = 'media-picker__title';
-        title.textContent = 'Select media';
+        title.id = 'media-picker-heading';
+        title.textContent = 'Scegli un file';
         header.appendChild(title);
 
         var controls = document.createElement('div');
@@ -604,12 +678,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
         this.searchInput = document.createElement('input');
         this.searchInput.type = 'search';
-        this.searchInput.placeholder = 'Search media…';
+        this.searchInput.setAttribute('aria-label', 'Cerca nella libreria');
+        this.searchInput.placeholder = 'Cerca nella libreria…';
         this.searchInput.className = 'media-picker__search';
         controls.appendChild(this.searchInput);
 
         this.filterSelect = document.createElement('select');
         this.filterSelect.className = 'media-picker__filter';
+        this.filterSelect.setAttribute('aria-label', 'Filtra per formato');
         controls.appendChild(this.filterSelect);
 
         header.appendChild(controls);
@@ -617,7 +693,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
         this.loadingEl = document.createElement('div');
         this.loadingEl.className = 'media-picker__loading hidden';
-        this.loadingEl.textContent = 'Loading media…';
+        this.loadingEl.textContent = 'Caricamento dei file…';
+        this.loadingEl.setAttribute('role','status');
         content.appendChild(this.loadingEl);
 
         this.listEl = document.createElement('div');
@@ -626,11 +703,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
         var footer = document.createElement('div');
         footer.className = 'media-picker__footer';
+        this.resultCount = document.createElement('span');
+        this.resultCount.setAttribute('role', 'status');
+        footer.appendChild(this.resultCount);
+        var pages = document.createElement('div');
+        footer.appendChild(pages);
+        this.paginate = mediaPages(pages, function (page) { self.updateList(page); });
 
         var cancelButton = document.createElement('button');
         cancelButton.type = 'button';
         cancelButton.className = 'media-picker__button';
-        cancelButton.textContent = 'Cancel';
+        cancelButton.textContent = 'Annulla';
         footer.appendChild(cancelButton);
 
         content.appendChild(footer);
@@ -660,41 +743,19 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     };
 
-    MediaPicker.prototype.filterMedia = function () {
-        var term = '';
-        if (this.searchInput && this.searchInput.value) {
-            term = this.searchInput.value.toLowerCase().trim();
-        }
-        var filter = this.filterSelect ? this.filterSelect.value : 'all';
-        var results = [];
-        for (var i = 0; i < this.media.length; i += 1) {
-            var item = this.media[i];
-            var typeMatch = filter === 'all' || (item.type || '').toLowerCase() === filter;
-            if (!typeMatch) {
-                continue;
-            }
-            if (!term) {
-                results.push(item);
-                continue;
-            }
-            var haystack = ((item.path || '') + ' ' + (item.url || '')).toLowerCase();
-            if (haystack.indexOf(term) !== -1) {
-                results.push(item);
-            }
-        }
-        return results;
-    };
-
-    MediaPicker.prototype.updateList = function () {
+    MediaPicker.prototype.updateList = function (page) {
         if (!this.listEl) {
             return;
         }
-        this.listEl.innerHTML = '';
-        var items = this.filterMedia();
+        this.listEl.textContent = '';
+        this.listEl.scrollTop = 0;
+        var results = matchingMedia(this.media, this.filterSelect.value || 'all', this.searchInput.value, true);
+        this.resultCount.textContent = 'Risultati ' + results.length;
+        var items = this.paginate(results, 24, page);
         if (!items.length) {
             var empty = document.createElement('p');
             empty.className = 'media-picker__empty';
-            empty.textContent = 'No media found.';
+            empty.textContent = 'Nessun file trovato.';
             this.listEl.appendChild(empty);
             return;
         }
@@ -709,8 +770,10 @@ document.addEventListener('DOMContentLoaded', function () {
             thumb.className = 'media-picker__thumb';
             if (isImageType(item.type)) {
                 var img = document.createElement('img');
+                img.loading = 'lazy';
+                img.decoding = 'async';
                 img.src = item.url;
-                img.alt = item.path || 'Media preview';
+                img.alt = item.path || 'Anteprima del file';
                 thumb.appendChild(img);
             } else {
                 var badge = document.createElement('span');
@@ -735,7 +798,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             var badgeStatus = document.createElement('span');
             badgeStatus.className = 'media-picker__badge ' + (item.in_use ? 'is-used' : 'is-free');
-            badgeStatus.textContent = item.in_use ? 'In use' : 'Not in use';
+            badgeStatus.textContent = item.in_use ? 'In uso' : 'Non in uso';
             details.appendChild(badgeStatus);
 
             card.appendChild(details);
@@ -746,7 +809,8 @@ document.addEventListener('DOMContentLoaded', function () {
             var selectButton = document.createElement('button');
             selectButton.type = 'button';
             selectButton.className = 'media-picker__select';
-            selectButton.textContent = 'Select';
+            selectButton.textContent = 'Seleziona';
+            selectButton.setAttribute('aria-label', 'Seleziona ' + (item.path || 'file'));
             (function (mediaItem) {
                 selectButton.addEventListener('click', function () {
                     if (typeof self.onSelect === 'function') {
@@ -802,8 +866,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (!link) {
                     return;
                 }
-                link.href = '#';
-                link.textContent = 'No file selected';
+                link.removeAttribute('href');
+                link.textContent = 'Nessun file selezionato';
                 link.classList.remove('text-cy');
                 link.classList.remove('hover:underline');
                 link.classList.add('text-muted');
@@ -840,7 +904,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             placeholder.classList.add('hidden');
                         }
                     } else {
-                        preview.src = '';
+                        preview.removeAttribute('src');
                         preview.classList.add('hidden');
                         if (placeholder) {
                             placeholder.classList.remove('hidden');
@@ -855,7 +919,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                 }
                 if (src) {
-                    enableLink(src, pending ? 'Preview upload' : 'Open current');
+                    enableLink(src, pending ? 'Anteprima del file' : 'Apri il file attuale');
                 } else {
                     disableLink();
                 }
@@ -869,14 +933,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 applyPreview(normalized, false);
             }
 
-            if (!preview || (preview instanceof HTMLImageElement && !preview.src)) {
-                var initialUrl = urlInput ? makeMediaUrl(urlInput.value) : '';
-                if (initialUrl) {
-                    applyPreview(initialUrl, false);
-                } else {
-                    applyPreview('', false);
-                }
-            }
+            var initialUrl = (preview && preview.getAttribute('src')) || (urlInput && makeMediaUrl(urlInput.value)) || '';
+            applyPreview(initialUrl, false);
 
             if (uploadButton && fileInput) {
                 uploadButton.addEventListener('click', function () {
@@ -917,7 +975,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 });
             }
 
-            disableLink();
             initCopyButtons(wrapper);
         });
     }
@@ -936,18 +993,76 @@ document.addEventListener('DOMContentLoaded', function () {
         var gridEl = qs('[data-media-grid]', libraryEl);
         var emptyEl = qs('[data-media-empty]', libraryEl);
 
+        var toolbar = qs('[data-media-toolbar]', libraryEl);
+        var filters = qs('[data-media-filters]', libraryEl);
+        var query = qs('[data-media-query]', libraryEl);
+        var counter = qs('[data-media-count]', libraryEl);
+        var activeType = 'all';
+        var index = qs('[data-media-index]', libraryEl);
+        var pageSize = Number(index.dataset.pageSize);
+        var page = Number(index.dataset.page);
+        var entries = JSON.parse(index.textContent);
+        index.remove();
+        var paginate = mediaPages(qs('[data-media-pages]', libraryEl), function (target) {
+            filterCards(target);
+        });
+
+        function filterCards(target, initial) {
+            page = target || 1;
+            var results = matchingMedia(entries, activeType, query.value, false);
+            var items = paginate(results, pageSize, page);
+            qsa('[data-media-filter]', filters).forEach(function (button) {
+                button.setAttribute('aria-pressed', String(button.dataset.mediaFilter === activeType));
+            });
+            counter.textContent = results.length ? 'Risultati ' + results.length + ' su ' + entries.length : 'Nessun file trovato. Prova con un altro nome o formato.';
+            if (!initial || query.value) {
+                gridEl.replaceChildren();
+                items.forEach(function (item) { gridEl.appendChild(buildMediaCard(item)); });
+            }
+        }
+
+        function indexCards(initial) {
+            var formats = mediaFormats(entries);
+            if (formats.indexOf(activeType) === -1) activeType = 'all';
+            toolbar.hidden = !entries.length;
+            filters.textContent = '';
+            ['all'].concat(formats).forEach(function (type) {
+                var button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'media-filter-button';
+                button.dataset.mediaFilter = type;
+                button.textContent = type === 'all' ? 'Tutti' : type.toUpperCase();
+                button.addEventListener('click', function () {
+                    activeType = type;
+                    filterCards();
+                });
+                filters.appendChild(button);
+            });
+            filterCards(page, initial);
+        }
+
+        query.addEventListener('input', function () { filterCards(); });
+
         function buildMediaCard(item) {
             var card = document.createElement('article');
             card.className = 'media-card card space-y-3';
             card.setAttribute('data-media-card', '');
             card.setAttribute('data-media-path', item.path || '');
+            card.dataset.mediaType = item.type || '';
+            card.dataset.mediaUrl = item.url || '';
+            card.dataset.mediaWidth = item.width || '';
+            card.dataset.mediaHeight = item.height || '';
+            card.dataset.mediaInUse = item.in_use ? '1' : '0';
+            card.dataset.mediaVariants = Object.keys(item.variants || {}).join(',');
 
             var thumb = document.createElement('div');
             thumb.className = 'media-card__thumb bg-bg2 border border-stroke rounded-lg overflow-hidden aspect-video flex items-center justify-center';
             if (isImageType(item.type)) {
                 var img = document.createElement('img');
+                img.loading = 'lazy';
+                img.decoding = 'async';
                 img.src = item.url;
-                img.alt = item.path || 'Media preview';
+                img.alt = item.path || 'Anteprima del file';
                 img.className = 'max-h-full max-w-full object-contain media-card__image';
                 thumb.appendChild(img);
             } else {
@@ -982,7 +1097,7 @@ document.addEventListener('DOMContentLoaded', function () {
             sizeLine.appendChild(document.createTextNode(' · '));
             var updatedSpan = document.createElement('span');
             updatedSpan.className = 'media-card__updated';
-            updatedSpan.textContent = 'Updated ' + formatTimestamp(item.modified);
+            updatedSpan.textContent = 'Aggiornato il ' + formatTimestamp(item.modified);
             sizeLine.appendChild(updatedSpan);
             meta.appendChild(sizeLine);
 
@@ -996,7 +1111,7 @@ document.addEventListener('DOMContentLoaded', function () {
             dot.className = 'media-card__badge-dot';
             badge.appendChild(dot);
             var label = document.createElement('span');
-            label.textContent = item.in_use ? 'In use' : 'Not in use';
+            label.textContent = item.in_use ? 'In uso' : 'Non in uso';
             badge.appendChild(label);
             statusRow.appendChild(badge);
             body.appendChild(statusRow);
@@ -1028,14 +1143,16 @@ document.addEventListener('DOMContentLoaded', function () {
                         openEl.href = variant.url;
                         openEl.target = '_blank';
                         openEl.rel = 'noopener';
-                        openEl.textContent = 'Open';
+                        openEl.textContent = 'Apri';
+                        openEl.setAttribute('aria-label', 'Apri ' + variantType.toUpperCase() + ' di ' + item.path);
                         pill.appendChild(openEl);
 
                         var copyEl = document.createElement('button');
                         copyEl.type = 'button';
                         copyEl.className = 'media-variant-copy';
                         copyEl.setAttribute('data-copy-url', variant.url);
-                        copyEl.textContent = 'Copy';
+                        copyEl.textContent = 'Copia';
+                        copyEl.setAttribute('aria-label', 'Copia URL ' + variantType.toUpperCase() + ' di ' + item.path);
                         pill.appendChild(copyEl);
 
                         variantsWrap.appendChild(pill);
@@ -1052,36 +1169,43 @@ document.addEventListener('DOMContentLoaded', function () {
             openLink.target = '_blank';
             openLink.rel = 'noopener';
             openLink.className = 'media-card__action';
-            openLink.textContent = 'Open';
+            openLink.textContent = 'Apri';
+            openLink.setAttribute('aria-label', 'Apri ' + item.path);
             actions.appendChild(openLink);
 
             var copyButton = document.createElement('button');
             copyButton.type = 'button';
             copyButton.className = 'media-card__action';
             copyButton.setAttribute('data-copy-url', item.url);
-            copyButton.textContent = 'Copy URL';
+            copyButton.textContent = 'Copia URL';
+            copyButton.setAttribute('aria-label', 'Copia URL di ' + item.path);
             actions.appendChild(copyButton);
 
-            var replaceButton = document.createElement('button');
-            replaceButton.type = 'button';
-            replaceButton.className = 'media-card__action';
-            replaceButton.setAttribute('data-media-replace', '');
-            replaceButton.textContent = 'Replace';
-            actions.appendChild(replaceButton);
+            if (libraryEl.dataset.canEdit === '1') {
+                var replaceButton = document.createElement('button');
+                replaceButton.type = 'button';
+                replaceButton.className = 'media-card__action';
+                replaceButton.setAttribute('data-media-replace', '');
+                replaceButton.textContent = 'Sostituisci';
+                replaceButton.setAttribute('aria-label', 'Sostituisci ' + item.path);
+                actions.appendChild(replaceButton);
 
-            var deleteButton = document.createElement('button');
-            deleteButton.type = 'button';
-            deleteButton.className = 'media-card__action danger';
-            deleteButton.setAttribute('data-media-delete', '');
-            deleteButton.textContent = 'Delete';
-            actions.appendChild(deleteButton);
+                var deleteButton = document.createElement('button');
+                deleteButton.type = 'button';
+                deleteButton.className = 'media-card__action danger';
+                deleteButton.setAttribute('data-media-delete', '');
+                deleteButton.textContent = 'Elimina';
+                deleteButton.setAttribute('aria-label', 'Elimina ' + item.path);
+                actions.appendChild(deleteButton);
 
-            var replaceInput = document.createElement('input');
-            replaceInput.type = 'file';
-            replaceInput.accept = '.png,.jpg,.jpeg,.webp,.svg,.ico';
-            replaceInput.className = 'hidden';
-            replaceInput.setAttribute('data-media-replace-input', '');
-            actions.appendChild(replaceInput);
+                var replaceInput = document.createElement('input');
+                replaceInput.type = 'file';
+                replaceInput.setAttribute('aria-label', 'Scegli il file sostitutivo');
+                replaceInput.accept = '.png,.jpg,.jpeg,.webp,.svg,.ico';
+                replaceInput.className = 'hidden';
+                replaceInput.setAttribute('data-media-replace-input', '');
+                actions.appendChild(replaceInput);
+            }
 
             card.appendChild(actions);
 
@@ -1106,19 +1230,19 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                     card.classList.add('media-card--loading');
                     var formData = new FormData();
-                    formData.append('csrf_token', csrfToken);
+                    formData.append('csrf_token', libraryEl.getAttribute('data-csrf-token') || csrfToken);
                     formData.append('path', item.path || '');
                     formData.append('file', file, file.name);
                     postForm('/admin/media/replace', formData, function (error, data) {
                         replaceInput.value = '';
                         card.classList.remove('media-card--loading');
                         if (error) {
-                            var message = (error && error.error) ? error.error : 'Unable to replace media.';
+                            var message = (error && error.error) ? error.error : 'Impossibile sostituire il file.';
                             showToast(message, 'error');
-                            console.error('Replace failed', error);
+                            console.error('Sostituzione non riuscita', error);
                             return;
                         }
-                        showToast(data.message || 'Media replaced.');
+                        showToast(data.message || 'File sostituito.');
                         refresh();
                     });
                 });
@@ -1126,23 +1250,23 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (deleteButton) {
                 deleteButton.addEventListener('click', function () {
-                    var confirmed = window.confirm('Delete this media file permanently? This can’t be undone.');
+                    var confirmed = window.confirm('Eliminare definitivamente questo file? L’operazione è irreversibile.');
                     if (!confirmed) {
                         return;
                     }
                     card.classList.add('media-card--loading');
                     var formData = new FormData();
-                    formData.append('csrf_token', csrfToken);
+                    formData.append('csrf_token', libraryEl.getAttribute('data-csrf-token') || csrfToken);
                     formData.append('path', item.path || '');
                     postForm('/admin/media/delete', formData, function (error, data) {
                         card.classList.remove('media-card--loading');
                         if (error) {
-                            var message = (error && error.error) ? error.error : 'Unable to delete media.';
+                            var message = (error && error.error) ? error.error : 'Impossibile eliminare il file.';
                             showToast(message, 'error');
-                            console.error('Delete failed', error);
+                            console.error('Eliminazione non riuscita', error);
                             return;
                         }
-                        showToast(data.message || 'Media deleted.');
+                        showToast(data.message || 'File eliminato.');
                         refresh();
                     });
                 });
@@ -1150,30 +1274,17 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         function renderMediaGrid(items) {
-            if (!gridEl || !emptyEl) {
-                return;
-            }
-            if (!items.length) {
-                gridEl.innerHTML = '';
-                gridEl.classList.add('hidden');
-                emptyEl.classList.remove('hidden');
-                return;
-            }
-            emptyEl.classList.add('hidden');
-            gridEl.classList.remove('hidden');
-            gridEl.innerHTML = '';
-            for (var i = 0; i < items.length; i += 1) {
-                var card = buildMediaCard(items[i]);
-                gridEl.appendChild(card);
-            }
+            entries = items;
+            gridEl.classList.toggle('hidden', !items.length);
+            emptyEl.classList.toggle('hidden', !!items.length);
+            indexCards(false);
         }
 
         function refresh(next) {
             fetchMediaFn(function (error, payload) {
                 if (error) {
-                    console.error('Media listing failed', error);
-                    showToast((error && error.error) ? error.error : 'Unable to load media list.', 'error');
-                    renderMediaGrid([]);
+                    console.error('Caricamento della libreria non riuscito', error);
+                    showToast((error && error.error) ? error.error : 'Impossibile caricare la libreria media.', 'error');
                     if (typeof next === 'function') {
                         next([]);
                     }
@@ -1202,6 +1313,7 @@ document.addEventListener('DOMContentLoaded', function () {
             bindCardActions(card, item);
             initCopyButtons(card);
         });
+        indexCards(true);
 
         return {
             refresh: refresh
@@ -1228,7 +1340,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 if (action === 'upload' && (!fileInput || !fileInput.files || fileInput.files.length === 0)) {
                     if (summary) {
-                        summary.textContent = 'Select a file to upload.';
+                        summary.textContent = 'Seleziona un file da caricare.';
                     }
                     return;
                 }
@@ -1237,11 +1349,11 @@ document.addEventListener('DOMContentLoaded', function () {
                     button.disabled = true;
                     button.dataset.originalLabel = button.textContent || '';
                     if (action === 'mirror') {
-                        button.textContent = 'Mirroring…';
+                        button.textContent = 'Copia in corso…';
                     } else if (action === 'upload') {
-                        button.textContent = 'Uploading…';
+                        button.textContent = 'Caricamento…';
                     } else {
-                        button.textContent = 'Optimizing…';
+                        button.textContent = 'Ottimizzazione…';
                     }
                 }
 
@@ -1250,11 +1362,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
                 if (summary) {
                     if (action === 'mirror') {
-                        summary.textContent = 'Phase 1 – mirroring remote assets…';
+                        summary.textContent = 'Copia delle immagini esterne…';
                     } else if (action === 'upload') {
-                        summary.textContent = 'Uploading media…';
+                        summary.textContent = 'Caricamento del file…';
                     } else {
-                        summary.textContent = 'Phase 2 – converting images to WebP…';
+                        summary.textContent = 'Conversione delle immagini in WebP…';
                     }
                 }
                 if (logList) {
@@ -1275,7 +1387,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     if (error) {
-                        var message = (error && error.error) ? error.error : 'Unexpected error while processing media.';
+                        var message = (error && error.error) ? error.error : 'Errore inatteso durante l’elaborazione.';
                         if (summary) {
                             summary.textContent = message;
                         }
@@ -1285,7 +1397,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     var payload = (data && typeof data === 'object') ? data : {};
                     if (payload.ok === false) {
-                        var failureMessage = safeMessage(payload.error || payload.message, 'Operation failed.');
+                        var failureMessage = safeMessage(payload.error || payload.message, 'Operazione non riuscita.');
                         if (summary) {
                             summary.textContent = failureMessage;
                         }
@@ -1298,7 +1410,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         logList.innerHTML = '';
                         steps.forEach(function (step) {
                             var item = document.createElement('li');
-                            item.textContent = 'Phase ' + step.phase + ': ' + step.message + ' (' + step.current + '/' + step.total + ')';
+                            item.textContent = (step.phase ? 'Fase ' + step.phase + ' · ' : '') + step.message + ' (' + step.current + '/' + step.total + ')';
                             if (step.status === 'error') {
                                 item.classList.add('media-optimize-status__item--error');
                             } else if (step.status === 'skip') {
@@ -1314,16 +1426,16 @@ document.addEventListener('DOMContentLoaded', function () {
                         var errorCount = toNumber(payload.errors, 0);
                         var fallbackMessage;
                         if (action === 'mirror') {
-                            fallbackMessage = 'Mirrored ' + processed + '/' + total + ' assets (errors: ' + errorCount + ').';
+                            fallbackMessage = 'Immagini copiate ' + processed + '/' + total + '. Errori ' + errorCount + '.';
                         } else if (action === 'upload') {
-                            fallbackMessage = 'Upload complete.';
+                            fallbackMessage = 'Caricamento completato.';
                         } else {
-                            fallbackMessage = 'Converted ' + processed + '/' + total + ' files to WebP (errors: ' + errorCount + ').';
+                            fallbackMessage = 'File convertiti in WebP ' + processed + '/' + total + '. Errori ' + errorCount + '.';
                         }
                         summary.textContent = safeMessage(payload.message, fallbackMessage);
                     }
 
-                    var toastMessage = safeMessage(payload.message, action === 'upload' ? 'Upload complete.' : 'Media task finished.');
+                    var toastMessage = safeMessage(payload.message, action === 'upload' ? 'Caricamento completato.' : 'Elaborazione completata.');
                     showToast(toastMessage);
                     if (mediaLibrary && typeof mediaLibrary.refresh === 'function') {
                         mediaLibrary.refresh();

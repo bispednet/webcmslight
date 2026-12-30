@@ -1,5 +1,7 @@
 # Origine delle richieste e risultati delle campagne
 
+Il registro comprende 172 combinazioni. Le 162 destinazioni editoriali sono nove temi per diciotto canali o profili, più nove richiami interni e una guida. Il suffisso del codice distingue la pagina di destinazione. Ad esempio `WF-FB03` identifica WINDTRE. Il riepilogo per canale accorpa le pagine Facebook, mentre il dettaglio per codice e il CSV consentono di distinguerle. I codici già diffusi restano stabili.
+
 Applicare la migrazione `005-attribution.php` prima di attivare i moduli e il CRM aggiornati. Le pratiche precedenti restano senza attribuzione automatica. La migrazione conserva i dati già presenti.
 
 ## Dal link alla pratica

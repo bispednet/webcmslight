@@ -108,14 +108,14 @@ final class MediaOptimizer
                         1,
                         $counter,
                         $total,
-                        sprintf('Mirrored %s', $task['label'])
+                        sprintf('Copia completata · %s', $task['label'])
                     );
                 } else {
                     $steps[] = $this->buildStep(
                         1,
                         $counter,
                         $total,
-                        sprintf('Skipped %s (already local)', $task['label']),
+                        sprintf('File già presente · %s', $task['label']),
                         'skip'
                     );
                 }
@@ -125,7 +125,7 @@ final class MediaOptimizer
                     1,
                     $counter,
                     $total,
-                    sprintf('Failed %s: %s', $task['label'], $e->getMessage()),
+                    sprintf('Errore · %s · %s', $task['label'], $e->getMessage()),
                     'error'
                 );
             }
@@ -192,7 +192,7 @@ final class MediaOptimizer
                         2,
                         $counter,
                         $total,
-                        sprintf('Skipped %s', $publicOld),
+                        sprintf('File ignorato · %s', $publicOld),
                         'skip'
                     );
                     continue;
@@ -205,7 +205,7 @@ final class MediaOptimizer
                     2,
                     $counter,
                     $total,
-                    sprintf('Optimized %s → %s', $publicOld, $publicNew)
+                    sprintf('Ottimizzazione completata · %s → %s', $publicOld, $publicNew)
                 );
                 $processed++;
             } catch (\Throwable $e) {
@@ -214,7 +214,7 @@ final class MediaOptimizer
                     2,
                     $counter,
                     $total,
-                    sprintf('Failed %s: %s', $publicOld, $e->getMessage()),
+                    sprintf('Errore · %s · %s', $publicOld, $e->getMessage()),
                     'error'
                 );
             }
@@ -297,12 +297,12 @@ final class MediaOptimizer
 
         $contents = @file_get_contents($url, false, $context);
         if ($contents === false) {
-            throw new \RuntimeException('Unable to download remote asset.');
+            throw new \RuntimeException('Impossibile scaricare il file esterno.');
         }
 
         $tmp = tempnam(sys_get_temp_dir(), 'media');
         if ($tmp === false || file_put_contents($tmp, $contents) === false) {
-            throw new \RuntimeException('Unable to write temporary file.');
+            throw new \RuntimeException('Impossibile salvare il file temporaneo.');
         }
 
         try {
@@ -351,7 +351,7 @@ final class MediaOptimizer
         $height = null;
 
         if (!class_exists(\Imagick::class) && !function_exists('imagewebp')) {
-            throw new \RuntimeException('WebP conversion requires Imagick or GD with WebP support.');
+            throw new \RuntimeException('La conversione richiede Imagick o GD con supporto WebP.');
         }
 
         if (class_exists(\Imagick::class)) {
@@ -364,7 +364,7 @@ final class MediaOptimizer
                     $imagick->setOption('webp:lossless', 'true');
                 }
                 if (!$imagick->writeImage($targetPath)) {
-                    throw new \RuntimeException('Imagick failed to write webp file.');
+                    throw new \RuntimeException('Imagick non ha salvato il file WebP.');
                 }
                 $width = $imagick->getImageWidth();
                 $height = $imagick->getImageHeight();
@@ -377,13 +377,13 @@ final class MediaOptimizer
                 case 'jpeg':
                 case 'jpg':
                     if (!function_exists('imagecreatefromjpeg')) {
-                        throw new \RuntimeException('GD JPEG support is not available.');
+                        throw new \RuntimeException('Il supporto JPEG di GD non è disponibile.');
                     }
                     $image = @imagecreatefromjpeg($absolutePath);
                     break;
                 case 'png':
                     if (!function_exists('imagecreatefrompng')) {
-                        throw new \RuntimeException('GD PNG support is not available.');
+                        throw new \RuntimeException('Il supporto PNG di GD non è disponibile.');
                     }
                     $image = @imagecreatefrompng($absolutePath);
                     if ($image) {
@@ -393,23 +393,23 @@ final class MediaOptimizer
                     }
                     break;
                 default:
-                    throw new \RuntimeException('Conversion requires Imagick for this format.');
+                    throw new \RuntimeException('Per convertire questo formato occorre Imagick.');
             }
 
             if (!$image) {
-                throw new \RuntimeException('Unable to create image resource.');
+                throw new \RuntimeException('Impossibile creare l’immagine.');
             }
 
             if (!function_exists('imagewebp')) {
                 imagedestroy($image);
-                throw new \RuntimeException('GD WebP support is not available.');
+                throw new \RuntimeException('Il supporto WebP di GD non è disponibile.');
             }
 
             $width = imagesx($image);
             $height = imagesy($image);
             if (!@imagewebp($image, $targetPath, 85)) {
                 imagedestroy($image);
-                throw new \RuntimeException('GD failed to write webp file.');
+                throw new \RuntimeException('GD non ha salvato il file WebP.');
             }
             imagedestroy($image);
         }

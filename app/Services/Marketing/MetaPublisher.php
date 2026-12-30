@@ -26,12 +26,12 @@ final class MetaPublisher
 
     public function target(array $post): string
     {
-        return (string)($this->settings[substr($post['campaign_code'],3,2)]['id']??'');
+        return (string)($this->settings[Content::outlet($post['campaign_code'])]['id']??'');
     }
 
     public function check(array $post): void
     {
-        $channel=substr($post['campaign_code'],3,2);
+        $channel=Content::outlet($post['campaign_code']);
         if (!$this->enabled($channel)) throw new InvalidArgumentException('Pubblicazione API non attiva per questo canale.');
         if ($channel==='IG') {
             $info=$post['image_path']!=='' ? @getimagesize(BASE_PATH.'/public'.$post['image_path']) : false;
@@ -44,7 +44,7 @@ final class MetaPublisher
     public function publish(array $post): string
     {
         $this->check($post);
-        $channel=substr($post['campaign_code'],3,2);
+        $channel=Content::outlet($post['campaign_code']);
         $profile=$this->settings[$channel];
         $id=$profile['id'];
         $text=Content::copy($post);

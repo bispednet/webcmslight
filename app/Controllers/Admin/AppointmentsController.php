@@ -5,6 +5,7 @@ namespace App\Controllers\Admin;
 
 use App\Core\Controller;
 use App\Core\Database;
+use App\Services\Auth\CmsAccess;
 use App\Services\Calendar\GoogleCalendarClient;
 use App\Services\Calendar\CalendarConnection;
 use App\Services\Contact\Appointments;
@@ -17,16 +18,17 @@ final class AppointmentsController extends Controller
     public function index(): void
     {
         $db = Database::connection();
-        $rows = $db->query('SELECT * FROM appointment_requests ORDER BY starts_at DESC, id DESC LIMIT 200')->fetchAll() ?: [];
-        $queue = $db->query("SELECT id,job_type,entity_id,status,attempts,last_error,available_at FROM contact_outbox
+        [$rows,$paging] = \App\Services\Cms\IndexPage::fetch($db,'appointments',$_GET);
+        $queue = !CmsAccess::isAdmin() ? [] : $db->query("SELECT id,job_type,entity_id,status,attempts,last_error,available_at FROM contact_outbox
             WHERE status IN ('failed','retry','running','pending')
             ORDER BY FIELD(status,'failed','retry','running','pending'), id LIMIT 100")->fetchAll();
         $this->view('admin/appointments/index', [
             'title' => 'Appuntamenti',
             'appointments' => $rows,
+            'paging' => $paging,
             'queue' => $queue,
             'canConnect' => (new CalendarConnection())->canConnect(),
-            'calendarReady' => GoogleCalendarClient::configuredClient()->isConfigured(),
+            'calendarReady' => CmsAccess::isAdmin() && GoogleCalendarClient::configuredClient()->isConfigured(),
             'notice' => Flash::pull('admin.appointments.notice'),
             'error' => Flash::pull('admin.appointments.error'),
             'csrfToken' => Csrf::token(),

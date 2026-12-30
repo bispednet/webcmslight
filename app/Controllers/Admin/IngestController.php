@@ -32,7 +32,7 @@ final class IngestController extends Controller
         Session::ensureStarted();
         $token = $_POST['csrf_token'] ?? null;
         if (!Csrf::verify(is_string($token) ? $token : null)) {
-            Flash::set('ingest_error', 'Token non valido.');
+            Flash::set('ingest_error', 'Sessione scaduta. Ricarica la pagina e riprova.');
             $this->redirect('/admin/ingest');
         }
 

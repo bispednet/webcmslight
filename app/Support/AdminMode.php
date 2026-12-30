@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
-use App\Services\Auth\AdminRepository;
+use App\Services\Auth\CmsAccess;
 use App\Services\Auth\SessionGuard;
 
 final class AdminMode
@@ -16,25 +16,13 @@ final class AdminMode
 
     public static function isAdmin(): bool
     {
+        if (!CmsAccess::isAdmin()) return false;
         if (self::$cache !== null) {
             return self::$cache;
         }
 
         $guard = new SessionGuard();
-        if (!$guard->check()) {
-            self::$cache = false;
-            return false;
-        }
-
-        $wallet = self::wallet();
-        if ($wallet === null) {
-            self::$cache = false;
-            return false;
-        }
-
-        $repository = new AdminRepository();
-        $admin = $repository->findByWallet($wallet);
-        self::$cache = $admin !== null;
+        self::$cache = $guard->check();
 
         return self::$cache;
     }

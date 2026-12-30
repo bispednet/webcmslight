@@ -25,14 +25,15 @@ final class ProductsController extends Controller
 
     public function index(): void
     {
-        $products = $this->products->all();
+        [$products, $paging] = \App\Services\Cms\IndexPage::fetch($this->db, 'products', $_GET);
         $notice = Flash::pull('admin.products.notice');
         $error = Flash::pull('admin.products.error');
         $csrfToken = Csrf::token();
 
         $this->view('admin/products/index', [
-            'title' => 'Products',
+            'title' => 'Prodotti',
             'products' => $products,
+            'paging' => $paging,
             'notice' => $notice,
             'error' => $error,
             'csrfToken' => $csrfToken,
@@ -45,7 +46,7 @@ final class ProductsController extends Controller
             $this->defaultProduct(),
             [],
             [],
-            'Create Product',
+            'Crea prodotto',
             '/admin/products/store',
             'create'
         );
@@ -66,14 +67,14 @@ final class ProductsController extends Controller
             $errors[] = $uploadError;
         }
         if ($errors) {
-            $this->renderForm($input, $features, $errors, 'Create Product', '/admin/products/store', 'create');
+            $this->renderForm($input, $features, $errors, 'Crea prodotto', '/admin/products/store', 'create');
             return;
         }
 
         $productId = $this->products->create($input);
         $this->syncFeatures($productId, $features);
 
-        Flash::set('admin.products.notice', 'Product created successfully.');
+        Flash::set('admin.products.notice', 'Prodotto creato.');
         $this->redirect('/admin/products');
     }
 
@@ -81,7 +82,7 @@ final class ProductsController extends Controller
     {
         $product = $this->products->find($id);
         if (!$product) {
-            Flash::set('admin.products.error', 'Product not found.');
+            Flash::set('admin.products.error', 'Prodotto non trovato.');
             $this->redirect('/admin/products');
         }
 
@@ -91,7 +92,7 @@ final class ProductsController extends Controller
             $product,
             $features,
             [],
-            'Edit Product',
+            'Modifica prodotto',
             "/admin/products/update/{$id}",
             'edit'
         );
@@ -103,7 +104,7 @@ final class ProductsController extends Controller
 
         $product = $this->products->find($id);
         if (!$product) {
-            Flash::set('admin.products.error', 'Product not found.');
+            Flash::set('admin.products.error', 'Prodotto non trovato.');
             $this->redirect('/admin/products');
         }
 
@@ -125,7 +126,7 @@ final class ProductsController extends Controller
             $errors[] = $uploadError;
         }
         if ($errors) {
-            $this->renderForm($input + $product, $features, $errors, 'Edit Product', "/admin/products/update/{$id}", 'edit');
+            $this->renderForm($input + $product, $features, $errors, 'Modifica prodotto', "/admin/products/update/{$id}", 'edit');
             return;
         }
 
@@ -135,7 +136,7 @@ final class ProductsController extends Controller
             $this->db->prepare('UPDATE products SET archived_at=NULL WHERE id=?')->execute([$id]);
         }
 
-        Flash::set('admin.products.notice', 'Product updated successfully.');
+        Flash::set('admin.products.notice', 'Prodotto aggiornato.');
         $this->redirect('/admin/products');
     }
 
@@ -145,7 +146,7 @@ final class ProductsController extends Controller
 
         $product = $this->products->find($id);
         if (!$product) {
-            Flash::set('admin.products.error', 'Product not found.');
+            Flash::set('admin.products.error', 'Prodotto non trovato.');
             $this->redirect('/admin/products');
         }
 
@@ -173,7 +174,7 @@ final class ProductsController extends Controller
             'features' => $features,
             'errors' => $errors,
             'formAction' => $action,
-            'submitLabel' => $mode === 'edit' ? 'Save Changes' : 'Create Product',
+            'submitLabel' => $mode === 'edit' ? 'Salva modifiche' : 'Crea prodotto',
             'mode' => $mode,
             'csrfToken' => $csrfToken,
         ]);
@@ -201,7 +202,7 @@ final class ProductsController extends Controller
             try {
                 $imageUrl = $this->storeUploadedFile($_FILES['image_upload'], (string)($source['name'] ?? 'product'));
             } catch (\Throwable $e) {
-                $uploadError = $e->getMessage();
+                $uploadError = 'Caricamento non riuscito. Verifica il formato della foto e il limite di 5 MB.';
             }
         }
 
@@ -253,45 +254,45 @@ final class ProductsController extends Controller
         $errors = [];
 
         if ($product['name'] === '') {
-            $errors[] = 'Name is required.';
+            $errors[] = 'Inserisci il nome del prodotto.';
         }
 
         if ($product['slug'] === '') {
-            $errors[] = 'Slug is required.';
+            $errors[] = 'Inserisci l’URL breve.';
         } elseif (!preg_match('/^[a-z0-9\\-]+$/', $product['slug'])) {
-            $errors[] = 'Slug may only contain lowercase letters, numbers, and hyphens.';
+            $errors[] = 'Per l’URL breve usa solo lettere minuscole, numeri e trattini.';
         } elseif ($this->slugExists($product['slug'], $ignoreId)) {
-            $errors[] = 'Slug is already in use.';
+            $errors[] = 'Questo URL breve è già in uso. Scegline un altro.';
         }
 
         if ($product['description'] === '') {
-            $errors[] = 'Description is required.';
+            $errors[] = 'Inserisci una descrizione.';
         }
 
         if ($product['icon_key'] === '') {
-            $errors[] = 'Icon key is required.';
+            $errors[] = 'Inserisci il codice dell’icona.';
         }
 
         if (($product['stock_qty'] ?? null) === false) {
             $errors[] = 'Indica una quantità intera maggiore o uguale a zero.';
         }
         if (empty($features)) {
-            $errors[] = 'Add at least one feature.';
+            $errors[] = 'Aggiungi almeno una caratteristica.';
         }
 
         if (($product['is_payment_product'] ?? 0) && in_array($product['payment_method'], ['paypal', 'crypto'], true)) {
             $amount = \App\Services\Catalog\CatalogPricing::effectivePrice($product);
             if ($amount <= 0) {
-                $errors[] = 'A payable product needs a price greater than zero.';
+                $errors[] = 'Per vendere online, imposta un prezzo maggiore di zero.';
             }
             if (str_starts_with((string)($product['sku'] ?? ''), 'BISBUILD-')) {
                 $errors[] = 'Per i PC configurabili è necessario richiedere un preventivo con la distinta selezionata.';
             }
             if (($product['image_url'] ?? '') === '') {
-                $errors[] = 'A payable product needs an image URL or uploaded photo.';
+                $errors[] = 'Per vendere online, inserisci l’URL di un’immagine o carica una foto.';
             }
             if ($product['payment_method'] !== 'paypal' && (int)($product['paypal_pay_later_enabled'] ?? 0) === 1) {
-                $errors[] = 'Pay Later can only be enabled for PayPal products.';
+                $errors[] = 'Per attivare il pagamento in tre rate, scegli PayPal.';
             }
         }
 
@@ -361,7 +362,7 @@ final class ProductsController extends Controller
             return;
         }
 
-        Flash::set('admin.products.error', 'Session expired, please try again.');
+        Flash::set('admin.products.error', 'Sessione scaduta. Ricarica la pagina e riprova.');
         $this->redirect($fallback ?? '/admin/products');
     }
 

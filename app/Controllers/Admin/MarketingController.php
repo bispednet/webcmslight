@@ -67,7 +67,7 @@ final class MarketingController extends Controller
                 $type=$item['source_type'];
                 $sourceId=(int)$item['source_id'];
                 $theme=substr($item['campaign_code'],0,2);
-                $channel=substr($item['campaign_code'],3,2);
+                $channel=Content::outlet($item['campaign_code']);
             }
             $code=Content::code($theme,$channel);
             $src=$content->source($type,$sourceId,$theme);
@@ -89,7 +89,7 @@ final class MarketingController extends Controller
         header('Content-Disposition: attachment; filename="bisped-social-approvati.csv"');
         $f=fopen('php://output','wb');
         fwrite($f,"\xEF\xBB\xBF");
-        fputcsv($f,['Campagna','Uscita a Roma','Scadenza','Testo con riferimento','Link','Immagine'],';','"','');
+        fputcsv($f,['Campagna','Uscita a Roma','Scadenza','Testo con riferimento','Link','Immagine','Destinazione'],';','"','');
         $rows=$db->prepare("SELECT * FROM marketing_posts WHERE state='approved' AND expires_at>? ORDER BY scheduled_at,id");
         $rows->execute([date('Y-m-d H:i:s')]);
         foreach ($rows as $item) {
@@ -97,7 +97,7 @@ final class MarketingController extends Controller
             $body=Content::copy($item);
             if (preg_match('/^[\s\x00-\x20]*[=+@-]/u',$body)) $body="'".$body;
             fputcsv($f,[$item['campaign_code'],$item['scheduled_at'],$item['expires_at'],$body,Content::link($item),
-                $item['image_path']?Content::ORIGIN.$item['image_path']:''],';','"','');
+                $item['image_path']?Content::ORIGIN.$item['image_path']:'',Content::channels()[Content::outlet($item['campaign_code'])]??''],';','"','');
         }
         fclose($f);
         exit;

@@ -12,6 +12,7 @@ View::renderPartial('layouts/admin', [
     'title' => $title,
     'contentTemplate' => 'admin/transparency/report-form-content',
     'contentData' => [
+        'title' => $title,
         'report' => $report,
         'errors' => $errors,
         'formAction' => $formAction,

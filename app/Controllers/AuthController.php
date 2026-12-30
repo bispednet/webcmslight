@@ -16,7 +16,6 @@ use App\Services\Auth\WalletVerifier;
 use App\Services\Calendar\CalendarConnection;
 use App\Services\Calendar\GoogleCalendarClient;
 use App\Services\Security\Csrf;
-use App\Support\AdminMode;
 use App\Support\Flash;
 use App\Support\Session;
 
@@ -52,23 +51,17 @@ final class AuthController extends Controller
             $this->redirect('/login');
         }
 
-        $email = strtolower(trim((string)($_POST['email'] ?? '')));
-        $password = (string)($_POST['password'] ?? '');
-
-        $config = Container::get('config', []);
-        $users = is_array($config['auth_users'] ?? null) ? $config['auth_users'] : [];
-
-        $matched = $this->findRegisteredPasswordUser($email, $password);
-        foreach ($users as $user) {
-            if ($matched) {
-                break;
-            }
-            if (!is_array($user)) {
-                continue;
-            }
-            if (strtolower((string)($user['email'] ?? '')) === $email && hash_equals((string)($user['password'] ?? ''), $password)) {
-                $matched = $user;
-                break;
+        $email = is_string($_POST['email'] ?? null) ? strtolower(trim($_POST['email'])) : '';
+        $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+        $configured = SessionGuard::configuredAccount($email);
+        $matched = null;
+        if ($password !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            if ($configured !== null) {
+                if (SessionGuard::configuredPassword($configured, $password)) {
+                    $matched = $configured;
+                }
+            } else {
+                $matched = $this->findRegisteredPasswordUser($email, $password);
             }
         }
 
@@ -80,20 +73,8 @@ final class AuthController extends Controller
         $role = (string)($matched['role'] ?? 'cliente');
         $name = (string)($matched['name'] ?? $email);
 
-        $_SESSION['user_email'] = $email;
-        $_SESSION['user_name'] = $name;
-        $_SESSION['user_role'] = $role;
-
+        (new SessionGuard())->login($name, $email, $role, $configured ? 'configured' : 'password', (int)($matched['id'] ?? 0));
         if (in_array($role, ['admin', 'commesso'], true)) {
-            $repository = new AdminRepository();
-            $admin = $repository->ensurePasswordAdmin($name, $email);
-
-            $guard = new SessionGuard();
-            $guard->login((int)$admin['id']);
-            AdminMode::setWallet((string)$admin['wallet_address']);
-            AdminMode::disable();
-
-            $repository->recordSession((int)$admin['id'], session_id(), $_SERVER['REMOTE_ADDR'] ?? null, $_SERVER['HTTP_USER_AGENT'] ?? null, 480);
             $this->redirect('/admin/dashboard');
         }
 
@@ -113,27 +94,23 @@ final class AuthController extends Controller
             $this->redirect('/login');
         }
 
-        $name = trim((string)($_POST['name'] ?? ''));
-        $email = strtolower(trim((string)($_POST['email'] ?? '')));
-        $password = (string)($_POST['password'] ?? '');
+        $name = is_string($_POST['name'] ?? null) ? trim($_POST['name']) : '';
+        $email = is_string($_POST['email'] ?? null) ? strtolower(trim($_POST['email'])) : '';
+        $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
 
-        if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($password) < 8) {
+        if ($name === '' || mb_strlen($name)>190 || strlen($email)>190 || !filter_var($email, FILTER_VALIDATE_EMAIL)
+            || mb_strlen($password) < 8 || str_contains($password, "\0")) {
             Flash::set('auth_error', 'Inserisci nome, email valida e password di almeno 8 caratteri.');
             $this->redirect('/login');
         }
 
-        $identity = new UserIdentityRepository();
-        $user = $identity->upsertGoogleUser($email, $name, '', 'local:' . $email, 'cliente');
-        $pdo = \App\Core\Database::connection();
-        $stmt = $pdo->prepare('UPDATE users SET password_hash = :hash WHERE id = :id');
-        $stmt->execute([
-            'hash' => password_hash($password, PASSWORD_DEFAULT),
-            'id' => (int)$user['id'],
-        ]);
-
-        $_SESSION['user_email'] = $email;
-        $_SESSION['user_name'] = $name;
-        $_SESSION['user_role'] = 'cliente';
+        if (SessionGuard::configuredAccount($email) || SessionGuard::googleAdmin($email)
+            || (new AdminRepository())->findByEmail($email)
+            || !(new UserIdentityRepository())->registerCustomer($email, $name, $password)) {
+            Flash::set('auth_error', 'Registrazione non disponibile. Verifica i dati o accedi al tuo account.');
+            $this->redirect('/login');
+        }
+        (new SessionGuard())->login($name, $email, 'cliente', 'password');
 
         Flash::set('auth_notice', 'Registrazione completata. Benvenuto nella tua area Bisped.');
         $this->redirect('/area-clienti');
@@ -141,8 +118,14 @@ final class AuthController extends Controller
 
     public function issueNonce(): void
     {
+        header('Cache-Control: no-store');
+        if (!$this->throttleAuthAction('nonce')) {
+            Response::json(['error'=>'Riprova tra un minuto.'], 429);
+            return;
+        }
         $nonceService = new AdminNonceService();
         $nonce = $nonceService->issueNonce();
+        $this->rememberNonce($nonce, 'legacy');
 
         Response::json([
             'nonce' => $nonce,
@@ -164,6 +147,7 @@ final class AuthController extends Controller
 
         $state = bin2hex(random_bytes(24));
         $_SESSION['google_oauth_state'] = $state;
+        $_SESSION['google_oauth_expires'] = time() + 600;
 
         $query = http_build_query([
             'client_id' => $clientId,
@@ -191,7 +175,7 @@ final class AuthController extends Controller
     {
         $connection = new CalendarConnection();
         $message = 'Richiesta Calendar scaduta o annullata. Riprova dal pannello Appuntamenti.';
-        if ($connection->consume($state) && $code !== '') {
+        if ((new SessionGuard())->check() && $connection->consume($state) && $code !== '') {
             try {
                 $google = config('google', []);
                 $response = $this->exchangeGoogleCode($code, $google);
@@ -216,15 +200,16 @@ final class AuthController extends Controller
     public function googleCallback(): void
     {
         Session::ensureStarted();
-        $state = (string)($_GET['state'] ?? '');
-        $code = (string)($_GET['code'] ?? '');
+        $state = is_string($_GET['state'] ?? null) ? $_GET['state'] : '';
+        $code = is_string($_GET['code'] ?? null) ? $_GET['code'] : '';
         if (str_starts_with($state, 'cal.')) {
             $this->calendarCallback($state, $code);
         }
         $expectedState = (string)($_SESSION['google_oauth_state'] ?? '');
-        unset($_SESSION['google_oauth_state']);
+        $expires = $_SESSION['google_oauth_expires'] ?? 0;
+        unset($_SESSION['google_oauth_state'], $_SESSION['google_oauth_expires']);
 
-        if ($state === '' || $code === '' || !hash_equals($expectedState, $state)) {
+        if ($state === '' || $code === '' || $expires <= time() || !hash_equals($expectedState, $state)) {
             Flash::set('auth_error', 'Login Google non valido o scaduto.');
             $this->redirect('/login');
         }
@@ -243,21 +228,21 @@ final class AuthController extends Controller
         }
 
         $email = strtolower((string)($profile['email'] ?? ''));
-        $adminEmails = array_map('strtolower', (array)($google['admin_emails'] ?? []));
-        $role = in_array($email, $adminEmails, true) ? 'admin' : 'cliente';
+        $role = SessionGuard::googleAdmin($email) ? 'admin' : 'cliente';
         $name = (string)($profile['name'] ?? $email);
 
         $identity = new UserIdentityRepository();
-        $user = $identity->upsertGoogleUser($email, $name, (string)($profile['picture'] ?? ''), (string)$profile['sub'], $role);
+        $user = $identity->upsertGoogleUser($email, $name, (string)($profile['picture'] ?? ''), (string)$profile['sub'], 'cliente');
+        if (($user['status'] ?? '') !== 'active') {
+            Flash::set('auth_error', 'Accesso non disponibile.');
+            $this->redirect('/login');
+        }
         $identity->audit((int)$user['id'], 'google', $email, 'success', null);
 
-        $_SESSION['user_email'] = $email;
-        $_SESSION['user_name'] = $name;
-        $_SESSION['user_role'] = $role;
+        (new SessionGuard())->login($name, $email, $role, 'google', (int)$user['id']);
         $_SESSION['user_avatar'] = (string)($profile['picture'] ?? '');
 
         if ($role === 'admin') {
-            $this->loginBridgeAdmin($name, $email, 'google:' . $email);
             $this->redirect('/admin/dashboard');
         }
 
@@ -266,18 +251,29 @@ final class AuthController extends Controller
 
     public function issueWalletNonce(): void
     {
-        $chain = strtolower((string)($_GET['chain'] ?? 'evm'));
-        $address = trim((string)($_GET['address'] ?? ''));
+        header('Cache-Control: no-store');
+        $chain = is_string($_GET['chain'] ?? 'evm') ? strtolower($_GET['chain'] ?? 'evm') : '';
+        $address = is_string($_GET['address'] ?? null) ? trim($_GET['address']) : '';
         $provider = $chain === 'solana' ? 'solana_wallet' : 'evm_wallet';
 
-        if ($address === '') {
-            Response::json(['error' => 'Missing wallet address.'], 422);
+        $valid = match ($chain) {
+            'evm' => preg_match('/\A0x[a-f0-9]{40}\z/i', $address),
+            'solana' => preg_match('/\A[1-9A-HJ-NP-Za-km-z]{32,44}\z/', $address),
+            default => false,
+        };
+        if (!$valid) {
+            Response::json(['error' => 'Wallet non valido.'], 422);
+            return;
+        }
+        if (!$this->throttleAuthAction('nonce')) {
+            Response::json(['error'=>'Riprova tra un minuto.'], 429);
             return;
         }
 
         $message = "Bisped Login\nChain: {$chain}\nAddress: {$address}\nNonce: " . bin2hex(random_bytes(16));
         $repository = new UserIdentityRepository();
         $nonce = $repository->issueWalletNonce($provider, $address, $message);
+        $this->rememberNonce($nonce, $chain . ':' . $address);
 
         Response::json([
             'nonce' => $nonce,
@@ -295,10 +291,14 @@ final class AuthController extends Controller
             return;
         }
 
-        $chain = strtolower((string)($payload['chain'] ?? 'evm'));
-        $address = trim((string)($payload['address'] ?? ''));
-        $signature = (string)($payload['signature'] ?? '');
-        $nonce = (string)($payload['nonce'] ?? '');
+        $chain = is_string($payload['chain'] ?? 'evm') ? strtolower($payload['chain'] ?? 'evm') : '';
+        $address = is_string($payload['address'] ?? null) ? trim($payload['address']) : '';
+        $signature = is_string($payload['signature'] ?? null) ? $payload['signature'] : '';
+        $nonce = is_string($payload['nonce'] ?? null) ? $payload['nonce'] : '';
+        if (!$this->takeNonce($nonce, $chain . ':' . $address)) {
+            Response::json(['error' => 'Nonce expired or invalid.'], 400);
+            return;
+        }
         $provider = $chain === 'solana' ? 'solana_wallet' : 'evm_wallet';
 
         $identity = new UserIdentityRepository();
@@ -309,9 +309,13 @@ final class AuthController extends Controller
             return;
         }
 
-        $valid = $chain === 'solana'
-            ? (new SolanaVerifier())->verifySignature($address, $message, $signature)
-            : (new WalletVerifier())->verifyEvmSignature($address, $message, $signature);
+        try {
+            $valid = $chain === 'solana'
+                ? (new SolanaVerifier())->verifySignature($address, $message, $signature)
+                : (new WalletVerifier())->verifyEvmSignature($address, $message, $signature);
+        } catch (\Throwable) {
+            $valid = false;
+        }
 
         if (!$valid) {
             $identity->audit(null, $provider, $address, 'failure', 'signature_invalid');
@@ -319,16 +323,18 @@ final class AuthController extends Controller
             return;
         }
 
-        $adminAllowed = $this->isWalletAdminAllowed($chain, $address);
+        $adminAllowed = SessionGuard::walletAdmin($chain, $address);
         $user = $identity->upsertWalletUser($chain, $chain === 'evm' ? strtolower($address) : $address, $adminAllowed);
+        if (($user['status'] ?? '') !== 'active') {
+            Response::json(['error'=>'Accesso non disponibile.'], 403);
+            return;
+        }
         $identity->audit((int)$user['id'], $provider, $address, 'success', null);
 
-        $_SESSION['user_email'] = '';
-        $_SESSION['user_name'] = (string)($user['display_name'] ?? strtoupper($chain) . ' wallet');
-        $_SESSION['user_role'] = $adminAllowed ? 'admin' : 'cliente';
+        $name = (string)($user['display_name'] ?? strtoupper($chain) . ' wallet');
+        (new SessionGuard())->login($name, '', $adminAllowed ? 'admin' : 'cliente', $chain, (int)$user['id'], $address);
 
         if ($adminAllowed) {
-            $this->loginBridgeAdmin((string)$_SESSION['user_name'], null, $provider . ':' . $address);
             Response::json(['success' => true, 'redirect' => '/admin/dashboard']);
             return;
         }
@@ -357,10 +363,19 @@ final class AuthController extends Controller
 
         $nonceService = new AdminNonceService();
 
+        if (!$this->takeNonce($nonce, 'legacy')) {
+            Response::json(['error' => 'Nonce expired or invalid.'], 400);
+            return;
+        }
         $verifier = new WalletVerifier();
         $message = "Bisped Admin Login\nNonce: {$nonce}";
 
-        if (!$verifier->verifyEvmSignature($address, $message, $signature)) {
+        try {
+            $verified = $verifier->verifyEvmSignature($address, $message, $signature);
+        } catch (\Throwable) {
+            $verified = false;
+        }
+        if (!$verified) {
             Response::json(['error' => 'Signature verification failed.'], 401);
             return;
         }
@@ -378,13 +393,7 @@ final class AuthController extends Controller
             return;
         }
 
-        $guard = new SessionGuard();
-        $guard->login((int)$admin['id']);
-        AdminMode::setWallet($address);
-        AdminMode::disable();
-
-        $sessionId = session_id();
-        $repository->recordSession((int)$admin['id'], $sessionId, $_SERVER['REMOTE_ADDR'] ?? null, $_SERVER['HTTP_USER_AGENT'] ?? null);
+        (new SessionGuard())->login((string)$admin['display_name'], '', 'admin', 'legacy', 0, $address);
 
         Response::json([
             'success' => true,
@@ -396,33 +405,30 @@ final class AuthController extends Controller
     {
         Session::ensureStarted();
         $token = $_POST['csrf_token'] ?? null;
-        $csrfValid = Csrf::verify(is_string($token) ? $token : null);
-
-        $sessionId = session_id();
-
-        $repository = new AdminRepository();
-        if ($sessionId) {
-            $repository->deleteSession($sessionId);
+        if (!Csrf::verify(is_string($token) ? $token : null)) {
+            http_response_code(403);
+            echo 'Modulo scaduto. Ricarica la pagina prima di uscire.';
+            return;
         }
 
         $guard = new SessionGuard();
         $guard->logout();
 
-        Flash::set('auth_notice', $csrfValid
-            ? 'Sei uscito dalla tua area riservata.'
-            : 'Sessione chiusa correttamente.');
+        Flash::set('auth_notice', 'Sei uscito dalla tua area riservata.');
         $this->redirect('/login');
     }
 
-    private function loginBridgeAdmin(string $name, ?string $email, string $subject): void
+    private function rememberNonce(string $nonce, string $subject): void
     {
-        $repository = new AdminRepository();
-        $admin = $repository->ensureBridgeAdmin($name, $email, $subject);
-        $guard = new SessionGuard();
-        $guard->login((int)$admin['id']);
-        AdminMode::setWallet((string)$admin['wallet_address']);
-        AdminMode::disable();
-        $repository->recordSession((int)$admin['id'], session_id(), $_SERVER['REMOTE_ADDR'] ?? null, $_SERVER['HTTP_USER_AGENT'] ?? null, 480);
+        $_SESSION['login_nonces'][$nonce] = $subject;
+        $_SESSION['login_nonces'] = array_slice($_SESSION['login_nonces'], -8, null, true);
+    }
+
+    private function takeNonce(string $nonce, string $subject): bool
+    {
+        $expected = $_SESSION['login_nonces'][$nonce] ?? null;
+        unset($_SESSION['login_nonces'][$nonce]);
+        return is_string($expected) && hash_equals($expected, $subject);
     }
 
     private function verifyFormCsrf(string $flashKey): bool
@@ -491,6 +497,7 @@ final class AuthController extends Controller
             $role = in_array('admin', $roles, true) ? 'admin' : (in_array('commesso', $roles, true) ? 'commesso' : 'cliente');
 
             return [
+                'id' => (int)$user['id'],
                 'name' => (string)($user['display_name'] ?: $email),
                 'email' => $email,
                 'role' => $role,
@@ -542,29 +549,17 @@ final class AuthController extends Controller
         if (!is_array($profile)) {
             return null;
         }
-        if (($profile['aud'] ?? '') !== $clientId) {
+        if ($clientId === '' || ($profile['aud'] ?? '') !== $clientId
+            || !in_array($profile['iss'] ?? '', ['https://accounts.google.com', 'accounts.google.com'], true)
+            || (int)($profile['exp'] ?? 0) <= time() || !is_string($profile['sub'] ?? null) || $profile['sub'] === ''
+            || !filter_var($profile['email'] ?? null, FILTER_VALIDATE_EMAIL)) {
             return null;
         }
-        if (($profile['email_verified'] ?? 'false') !== 'true') {
+        if (!in_array($profile['email_verified'] ?? null, ['true', true], true)) {
             return null;
         }
 
         return $profile;
     }
 
-    private function isWalletAdminAllowed(string $chain, string $address): bool
-    {
-        $wallet = Container::get('config', [])['wallet'] ?? [];
-        if ($chain === 'solana') {
-            return in_array($address, (array)($wallet['admin_solana_addresses'] ?? []), true);
-        }
-
-        $address = strtolower($address);
-        $allowed = array_map('strtolower', array_merge(
-            (array)($wallet['admin_evm_addresses'] ?? []),
-            (array)($wallet['allowed_addresses'] ?? [])
-        ));
-
-        return in_array($address, $allowed, true);
-    }
 }

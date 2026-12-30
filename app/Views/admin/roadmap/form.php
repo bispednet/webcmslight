@@ -12,6 +12,7 @@ View::renderPartial('layouts/admin', [
     'title' => $title,
     'contentTemplate' => 'admin/roadmap/form-content',
     'contentData' => [
+        'title' => $title,
         'phase' => $phase,
         'errors' => $errors,
         'formAction' => $formAction,

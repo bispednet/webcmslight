@@ -12,6 +12,7 @@ View::renderPartial('layouts/admin', [
     'title' => $title,
     'contentTemplate' => 'admin/agents/form-content',
     'contentData' => [
+        'title' => $title,
         'agent' => $agent,
         'errors' => $errors,
         'formAction' => $formAction,

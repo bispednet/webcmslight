@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Middleware;
 
 use App\Core\Response;
-use App\Services\Security\Csrf;
 use App\Support\AdminMode;
 use Closure;
 
@@ -12,7 +11,8 @@ final class AdminApiGuard
 {
     public function __invoke(array $params, Closure $next): mixed
     {
-        if (!AdminMode::isAdmin()) {
+        $toggle = explode('?', $_SERVER['REQUEST_URI'] ?? '', 2)[0] === '/admin/api/toggle-mode';
+        if (!AdminMode::isAdmin() || (!$toggle && !AdminMode::isEnabled())) {
             Response::json(['ok' => false, 'error' => 'Unauthorized'], 403);
             return null;
         }

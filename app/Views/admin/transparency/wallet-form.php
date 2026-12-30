@@ -12,6 +12,7 @@ View::renderPartial('layouts/admin', [
     'title' => $title,
     'contentTemplate' => 'admin/transparency/wallet-form-content',
     'contentData' => [
+        'title' => $title,
         'wallet' => $wallet,
         'errors' => $errors,
         'formAction' => $formAction,

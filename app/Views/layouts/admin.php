@@ -4,15 +4,20 @@
 /** @var array $contentData */
 
 use App\Core\View;
-use App\Services\Cms\ContentRepository;
+use App\Services\Cms\AdminMenu;
 use App\Services\Security\Csrf;
-use App\Support\Media;
 
-$pageTitle = isset($title) ? $title . ' | Bisped Admin' : 'Admin | Bisped';
-
-$repository = new ContentRepository();
-$settings = $repository->getSettings();
-$adminSiteLogo = Media::siteLogoUrl($settings['site_logo'] ?? '');
+$menu = AdminMenu::sections();
+$active = explode('/', (string)parse_url($_SERVER['REQUEST_URI']??'',PHP_URL_PATH))[2]??'dashboard';
+$section='Bisped';
+$label=$title??'Pannello';
+foreach ($menu as $group=>$links) {
+    if (isset($links[$active])) {
+        $section=$group;
+        $label=$links[$active];
+    }
+}
+$pageTitle=$label.' | Bisped CMS';
 ?>
 <!DOCTYPE html>
 <html lang="it">
@@ -23,23 +28,24 @@ $adminSiteLogo = Media::siteLogoUrl($settings['site_logo'] ?? '');
     <link rel="icon" type="image/png" href="/media/bisped/bisped_logo_square.png">
     <link rel="apple-touch-icon" href="/media/bisped/bisped_logo_square.png">
     <link rel="stylesheet" href="/assets/fonts/admin.css?v=1">
-    <link rel="stylesheet" href="/assets/css/utilities-admin.css?v=marketing-1">
+    <link rel="stylesheet" href="/assets/css/utilities-admin.css?v=cms-3">
     <?php if ($contentTemplate === 'admin/marketing'): ?>
-        <link rel="stylesheet" href="/assets/css/marketing.css?v=1">
+        <link rel="stylesheet" href="/assets/css/marketing.css?v=3">
         <script defer src="/assets/vendor/qrcode-generator/qrcode.js"></script>
-        <script defer src="/assets/js/marketing.js?v=1"></script>
+        <script defer src="/assets/js/marketing.js?v=3"></script>
     <?php endif; ?>
-    <link rel="stylesheet" href="/assets/css/admin.css?v=marketing-1">
-    <script src="/assets/js/admin.js?v=legacy-safe" defer></script>
+    <link rel="stylesheet" href="/assets/css/admin.css?v=cms-3">
+    <script src="/assets/js/admin.js?v=cms-session-2" defer></script>
+    <link rel="stylesheet" href="/assets/css/console.css?v=3">
+    <link rel="stylesheet" href="/assets/css/media-library.css?v=1">
+    <script defer src="/assets/js/console.js?v=3"></script>
 </head>
-<body class="bg-bg text-txt min-h-screen flex">
-    <?php View::renderPartial('partials/admin-sidebar', [
-        'siteLogo' => $adminSiteLogo,
-        'logoutCsrf' => Csrf::token(),
-    ]); ?>
-    <div class="flex-1 min-h-screen flex flex-col min-w-0">
-        <?php View::renderPartial('partials/admin-header'); ?>
-        <main class="flex-1 p-8 <?= in_array($contentTemplate,['admin/campaign-report','admin/commercial'],true)?'commercial-board':'' ?>">
+<body class="cms">
+    <a class="cms-skip" href="#cms-main">Vai al contenuto</a>
+    <?php View::renderPartial('partials/admin-sidebar', compact('menu','active')+['logoutCsrf'=>Csrf::token()]); ?>
+    <div class="cms-work">
+        <?php View::renderPartial('partials/admin-header',compact('section','label')); ?>
+        <main tabindex="-1" id="cms-main" class="cms-main <?= in_array($contentTemplate,['admin/campaign-report','admin/commercial'],true)?'commercial-board':'' ?>">
             <?php View::renderPartial($contentTemplate, $contentData ?? []); ?>
         </main>
     </div>

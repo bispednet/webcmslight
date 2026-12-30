@@ -1,15 +1,21 @@
 <?php
 /** @var array $orders */
 /** @var string|null $error */
+$statusLabels = [
+    'created'=>'Creato', 'approved'=>'Approvato', 'completed'=>'Completato',
+    'cancelled'=>'Annullato', 'failed'=>'Non riuscito', 'pending_crypto'=>'In attesa di criptovaluta',
+    'capturing'=>'Incasso in corso', 'reconcile'=>'Da riconciliare',
+];
+$methods = ['paypal'=>'PayPal', 'crypto'=>'Criptovalute'];
 ?>
 
 <section class="space-y-6">
     <div class="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
         <div>
-            <p class="text-sm uppercase tracking-[0.2em] text-cy">Ordini prodotto</p>
+            <p class="text-sm uppercase tracking-[0.2em] text-cy">Ordini dal sito</p>
             <h1 class="text-2xl font-semibold text-acc">Pagamenti</h1>
         </div>
-        <p class="text-sm text-muted">Ultimi 200 ordini PayPal e richieste crypto.</p>
+        <p class="text-sm text-muted">Ultimi 200 ordini PayPal e richieste di pagamento in criptovalute.</p>
     </div>
 
     <?php if ($error): ?>
@@ -57,7 +63,7 @@
                                     <?= htmlspecialchars((string)$order['product_name'], ENT_QUOTES, 'UTF-8') ?>
                                 </a>
                                 <?php else: ?>
-                                    <?= htmlspecialchars((string)$order['product_name'], ENT_QUOTES, 'UTF-8') ?> · Ritirato
+                                    <?= htmlspecialchars((string)$order['product_name'], ENT_QUOTES, 'UTF-8') ?> · Fuori catalogo
                                 <?php endif; ?>
                                 <div class="text-xs text-muted"><?= (int)($order['quantity'] ?? 1) ?> × <?= htmlspecialchars((string)($order['product_sku'] ?? ''), ENT_QUOTES, 'UTF-8') ?></div>
                                 <div class="text-xs text-muted font-mono"><?= htmlspecialchars((string)$order['public_id'], ENT_QUOTES, 'UTF-8') ?></div>
@@ -74,14 +80,14 @@
                                 <?php endif; ?>
                             </td>
                             <td class="py-3 text-muted">
-                                <?= htmlspecialchars((string)$order['payment_method'], ENT_QUOTES, 'UTF-8') ?>
+                                <?= htmlspecialchars($methods[$order['payment_method']] ?? (string)$order['payment_method'], ENT_QUOTES, 'UTF-8') ?>
                             </td>
                             <td class="py-3 text-muted">
                                 <?= (string)$order['delivery_method'] === 'shipping' ? 'Spedizione' : 'Ritiro' ?>
                             </td>
                             <td class="py-3">
                                 <span class="inline-flex rounded px-2 py-1 text-xs font-semibold <?= $statusClass ?>">
-                                    <?= htmlspecialchars($status, ENT_QUOTES, 'UTF-8') ?>
+                                    <?= htmlspecialchars($statusLabels[$status] ?? $status, ENT_QUOTES, 'UTF-8') ?>
                                 </span>
                                 <?php if (in_array($status, ['capturing','approved','reconcile'], true)): ?>
                                     <div class="text-xs">Verificare su PayPal prima di procedere.</div>

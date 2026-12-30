@@ -15,6 +15,26 @@ final class UserIdentityRepository
         $this->db = Database::connection();
     }
 
+    /** A public sign-up may only create a new customer. Never update an existing identity. */
+    public function registerCustomer(string $email, string $name, string $password): bool
+    {
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare('INSERT INTO users (email, display_name, password_hash) VALUES (?,?,?)');
+            $stmt->execute([$email, $name, password_hash($password, PASSWORD_DEFAULT)]);
+            $id = (int)$this->db->lastInsertId();
+            $this->ensureRole($id, 'cliente');
+            $this->db->prepare("INSERT INTO user_identities (user_id, provider, provider_subject, provider_email)
+                VALUES (?, 'password', ?, ?)")->execute([$id, $email, $email]);
+            $this->db->commit();
+            return true;
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            if ($e instanceof \PDOException && ($e->errorInfo[1] ?? null) === 1062) return false;
+            throw $e;
+        }
+    }
+
     public function upsertGoogleUser(string $email, string $name, ?string $avatarUrl, string $subject, string $role): array
     {
         $user = $this->findUserByEmail($email);
@@ -24,6 +44,8 @@ final class UserIdentityRepository
             );
             $stmt->execute(['email' => $email, 'name' => $name, 'avatar' => $avatarUrl]);
             $user = $this->findUserById((int)$this->db->lastInsertId());
+        } elseif (($user['status'] ?? '') !== 'active') {
+            return $user;
         } else {
             $stmt = $this->db->prepare('UPDATE users SET display_name = :name, avatar_url = :avatar WHERE id = :id');
             $stmt->execute(['id' => $user['id'], 'name' => $name, 'avatar' => $avatarUrl]);
@@ -57,6 +79,7 @@ final class UserIdentityRepository
             $user = $this->findUserById((int)$this->db->lastInsertId());
         }
 
+        if (($user['status'] ?? '') !== 'active') return $user;
         $userId = (int)$user['id'];
         $this->upsertIdentity($userId, $provider, $subject, null, ['address' => $address, 'chain' => $chain]);
         $this->upsertWallet($userId, $chain, $address, $adminAllowed);
@@ -99,10 +122,11 @@ final class UserIdentityRepository
             return null;
         }
 
-        $update = $this->db->prepare('UPDATE auth_nonces SET consumed_at = NOW() WHERE nonce = :nonce');
+        $update = $this->db->prepare('UPDATE auth_nonces SET consumed_at = NOW()
+             WHERE nonce = :nonce AND consumed_at IS NULL AND expires_at >= NOW()');
         $update->execute(['nonce' => $nonce]);
 
-        return $message;
+        return $update->rowCount() === 1 ? $message : null;
     }
 
     public function audit(?int $userId, string $provider, string $subject, string $result, ?string $reason = null): void

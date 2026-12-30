@@ -76,7 +76,7 @@ if ($siteLogoUrl === '') {
                     <h3 class="text-xs font-black uppercase tracking-widest mb-4" style="color:var(--c-acc)">Servizi</h3>
                     <ul class="space-y-2.5">
                         <li><a href="/teleassistenza" class="text-sm text-muted hover:text-pri transition-colors">Teleassistenza</a></li>
-                        <li><a href="<?= $isEnglish ? '/en/repairs' : '/riparazioni' ?>" class="text-sm text-muted hover:text-pri transition-colors"><?= $isEnglish ? 'Track a repair' : 'Stato riparazione' ?></a></li>
+                        <li><a href="<?= $isEnglish ? '/en/repairs' : '/riparazioni' ?>" class="text-sm text-muted hover:text-pri transition-colors"><?= $isEnglish ? 'Contact the workshop' : 'Contatta il laboratorio' ?></a></li>
                         <li><a href="/servizi#assistenza" class="text-sm text-muted hover:text-pri transition-colors">Assistenza PC</a></li>
                         <li><a href="/servizi#connettivita" class="text-sm text-muted hover:text-pri transition-colors">Connettività</a></li>
                         <li><a href="/servizi#connettivita" class="text-sm text-muted hover:text-pri transition-colors">Fonia</a></li>
