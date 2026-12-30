@@ -5,6 +5,7 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\Database;
+use App\Services\Commercial\Campaigns;
 use App\Services\Catalog\PcQuoteService;
 use App\Services\Contact\PublicForm;
 use App\Services\Contact\Submissions;
@@ -44,10 +45,12 @@ final class ContactController extends Controller
         $map = ['name'=>'string', 'email'=>'string', 'message'=>'text'] + ($withdrawal
             ? ['contract_ref'=>'string']
             : ['phone'=>'string', 'topic'=>'string', 'operating_system'=>'string']);
-        $fail = function (string $error) use ($kind, $prefix, $map, $path, $quote): void {
+        $campaign = $withdrawal ? 'ND' : Campaigns::fromUtm($_POST);
+        $fail = function (string $error) use ($kind, $prefix, $map, $path, $quote, $campaign): void {
             PublicForm::remember($kind, array_keys($map));
             Flash::set($prefix . '_error', $error);
-            $this->redirect($path . ($quote !== '' ? '?pc_quote=' . rawurlencode(mb_substr($quote, 0, 64)) : ''));
+            $retry = $path . ($quote !== '' ? '?pc_quote=' . rawurlencode(mb_substr($quote, 0, 64)) : '');
+            $this->redirect(Campaigns::url($retry, $campaign));
         };
         if ($error = PublicForm::check($kind)) {
             $fail($error);
@@ -92,7 +95,7 @@ final class ContactController extends Controller
                 'name'=>$fields['name'], 'email'=>$fields['email'], 'message'=>$message,
                 'ip'=>@inet_pton($_SERVER['REMOTE_ADDR'] ?? '') ?: null,
                 'agent'=>mb_substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 250),
-            ]);
+            ], $campaign);
         } catch (\DomainException $e) {
             $fail(PublicForm::text('Il preventivo PC è cambiato o è scaduto. Verifica di nuovo la configurazione prima di inviare.',
                 'The quote changed or expired. Review your PC configuration before submitting.'));

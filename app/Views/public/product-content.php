@@ -196,7 +196,7 @@ window.BISPED_TRACKING_CONTEXT.product = <?= json_encode([
 
         <!-- CTA buttons -->
         <div class="mt-5 flex flex-col sm:flex-row gap-3">
-            <a href="<?= $productEn ? '/en/contact' : '/contatti' ?>?prodotto=<?= urlencode($name) ?>&amp;sku=<?= urlencode($sku) ?>"
+            <a href="<?= htmlspecialchars(\App\Services\Commercial\Campaigns::carry(($productEn ? '/en/contact' : '/contatti') . '?' . http_build_query(['prodotto'=>$name, 'sku'=>$sku])), ENT_QUOTES, 'UTF-8') ?>"
                <?= $isConfigurablePc ? 'data-pc-quote' : '' ?>
                class="btn-primary" style="justify-content:center">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">

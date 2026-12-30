@@ -7,6 +7,7 @@ use App\Core\Controller;
 use App\Core\Database;
 use App\Services\Ai\VerifiedKnowledge;
 use App\Services\Commercial\CaseQueue;
+use App\Services\Commercial\CampaignReport;
 use App\Services\Security\Csrf;
 use App\Support\Flash;
 
@@ -25,12 +26,32 @@ final class CommercialController extends Controller
     public function index(): void
     {
         $this->authorize(false);
+        if (in_array($_GET['report'] ?? '', ['campaigns','csv'], true)) {
+            $month = $_GET['month'] ?? date('Y-m');
+            if (!CampaignReport::validMonth($month)) {
+                http_response_code(400);
+                echo 'Mese non valido.';
+                return;
+            }
+            $report = new CampaignReport(Database::connection());
+            if ($_GET['report'] === 'csv') {
+                $csv = $report->csv($month);
+                header('Content-Type: text/csv; charset=UTF-8');
+                header('Content-Disposition: attachment; filename="campagne-' . $month . '.csv"');
+                header('X-Content-Type-Options: nosniff');
+                echo $csv;
+                return;
+            }
+            $this->view('layouts/admin',['title'=>'Risultati campagne','contentTemplate'=>'admin/campaign-report',
+                'contentData'=>$report->month($month) + ['canEditCosts'=>$_SESSION['user_role'] === 'admin']]);
+            return;
+        }
         $filters = [];
-        foreach (['q','sector','stage'] as $name) {
+        foreach (['q','sector','stage','campaign'] as $name) {
             $filters[$name] = is_string($_GET[$name] ?? null) ? mb_substr(trim($_GET[$name]),0,120) : '';
         }
         $page=min(100000,max(1,(int)($_GET['page']??1)));
-        $data=(new CaseQueue(Database::connection()))->page($filters['q'],$filters['sector'],$filters['stage'],$page);
+        $data=(new CaseQueue(Database::connection()))->page($filters['q'],$filters['sector'],$filters['stage'],$page,$filters['campaign']);
         $this->view('layouts/admin',['title'=>'Pratiche commerciali','contentTemplate'=>'admin/commercial',
             'contentData'=>$data + compact('filters','page')]);
     }
@@ -49,14 +70,21 @@ final class CommercialController extends Controller
 
     private function mutate(bool $knowledge): void
     {
-        $this->authorize($knowledge);
+        $saveCost = !$knowledge && ($_POST['action'] ?? '') === 'campaign_cost';
+        $this->authorize($knowledge || $saveCost);
         $db=Database::connection();
         $admin=(int)$_SESSION['admin_id'];
         $target=$knowledge?'/admin/knowledge':'/admin/commercial';
+        if ($saveCost && CampaignReport::validMonth($_POST['month'] ?? null)) {
+            $target .= '?report=campaigns&month=' . $_POST['month'];
+        }
         try {
             if (!Csrf::verify(is_string($_POST['csrf_token']??null)?$_POST['csrf_token']:null)) throw new \InvalidArgumentException('Sessione scaduta. Riprova.');
             $db->beginTransaction();
-            if (!$knowledge) {
+            if ($saveCost) {
+                (new CampaignReport($db))->saveCost($_POST,$admin);
+                $message='Costi e tempi della campagna aggiornati.';
+            } elseif (!$knowledge) {
                 (new CaseQueue($db))->save($_POST,$admin);
                 $message='Pratica aggiornata.';
             } else {

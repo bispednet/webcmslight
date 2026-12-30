@@ -69,6 +69,9 @@
                             </td>
                             <td class="py-3">
                                 <div class="flex items-center justify-end gap-3">
+                                    <?php if (empty($product['archived_at'])): ?>
+                                        <a class="text-cy hover:underline" href="/admin/marketing?product=<?= (int)$product['id'] ?>">Crea post social</a>
+                                    <?php endif; ?>
                                     <a href="/admin/products/edit/<?= urlencode((string)$product['id']) ?>" class="text-cy hover:underline">Edit</a>
                                     <?php if (!empty($product['archived_at'])): ?>
                                     <span class="text-muted">Archiviato</span>

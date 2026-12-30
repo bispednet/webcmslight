@@ -7,6 +7,7 @@ use App\Support\AdminMode;
 /** @var bool $isEnglish */
 
 $en = $isEnglish ?? false;
+$offers = require __DIR__ . '/partials/service-offers.php';
 
 $tagline      = $settings['site_tagline']     ?? ($en ? 'IT · Telecom · Service · Piombino' : 'Informatica · Telefonia · Assistenza · Piombino');
 $heroTitle    = $settings['hero_title_home']  ?? ($en ? 'Technology chosen well.<br>Installed better.' : 'Tecnologia scelta bene.<br>Installata meglio.');
@@ -71,8 +72,8 @@ $departments = [
         'label' => $en ? 'Connectivity' : 'Connettività',
         'title' => $en ? 'Fiber, FWA, networks and Wi-Fi' : 'Fibra, FWA, reti e Wi-Fi',
         'text'  => $en ? 'Coverage checks, activations, routers, home and small-office networks.' : 'Verifica copertura, attivazioni, router, rete domestica e piccoli uffici.',
-        'href'  => $contactUrl . '?topic=' . rawurlencode('Connettività'),
-        'cta'   => $en ? 'Ask us →' : 'Chiedi a noi →',
+        'href'  => $offers['WF']['href'],
+        'cta'   => $en ? 'Check my network →' : 'Verifica la rete →',
         'icon'  => '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 0 1 7.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 0 1 1.06 0Z"/></svg>',
     ],
     [
@@ -80,8 +81,8 @@ $departments = [
         'label' => $en ? 'Energy' : 'Energia',
         'title' => $en ? 'Power, gas and savings' : 'Luce, gas e risparmio',
         'text'  => $en ? 'Clear commercial advice to pick the right deals for home and business.' : 'Consulenza commerciale chiara per scegliere offerte adatte a casa e impresa.',
-        'href'  => $contactUrl . '?topic=' . rawurlencode('Energia'),
-        'cta'   => $en ? 'Ask us →' : 'Chiedi a noi →',
+        'href'  => $offers['EN']['href'],
+        'cta'   => $en ? 'Request a meeting →' : 'Chiedi un incontro →',
         'icon'  => '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg>',
     ],
 ];
@@ -210,9 +211,9 @@ if (empty($featured)) {
             </span>
             <span class="flex items-center gap-2">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4" style="color:var(--bisped-red)"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 6Z"/></svg>
-                <?= $en ? 'Free consultation' : 'Consulenza gratuita' ?>
+                <?= $en ? 'In-store advice' : 'Consulenza in negozio' ?>
             </span>
-            <a href="/aiuto" class="flex items-center gap-2">
+            <a href="<?= htmlspecialchars($offers['PC']['href'], ENT_QUOTES, 'UTF-8') ?>" class="flex items-center gap-2">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4" style="color:var(--bisped-red)"><path stroke-linecap="round" stroke-linejoin="round" d="M15.59 14.37a6 6 0 0 1-5.84 7.38v-4.8m5.84-2.58a14.98 14.98 0 0 0 6.16-12.12A14.98 14.98 0 0 0 9.631 8.41m5.96 5.96a14.926 14.926 0 0 1-5.841 2.58m-.119-8.54a6 6 0 0 0-7.381 5.84h4.8m2.581-5.84a14.927 14.927 0 0 0-2.58 5.84m2.699 2.7c-.103.021-.207.041-.311.06a15.09 15.09 0 0 1-2.448-2.448 14.9 14.9 0 0 1 .06-.312m-2.24 2.39a4.493 4.493 0 0 0-1.757 4.306 4.493 4.493 0 0 0 4.306-1.758M16.5 9a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z"/></svg>
                 <?= $en ? 'Remote support' : 'Teleassistenza remota' ?>
             </a>
@@ -221,10 +222,10 @@ if (empty($featured)) {
 </section>
 
 <!-- ─── BRAND PARTNER BAR ────────────────────────────────────────────────────── -->
-<section class="brand-bar -mx-4 md:-mx-6 lg:-mx-0" aria-label="<?= $en ? 'Partners and brands' : 'Partner e brand' ?>">
+<section class="brand-bar -mx-4 md:-mx-6 lg:-mx-0" aria-label="<?= $en ? 'Brands and operators' : 'Marchi e operatori' ?>">
     <div class="container mx-auto max-w-7xl px-4 lg:px-6">
         <div class="brand-bar__track">
-            <span class="text-xs font-black uppercase tracking-widest text-muted opacity-50 flex-shrink-0"><?= $en ? 'Official partners' : 'Partner ufficiali' ?></span>
+            <span class="text-xs font-black uppercase tracking-widest text-muted opacity-50 flex-shrink-0"><?= $en ? 'Brands' : 'Marchi' ?></span>
             <a href="/servizi#connettivita" aria-label="TIM"><img class="brand-logo" src="/media/brands/tim.png" alt="TIM" loading="lazy"></a>
             <a href="/servizi#connettivita" aria-label="Vodafone"><img class="brand-logo" src="/media/brands/vodafone.png" alt="Vodafone" loading="lazy"></a>
             <a href="/servizi#connettivita" aria-label="WindTre"><img class="brand-logo" src="/media/brands/wind.png" alt="WindTre" loading="lazy"></a>
@@ -296,54 +297,28 @@ if (empty($featured)) {
 
 <!-- ─── BANNER TELEASSISTENZA ─────────────────────────────────────────────── -->
 <section data-animate>
-    <a href="/aiuto" class="promo-banner block" style="aspect-ratio:21/5">
-        <img src="/media/banners/banner-teleassistenza.jpg" alt="Teleassistenza Bisped" loading="lazy">
+    <a href="<?= htmlspecialchars($offers['PC']['href'], ENT_QUOTES, 'UTF-8') ?>" class="promo-banner block" style="width:100%;aspect-ratio:21/5;min-height:9.5rem">
+        <img src="/media/banners/banner-teleassistenza.jpg" alt="" loading="lazy">
         <div class="promo-banner__overlay" style="background:linear-gradient(135deg,rgba(209,25,32,.6) 0%,rgba(0,0,0,.15) 60%)">
-            <span class="promo-banner__tag"><?= $en ? 'Active service' : 'Servizio attivo' ?></span>
-            <p class="promo-banner__title"><?= $en ? 'Remote support —<br>we help you from home too' : 'Teleassistenza remota —<br>ti aiutiamo anche da casa' ?></p>
-            <span class="promo-banner__cta"><?= $en ? 'PC help →' : 'Aiuto PC →' ?></span>
+            <span class="promo-banner__tag"><?= $en ? 'Remote support' : 'Teleassistenza' ?></span>
+            <p class="promo-banner__title"><?= $en ? 'Windows PC help' : 'Aiuto PC Windows' ?></p>
+            <span class="promo-banner__cta"><?= $en ? 'Talk to a technician →' : 'Parla con un tecnico →' ?></span>
         </div>
     </a>
 </section>
 
-<!-- ─── RECENSIONI ────────────────────────────────────────────────────────── -->
+<!-- ─── SERVIZI IN EVIDENZA ──────────────────────────────────────────────── -->
 <section data-animate>
     <div class="mb-8">
-        <div class="section-label mb-4"><?= $en ? 'Happy customers' : 'Clienti soddisfatti' ?></div>
-        <h2 class="font-display text-3xl font-black md:text-4xl" style="color:var(--c-acc)"><?= $en ? 'Our satisfied customers.' : 'I nostri clienti soddisfatti.' ?></h2>
-        <p class="mt-3 text-muted max-w-2xl"><?= $en ? 'What people who stopped by the counter, called or wrote to us have to say.' : 'Quello che dicono le persone che sono passate dal banco, hanno chiamato o ci hanno scritto.' ?></p>
+        <div class="section-label mb-4"><?= $en ? 'At the counter' : 'Al banco' ?></div>
+        <h2 class="font-display text-3xl font-black md:text-4xl" style="color:var(--c-acc)"><?= $en ? 'How can we help today?' : 'Di cosa hai bisogno oggi?' ?></h2>
+        <p class="mt-3 text-muted max-w-2xl">
+            <?= $en ? 'Already left your device with us?' : 'Hai già lasciato il dispositivo in laboratorio?' ?>
+            <a class="font-bold underline" style="color:var(--c-link)" href="<?= $en ? '/en/repairs' : '/riparazioni' ?>"><?= $en ? 'SmartAssist · Repair updates' : 'SmartAssist · Stato della riparazione' ?> →</a>
+        </p>
     </div>
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div class="review-card" data-animate data-animate-delay="0">
-            <div class="review-card__stars">
-                <?php for ($i = 0; $i < 5; $i++): ?><svg class="review-card__star" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 0 0 .95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 0 0-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 0 0-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 0 0-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 0 0 .951-.69l1.07-3.292Z"/></svg><?php endfor; ?>
-            </div>
-            <p class="review-card__text"><?= $en
-                ? '"Precise hardware, great looks. The gaming PC they built me works perfectly and the advice was excellent."'
-                : '"Precisione hardware, bella estetica. Il pc gaming che mi hanno assemblato funziona benissimo e la consulenza è stata eccellente."' ?></p>
-            <div class="review-card__author">Marco R.</div>
-            <div class="review-card__source"><?= $en ? 'Store customer — Custom gaming build' : 'Cliente negozio — Gaming build custom' ?></div>
-        </div>
-        <div class="review-card" data-animate data-animate-delay="80">
-            <div class="review-card__stars">
-                <?php for ($i = 0; $i < 5; $i++): ?><svg class="review-card__star" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 0 0 .95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 0 0-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 0 0-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 0 0-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 0 0 .951-.69l1.07-3.292Z"/></svg><?php endfor; ?>
-            </div>
-            <p class="review-card__text"><?= $en
-                ? '"I had a hard drive with years of family photos. Data recovery completed in 48h. I had given up hope, I\'m thrilled."'
-                : '"Avevo un hard disk con anni di foto di famiglia. Recupero dati completato in 48h. Non ci speravo più, sono contentissima."' ?></p>
-            <div class="review-card__author">Silvia M.</div>
-            <div class="review-card__source"><?= $en ? 'Data recovery — Piombino' : 'Recupero dati — Piombino' ?></div>
-        </div>
-        <div class="review-card" data-animate data-animate-delay="160">
-            <div class="review-card__stars">
-                <?php for ($i = 0; $i < 5; $i++): ?><svg class="review-card__star" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 0 0 .95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 0 0-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 0 0-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 0 0-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 0 0 .951-.69l1.07-3.292Z"/></svg><?php endfor; ?>
-            </div>
-            <p class="review-card__text"><?= $en
-                ? '"Full management of our company network and TIM Business lines. Professional, punctual and always available."'
-                : '"Gestione completa della nostra rete aziendale e delle linee TIM Business. Professionali, puntuali e sempre disponibili."' ?></p>
-            <div class="review-card__author">Antonio B.</div>
-            <div class="review-card__source"><?= $en ? 'Business solution — Local company' : 'Soluzione business — Azienda locale' ?></div>
-        </div>
+        <?php View::renderPartial('public/partials/service-steps', ['offers' => $offers, 'codes' => ['PC', 'NU', 'BB']]); ?>
     </div>
 </section>
 
@@ -352,10 +327,10 @@ if (empty($featured)) {
     <div class="grid gap-10 lg:grid-cols-[1fr_440px] lg:items-start">
         <div>
             <div class="section-label mb-4"><?= $en ? 'Frequently asked questions' : 'Domande frequenti' ?></div>
-            <h2 class="font-display text-3xl font-black md:text-4xl mb-2" style="color:var(--c-acc)"><?= $en ? 'We work with the best in the field.' : 'Lavoriamo con i migliori in campo.' ?></h2>
+            <h2 class="font-display text-3xl font-black md:text-4xl mb-2" style="color:var(--c-acc)"><?= $en ? 'Before you visit' : 'Prima di venire in negozio' ?></h2>
             <p class="text-muted text-sm leading-6 mb-6"><?= $en
-                ? 'The best IT and telecom technologies at your disposal: TIM, WindTre, Vodafone, Fastweb, Enel, Heracomm, MSI, ASUS, Intel, AMD, Samsung, Huawei, Philips, HP, Canon.'
-                : 'Le migliori tecnologie informatiche e di telecomunicazione a vostra disposizione: TIM, WindTre, Vodafone, Fastweb, Enel, Heracomm, MSI, ASUS, Intel, AMD, Samsung, Huawei, Philips, HP, Canon.' ?></p>
+                ? 'Bring the model name and a description of the issue. For a transfer we need both devices. Enter your own passwords during the visit.'
+            : 'Porta il nome del modello e descrivi il problema. Per il passaggio dei dati servono entrambi i dispositivi. Le password le digiti tu in negozio.' ?></p>
             <a href="<?= $p ?>/faq" class="btn-outline btn-sm"><?= $en ? 'All FAQs →' : 'Tutte le FAQ →' ?></a>
         </div>
         <div class="space-y-3">
@@ -396,8 +371,8 @@ if (empty($featured)) {
                 <h2 class="font-display text-2xl font-black" style="color:var(--c-acc)"><?= $en ? 'Tech news straight from Piombino' : 'Novità tech direttamente da Piombino' ?></h2>
                 <p class="mt-3 text-sm" style="color:var(--c-muted)">
                     <?= $en
-                        ? 'New 2025-2026 products, early-bird offers, buying guides and news from the tech world. No spam: max 2 emails per month.'
-                        : 'Nuovi prodotti 2025-2026, offerte in anteprima, guide all\'acquisto e notizie dal mondo tech. Senza spam: massimo 2 email al mese.' ?>
+                        ? 'New products, buying guides and workshop tips. Up to two emails per month.'
+                        : 'Novità, guide all’acquisto e consigli dal laboratorio. Al massimo due email al mese.' ?>
                 </p>
                 <p class="mt-2 text-xs" style="color:var(--c-muted)"><?= $en ? 'Read our' : 'Leggi la nostra' ?> <a href="<?= $p ?>/legal" style="color:var(--bisped-red)">privacy policy</a>. <?= $en ? 'You can unsubscribe via the link in your email.' : 'Puoi annullare l’iscrizione dal link nell’email.' ?></p>
             </div>

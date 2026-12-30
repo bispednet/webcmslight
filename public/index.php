@@ -7,7 +7,7 @@ if (PHP_SAPI !== 'cli') {
     $pathLocale = (($_GET['lang'] ?? '') === 'it')
         ? 'it'
         : (str_starts_with($requestPath, '/en') ? 'en' : (str_starts_with($requestPath, '/it') ? 'it' : null));
-    if ($pathLocale !== null) {
+    if ($pathLocale !== null && !in_array(rtrim($requestPath, '/'), ['/riparazioni', '/en/repairs'], true)) {
         setcookie('bisped_locale', $pathLocale, [
             'expires' => time() + 31536000,
             'path' => '/',
@@ -79,6 +79,9 @@ use App\Controllers\PaymentController;
 use App\Controllers\Api\AgentApiController;
 
 $router = new Router();
+foreach (['/riparazioni', '/en/repairs'] as $repairPath) {
+    $router->match(['GET', 'POST'], $repairPath, [\App\Controllers\RepairTrackingController::class, 'show']);
+}
 
 $router->get('/', [PageController::class, 'home']);
 $router->get('/it', [PageController::class, 'home']);

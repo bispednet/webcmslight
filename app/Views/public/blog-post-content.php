@@ -91,7 +91,7 @@ if (empty($relatedProducts)) {
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <?php foreach ($relatedProducts as $rp):
                 $rpName  = htmlspecialchars($rp['name'], ENT_QUOTES, 'UTF-8');
-                $rpSlug  = htmlspecialchars($rp['slug'], ENT_QUOTES, 'UTF-8');
+                $rpSlug  = rawurlencode($rp['slug']);
                 $rpImg   = trim((string)($rp['image_url'] ?? ''));
                 $rpSub   = htmlspecialchars((string)($rp['subcategory_label'] ?? ''), ENT_QUOTES, 'UTF-8');
                 $rpHasSale = !empty($rp['sale_price']) && (float)$rp['sale_price'] < (float)$rp['price'];
@@ -99,7 +99,7 @@ if (empty($relatedProducts)) {
                 $rpMainF = $rpMain ? number_format($rpMain, 2, ',', '.') . ' €' : null;
                 $rpOldF  = $rpHasSale ? number_format((float)$rp['price'], 2, ',', '.') . ' €' : null;
             ?>
-            <a href="/products/<?= $rpSlug ?>" class="service-card group block overflow-hidden">
+            <a href="<?= htmlspecialchars(\App\Services\Commercial\Campaigns::carry(($locale==='en'?'/en':'').'/products/'.$rpSlug), ENT_QUOTES, 'UTF-8') ?>" class="service-card group block overflow-hidden">
                 <?php if ($rpImg !== ''): ?>
                     <div class="rounded-md overflow-hidden bg-white mb-3" style="aspect-ratio:4/3">
                         <img src="<?= htmlspecialchars($rpImg, ENT_QUOTES, 'UTF-8') ?>" alt="<?= $rpName ?>"
@@ -120,7 +120,10 @@ if (empty($relatedProducts)) {
     <?php endif; ?>
 
     <!-- Back link bottom -->
-    <div class="mt-10 pt-8 border-t" style="border-color:var(--c-border)">
+    <div class="mt-10 pt-8 border-t flex flex-wrap gap-3" style="border-color:var(--c-border)">
+        <a class="btn-primary" href="<?= htmlspecialchars(\App\Services\Commercial\Campaigns::carry($locale==='en'?'/en/contact':'/contatti'), ENT_QUOTES, 'UTF-8') ?>">
+            <?= $locale==='en'?'Ask our Piombino team':'Chiedi al team di Piombino' ?>
+        </a>
         <a href="<?= $blogUrl ?>" class="btn-outline">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/>

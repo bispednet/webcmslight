@@ -66,6 +66,23 @@
     }
 
     preferences.hidden = false;
+    // Measure intent only. Never include a phone number, a URL, a message or a booking reference.
+    document.addEventListener('click', event => {
+        if (choice !== 'all' || !window.__bispedAnalyticsLoaded) return;
+        const anchor = event.target.closest?.('a[href]');
+        if (!anchor) return;
+        const target = new URL(anchor.href, location.href);
+        const kind = target.protocol === 'tel:' ? 'phone'
+            : target.hostname === 'wa.me' ? 'whatsapp'
+            : target.origin === location.origin && ['/appuntamenti', '/en/appointments'].includes(target.pathname) ? 'appointment'
+            : target.origin === location.origin && ['/aiuto', '/en/help'].includes(target.pathname) ? 'birdesk'
+            : target.origin === location.origin && target.pathname === '/media/bisped/guida-ospitalita.pdf' ? 'hospitality_guide'
+            : null;
+        if (!kind) return;
+        const cfg = window.BISPED_ANALYTICS || {};
+        if (cfg.ga4 && window.gtag) window.gtag('event', 'contact_click', {contact_method:kind});
+        if (cfg.metaPixel && window.fbq) window.fbq('trackCustom', 'ContactClick', {channel:kind});
+    });
     preferences.addEventListener('click', () => { previous = preferences; show(true); });
     banner.querySelectorAll('[data-consent]').forEach(button => button.addEventListener('click', () => {
         try { localStorage.setItem(key, button.dataset.consent); } catch { /* page-only preference */ }

@@ -7,6 +7,7 @@ use App\Core\Container;
 use App\Core\Controller;
 use App\Core\Database;
 use App\Core\Response;
+use App\Services\Commercial\Campaigns;
 use App\Services\Ai\ConciergeOrchestrator;
 use App\Services\Security\Csrf;
 use App\Support\Session;
@@ -104,7 +105,7 @@ final class AiConciergeController extends Controller
 
     private function service(): ConciergeOrchestrator
     {
-        return new ConciergeOrchestrator(Database::connection(), Container::get('config', []));
+        return new ConciergeOrchestrator(Database::connection(), Container::get('config', []), Campaigns::fromReferrer($_SERVER));
     }
 
     private function locale(): string

@@ -1,6 +1,7 @@
 <?php
 use App\Services\Contact\PublicForm;
 $draft = PublicForm::draft('contact');
+[$suggestedTopic, $serviceHint] = require __DIR__ . '/partials/service-context.php';
 $old = static fn(string $field): string => PublicForm::escape($draft[$field] ?? '');
 /** @var array $settings */
 /** @var string $csrfToken */
@@ -97,9 +98,17 @@ if (!empty($prefill['prodotto'])) {
                         ];
                         $selectedTopic = ($pcQuote !== '' || !empty($prefill['prodotto']))
                             ? 'Preventivo prodotto'
-                            : (is_string($_GET['topic'] ?? null) ? trim($_GET['topic']) : '');
+                            : (is_string($_GET['topic'] ?? null) ? trim($_GET['topic']) : $suggestedTopic);
                     ?>
-                    <?php $selectedTopic = $draft['topic'] ?? $selectedTopic; ?>
+                    <?php
+                        $selectedTopic = $draft['topic'] ?? $selectedTopic;
+                        if (!isset($topicOptions[$selectedTopic])) {
+                            $selectedTopic = $suggestedTopic ?: 'Preventivo prodotto';
+                        }
+                        if ($selectedTopic !== $suggestedTopic || $pcQuote !== '' || !empty($prefill['prodotto'])) {
+                            $serviceHint = '';
+                        }
+                    ?>
                     <select class="form-select" name="topic" id="topic" style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)">
                         <?php foreach ($topicOptions as $optValue => $optLabel): ?>
                             <option value="<?= htmlspecialchars($optValue, ENT_QUOTES, 'UTF-8') ?>"<?= $selectedTopic === $optValue ? ' selected' : '' ?>><?= htmlspecialchars($optLabel, ENT_QUOTES, 'UTF-8') ?></option>
@@ -110,8 +119,12 @@ if (!empty($prefill['prodotto'])) {
 
             <div>
                 <label class="form-label" for="message">Messaggio</label>
-                <textarea class="form-textarea" name="message" id="message" maxlength="2000" rows="6" required
+                <textarea class="form-textarea" name="message" id="message" aria-describedby="message-guidance" maxlength="2000" rows="6" required
                           style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)"><?= htmlspecialchars($draft['message'] ?? $defaultMessage, ENT_QUOTES, 'UTF-8') ?></textarea>
+                <p id="message-guidance" class="mt-2 text-sm text-muted">
+                    <?= PublicForm::escape($serviceHint) ?>
+                    <?= PublicForm::text('Evita password, codici di accesso e dati riservati.', 'Leave out passwords, access codes and confidential details.') ?>
+                </p>
             </div>
 
             <?= \App\Services\Security\SpamGuard::turnstileWidget(); ?>
@@ -140,8 +153,9 @@ if (!empty($prefill['prodotto'])) {
             <a href="tel:+39056531136" class="text-sm transition-colors hover:text-red-400" style="color:var(--c-muted)">+39 0565 31136</a>
         </div>
         <div class="info-card">
-            <h3 class="font-display text-base font-black mb-3" style="color:var(--c-acc)">Cosa succede dopo</h3>
-            <p class="text-sm leading-6" style="color:var(--c-muted)">Riceviamo la richiesta, la leggiamo e ti ricontattiamo per capire priorità, tempi e soluzione più adatta.</p>
+            <h3 class="font-display text-base font-black mb-3" style="color:var(--c-acc)"><?= PublicForm::text('Cosa succede dopo', 'What happens next') ?></h3>
+            <p class="text-sm leading-6" style="color:var(--c-muted)"><?= PublicForm::text('Ti ricontattiamo per definire priorità, tempi e soluzione. Per un dispositivo già consegnato usa il codice riservato del laboratorio.', 'We will contact you about the next steps and timing. For devices already in the workshop, use your private repair code.') ?></p>
+            <a href="/riparazioni" class="mt-4 inline-flex text-sm font-bold underline" style="color:var(--c-link)"><?= PublicForm::text('Segui la riparazione', 'Track a repair') ?> →</a>
         </div>
         <div class="info-card info-card--accent">
             <h3 class="font-display text-base font-black mb-3" style="color:var(--c-acc)">Meglio una domanda in più che un acquisto sbagliato</h3>

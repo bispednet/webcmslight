@@ -18,6 +18,7 @@ final class I18n
         '/appuntamenti' => '/en/appointments',
         '/teleassistenza' => '/en/remote-support',
         '/aiuto' => '/en/help',
+        '/riparazioni' => '/en/repairs',
         '/invita' => '/en/invite',
         '/area-clienti' => '/en/customer-area',
         '/products' => '/en/products',

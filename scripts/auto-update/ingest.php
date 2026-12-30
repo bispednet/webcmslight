@@ -53,6 +53,15 @@ $finished = false;
 if (!$dryRun) {
     $pdo->exec("UPDATE editorial_runs SET state='error', errors=errors+1,finished_at=UTC_TIMESTAMP() WHERE state='running'");
     if (isset($opts['queued'])) {
+        // Only explicitly approved and queued posts. A provider problem must not block the blog.
+        if ($fixture === null && config('marketing.meta.enabled') === true && config('app.env') === 'production') {
+            try {
+                $publisher = new \App\Services\Marketing\MetaPublisher((array)config('marketing.meta', []));
+                (new \App\Services\Marketing\EditorialDesk($pdo, $publisher))->processOne();
+            } catch (\Throwable) {
+                error_log('Marketing queue unavailable. Check the CMS.');
+            }
+        }
         $queued = $pdo->query("SELECT * FROM editorial_runs WHERE state='queued' ORDER BY id LIMIT 1")->fetch();
         if (!$queued) exit(0);
         $runId = (int)$queued['id'];

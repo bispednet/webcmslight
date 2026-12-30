@@ -4,49 +4,18 @@ use App\Core\View;
 /** @var array $settings */
 /** @var array $products */
 
-$services = [
-    [
-        'id'    => 'assistenza',
-        'label' => 'Assistenza residenziale',
-        'title' => 'Quando la tecnologia si ferma, non devi arrangiarti.',
-        'text'  => 'PC lento, notebook che scalda, stampante ostinata, Wi-Fi instabile, backup da recuperare: partiamo dal problema e ti diciamo con chiarezza se conviene riparare, aggiornare o sostituire.',
-        'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0H3"/>',
-    ],
-    [
-        'id'    => 'connettivita',
-        'label' => 'Connettività e fonia',
-        'title' => 'La connessione giusta per casa, negozio e ufficio.',
-        'text'  => 'Fibra, FWA, SIM dati, router e copertura reale: confrontiamo le opzioni disponibili e ti aiutiamo a scegliere una soluzione stabile, proporzionata e installabile senza sorprese.',
-        'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 0 1 7.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 0 1 1.06 0Z"/>',
-    ],
-    [
-        'id'    => 'energia',
-        'label' => 'Energia',
-        'title' => 'Bollette più leggibili, scelte più consapevoli.',
-        'text'  => 'Ti aiutiamo a orientarti tra offerte e consumi, con un approccio pratico: meno promesse generiche, più attenzione a cosa serve davvero alla tua casa o alla tua attività.',
-        'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/>',
-    ],
-    [
-        'id'    => 'gaming',
-        'label' => 'Gaming & Hardware',
-        'title' => 'Prestazioni, componenti e postazioni fatte con criterio.',
-        'text'  => 'Build gaming, upgrade, monitor, cuffie, tastiere e periferiche: scegliamo componenti coerenti tra loro, pensando a budget, giochi, raffreddamento e possibilità di crescita.',
-        'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" d="M14.25 6.087c0-.355.186-.676.401-.959.221-.29.349-.634.349-1.003 0-1.036-1.007-1.875-2.25-1.875s-2.25.84-2.25 1.875c0 .369.128.713.349 1.003.215.283.401.604.401.959v0a.64.64 0 0 1-.657.643 48.39 48.39 0 0 1-4.163-.3c.186 1.613.293 3.25.315 4.907a.656.656 0 0 1-.658.663v0c-.355 0-.676-.186-.959-.401a1.647 1.647 0 0 0-1.003-.349c-1.036 0-1.875 1.007-1.875 2.25s.84 2.25 1.875 2.25c.369 0 .713-.128 1.003-.349.283-.215.604-.401.959-.401v0c.31 0 .555.26.532.57a48.039 48.039 0 0 1-.642 5.056c1.518.19 3.058.309 4.616.354a.64.64 0 0 0 .657-.643v0c0-.355-.186-.676-.401-.959a1.647 1.647 0 0 1-.349-1.003c0-1.035 1.008-1.875 2.25-1.875 1.243 0 2.25.84 2.25 1.875 0 .369-.128.713-.349 1.003-.215.283-.401.604-.401.959v0c0 .333.277.599.61.58a48.1 48.1 0 0 0 5.427-.63 48.05 48.05 0 0 0 .582-4.717.532.532 0 0 0-.533-.57v0c-.355 0-.676.186-.959.401-.29.221-.634.349-1.003.349-1.036 0-1.875-1.007-1.875-2.25s.84-2.25 1.875-2.25c.369 0 .713.128 1.003.349.283.215.604.401.959.401v0a.656.656 0 0 0 .658-.663 48.422 48.422 0 0 0-.37-5.36c-1.886.342-3.81.574-5.766.689a.578.578 0 0 1-.61-.58v0Z"/>',
-    ],
-    [
-        'id'    => 'aziende',
-        'label' => 'Business',
-        'title' => 'Tecnologia ordinata per chi lavora.',
-        'text'  => 'Fornitura, configurazione, reti, sicurezza, backup e supporto continuativo per professionisti e aziende che vogliono ridurre fermi macchina e improvvisazioni.',
-        'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"/>',
-    ],
-    [
-        'id'    => 'ai',
-        'label' => 'AI & Software',
-        'title' => 'Applicativi su misura e intelligenza artificiale per le aziende.',
-        'text'  => 'Sviluppiamo software gestionale, chatbot, AI Agent e automazioni che lavorano per te: dalla gestione clienti alla presenza online, fino agli assistenti virtuali che rispondono al posto tuo.',
-        'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456Z"/>',
-    ],
+$en = \App\Support\I18n::currentLocale() === 'en';
+$services = require __DIR__ . '/partials/service-offers.php';
+$icons = [
+    'PC' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0H3"/>',
+    'WF' => '<path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 0 1 7.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 0 1 1.06 0Z"/>',
+    'EN' => '<path stroke-linecap="round" stroke-linejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/>',
+    'GM' => '<path stroke-linecap="round" stroke-linejoin="round" d="M14.25 6.087c0-.355.186-.676.401-.959.221-.29.349-.634.349-1.003 0-1.036-1.007-1.875-2.25-1.875s-2.25.84-2.25 1.875c0 .369.128.713.349 1.003.215.283.401.604.401.959v0a.64.64 0 0 1-.657.643 48.39 48.39 0 0 1-4.163-.3c.186 1.613.293 3.25.315 4.907a.656.656 0 0 1-.658.663v0c-.355 0-.676-.186-.959-.401a1.647 1.647 0 0 0-1.003-.349c-1.036 0-1.875 1.007-1.875 2.25s.84 2.25 1.875 2.25c.369 0 .713-.128 1.003-.349.283-.215.604-.401.959-.401v0c.31 0 .555.26.532.57a48.039 48.039 0 0 1-.642 5.056c1.518.19 3.058.309 4.616.354a.64.64 0 0 0 .657-.643v0c0-.355-.186-.676-.401-.959a1.647 1.647 0 0 1-.349-1.003c0-1.035 1.008-1.875 2.25-1.875 1.243 0 2.25.84 2.25 1.875 0 .369-.128.713-.349 1.003-.215.283-.401.604-.401.959v0c0 .333.277.599.61.58a48.1 48.1 0 0 0 5.427-.63 48.05 48.05 0 0 0 .582-4.717.532.532 0 0 0-.533-.57v0c-.355 0-.676.186-.959.401-.29.221-.634.349-1.003.349-1.036 0-1.875-1.007-1.875-2.25s.84-2.25 1.875-2.25c.369 0 .713.128 1.003.349.283.215.604.401.959.401v0a.656.656 0 0 0 .658-.663 48.422 48.422 0 0 0-.37-5.36c-1.886.342-3.81.574-5.766.689a.578.578 0 0 1-.61-.58v0Z"/>',
+    'IT' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"/>',
+    'AI' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456Z"/>',
+    'NU' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3M3 5v14a2 2 0 0 0 2 2h3M5.5 17h2M8 11h10m-3-3 3 3-3 3m-4 0v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-2M15 18h2"/>',
+    'BB' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 19V5m18 14v-7a3 3 0 0 0-3-3h-6v6M3 15h18M10 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z"/>',
+    'SA' => '<path stroke-linecap="round" stroke-linejoin="round" d="M8 4H5v17h14V4h-3M8 2h8v4H8zM8 11l1 1 2-2m2 1h3m-8 5 1 1 2-2m2 1h3"/>',
 ];
 ?>
 
@@ -54,13 +23,12 @@ $services = [
 
     <!-- Hero -->
     <section class="tech-grid rounded-lg border p-10 md:p-16" style="border-color:var(--c-border);background:var(--c-surface)" data-animate>
-        <p class="section-label mb-5">Servizi bisp&amp;d</p>
+        <p class="section-label mb-5"><?= $en ? 'Services' : 'Servizi' ?> bisp&amp;d</p>
         <h1 class="max-w-4xl font-display text-4xl font-black tracking-tight md:text-5xl" style="color:var(--c-acc)">
-            Vendiamo tecnologia, ma soprattutto<br class="hidden md:block"> la facciamo funzionare.
+            <?= $en ? 'What would you like to do' : 'Cosa vorresti fare' ?><br class="hidden md:block"> <?= $en ? 'with your technology?' : 'con la tua tecnologia?' ?>
         </h1>
         <p class="mt-6 max-w-3xl text-lg leading-8" style="color:var(--c-muted)">
-            Il valore non è solo nel prodotto sullo scaffale. È nella persona che ti ascolta, nella diagnosi corretta,
-            nella configurazione fatta bene e nel supporto quando qualcosa non va.
+            <?= $en ? 'Choose a service and tell us what you need. We agree on the work, timing and costs before starting.' : 'Scegli il servizio e raccontaci cosa ti serve. Concordiamo insieme il lavoro, i tempi e i costi prima di iniziare.' ?>
         </p>
     </section>
 
@@ -68,14 +36,14 @@ $services = [
     <section>
         <p class="section-label mb-8">Cosa facciamo</p>
         <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            <?php foreach ($services as $index => $service): ?>
+            <?php $index = 0; foreach ($services as $code => $service): ?>
                 <article id="<?= htmlspecialchars($service['id'], ENT_QUOTES, 'UTF-8'); ?>"
                          class="service-card scroll-mt-28"
-                         data-animate data-animate-delay="<?= $index * 80 ?>">
+                         data-animate data-animate-delay="<?= $index++ * 80 ?>">
                     <div class="mb-5 flex items-center gap-3">
                         <div class="flex h-10 w-10 items-center justify-center rounded" style="background:rgba(209,25,32,.12)">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5" style="color:var(--bisped-red)">
-                                <?= $service['icon'] ?>
+                                <?= $icons[$code] ?>
                             </svg>
                         </div>
                         <span class="text-xs font-black uppercase tracking-widest" style="color:var(--bisped-red)">
@@ -88,6 +56,14 @@ $services = [
                     <p class="text-sm leading-6" style="color:var(--c-muted)">
                         <?= htmlspecialchars($service['text'], ENT_QUOTES, 'UTF-8'); ?>
                     </p>
+                    <div class="mt-4 flex flex-wrap gap-3 text-sm font-bold" style="color:var(--c-link)">
+                        <a class="underline" href="<?= htmlspecialchars($service['href'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($service['cta'], ENT_QUOTES, 'UTF-8') ?> →</a>
+                        <?php if ($code === 'BB'): ?>
+                            <a class="underline" href="/media/bisped/guida-ospitalita.pdf"><?= $en ? 'Hospitality guide (PDF)' : 'Guida per l’ospitalità (PDF)' ?></a>
+                        <?php elseif ($code === 'PC'): ?>
+                            <a class="underline" href="<?= $en ? '/en/repairs' : '/riparazioni' ?>"><?= $en ? 'Track a repair' : 'Stato riparazione' ?></a>
+                        <?php endif; ?>
+                    </div>
                 </article>
             <?php endforeach; ?>
         </div>
@@ -99,9 +75,9 @@ $services = [
             <div>
                 <p class="section-label mb-4">Intelligenza artificiale</p>
                 <h2 class="max-w-3xl font-display text-3xl font-black md:text-4xl" style="color:var(--c-acc)">
-                    Non solo tecnologia da scaffale:<br class="hidden md:block"> software e AI che lavorano per la tua azienda.
+                    <?= $en ? 'Software and AI for your business' : 'Software e AI per la tua azienda' ?>
                 </h2>
-                <p class="mt-5 max-w-2xl text-base leading-7" style="color:var(--c-muted)">Progettiamo applicativi su misura e soluzioni di intelligenza artificiale pensate per i processi reali delle imprese: automatizzare attività ripetitive, rispondere ai clienti, presidiare i canali online e liberare tempo alle persone. Dall'idea al rilascio, seguiamo tutto noi.</p>
+                <p class="mt-5 max-w-2xl text-base leading-7" style="color:var(--c-muted)"><?= $en ? 'Bring an example of a repetitive task with fictional data. We can test it together, from the first request to the document your team needs.' : 'Porta un esempio di un’attività ripetitiva con dati fittizi. Possiamo provarla insieme, dalla prima richiesta al documento che serve al tuo team.' ?></p>
                 <div class="mt-5 flex flex-wrap gap-5 font-bold" style="color:var(--c-acc)">
                     <a class="underline" href="/ai"><?= \App\Support\I18n::currentLocale() === 'en' ? 'AI consulting' : 'Consulenza AI' ?></a>
                     <a class="underline" href="/ai-locale"><?= \App\Support\I18n::currentLocale() === 'en' ? 'Local AI' : 'AI locale' ?></a>
@@ -192,8 +168,8 @@ $services = [
         </div>
 
         <div class="mt-10 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-            <a href="/contatti?topic=AI%20Agent" class="btn-primary">Parliamo del tuo progetto AI</a>
-            <p class="text-sm" style="color:var(--c-muted)">Una prima call gratuita per capire cosa ha senso fare, e cosa no.</p>
+            <a href="<?= htmlspecialchars($services['AI']['href'], ENT_QUOTES, 'UTF-8') ?>" class="btn-primary">Parliamo del tuo progetto AI</a>
+            <p class="text-sm" style="color:var(--c-muted)"><?= $en ? 'Use sample data in your request.' : 'Usa dati di esempio nella richiesta.' ?></p>
         </div>
     </section>
 
@@ -202,11 +178,11 @@ $services = [
     <section>
         <div class="flex flex-col gap-4 mb-8 md:flex-row md:items-end md:justify-between">
             <div>
-                <p class="section-label mb-4">Dal servizio al prodotto</p>
-                <h2 class="font-display text-3xl font-black" style="color:var(--c-acc)">Se serve acquistare, si sceglie meglio.</h2>
-                <p class="mt-3 max-w-2xl text-sm" style="color:var(--c-muted)">Prima capiamo l'uso, poi proponiamo una macchina, uno smartphone, una periferica o un piano di intervento coerente.</p>
+                <p class="section-label mb-4"><?= $en ? 'From services to products' : 'Dal servizio al prodotto' ?></p>
+                <h2 class="font-display text-3xl font-black" style="color:var(--c-acc)"><?= $en ? 'Choose the right equipment' : 'Scegli l’attrezzatura adatta' ?></h2>
+                <p class="mt-3 max-w-2xl text-sm" style="color:var(--c-muted)"><?= $en ? 'Tell us how you work. We can suggest a computer, smartphone or accessory to suit your needs.' : 'Raccontaci come lavori. Possiamo consigliarti un computer, uno smartphone o un accessorio adatto alle tue esigenze.' ?></p>
             </div>
-            <a href="/products" class="btn-outline btn-sm flex-shrink-0">Vai allo shop →</a>
+            <a href="/products" class="btn-outline btn-sm flex-shrink-0"><?= $en ? 'Browse products' : 'Vai allo shop' ?> →</a>
         </div>
         <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             <?php foreach (array_slice(array_values($products), 0, 8) as $product): ?>
@@ -219,10 +195,11 @@ $services = [
     <!-- CTA -->
     <div class="cta-strip flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between" data-animate>
         <div>
-            <h2 class="font-display text-2xl font-black" style="color:var(--c-acc)">Hai un problema tecnico da risolvere?</h2>
-            <p class="mt-2 text-sm" style="color:var(--c-muted)">Raccontaci la situazione: ti diciamo cosa fare senza giri di parole.</p>
+            <h2 class="font-display text-2xl font-black" style="color:var(--c-acc)"><?= $en ? 'Need help with a repair?' : 'Hai bisogno di aiuto per una riparazione?' ?></h2>
+            <p class="mt-2 text-sm" style="color:var(--c-muted)"><?= $en ? 'If your device is already in our workshop, have your receipt handy when asking for an update.' : 'Se il dispositivo è già in laboratorio, tieni a portata di mano la ricevuta per chiedere aggiornamenti.' ?></p>
         </div>
-        <div class="flex gap-3 flex-shrink-0">
+        <div class="flex flex-wrap gap-3">
+            <a href="<?= $en ? '/en/repairs' : '/riparazioni' ?>" class="btn-outline"><?= $en ? 'SmartAssist repair status' : 'Stato pratica SmartAssist' ?></a>
             <a href="/contatti" class="btn-primary">Contattaci</a>
             <a href="tel:+39056531136" class="btn-outline">Chiama</a>
         </div>

@@ -60,6 +60,7 @@ jobs:
           curl --retry 5 --retry-connrefused --fail -sS http://127.0.0.1:18090/robots.txt >/dev/null
           node scripts/dev/smoke-contact-flow.mjs
           node scripts/dev/smoke-admin-flow.mjs
+          node scripts/dev/test-campaign-http.mjs
           node scripts/dev/test-editorial.mjs
 
   deploy:

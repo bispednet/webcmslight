@@ -1,7 +1,19 @@
 <?php
-use App\Support\Media;
+use App\Support\I18n;
 
-$navigation = $navigation ?? [];
+/** @var array<string,string> $socialProfiles */
+/** @var string $reviewUrl */
+$isEnglish = $isEnglish ?? I18n::currentLocale() === 'en';
+$profileLabels = [
+    'linkedin' => 'LinkedIn', 'instagram' => 'Instagram', 'facebook' => 'Facebook',
+    'tiktok' => 'TikTok', 'youtube' => 'YouTube', 'google' => 'Google Maps',
+];
+$https = static fn(mixed $url): bool => is_string($url) && str_starts_with($url, 'https://') && filter_var($url, FILTER_VALIDATE_URL);
+$profiles = array_filter(array_intersect_key((array)($socialProfiles ?? []), $profileLabels), $https);
+if ($https($reviewUrl ?? null) && $reviewUrl !== ($profiles['google'] ?? '') && $reviewUrl !== ($mapsUrl ?? '')) {
+    $profiles['review'] = $reviewUrl;
+    $profileLabels['review'] = $isEnglish ? 'Write a Google review' : 'Scrivi una recensione su Google';
+}
 $siteLogoUrl = $siteLogo ?? '';
 if ($siteLogoUrl === '') {
     $siteLogoUrl = '/media/bisped/bisped_logo.png';
@@ -39,6 +51,14 @@ if ($siteLogoUrl === '') {
                         Piazza della Costituzione, 68 — 57025 Piombino (LI)
                     </div>
                 </div>
+                <?php if ($profiles): ?>
+                    <nav class="mt-4 flex flex-wrap gap-3 text-sm font-bold" aria-label="<?= $isEnglish ? 'Bisped profiles and reviews' : 'Profili e recensioni Bisped' ?>">
+                        <?php foreach ($profiles as $network => $profileUrl): ?>
+                            <a class="underline" style="color:var(--c-link)" href="<?= htmlspecialchars($profileUrl, ENT_QUOTES, 'UTF-8') ?>"
+                               target="_blank" rel="noopener noreferrer"><?= htmlspecialchars($profileLabels[$network], ENT_QUOTES, 'UTF-8') ?></a>
+                        <?php endforeach; ?>
+                    </nav>
+                <?php endif; ?>
             </div>
 
             <!-- Links grid -->
@@ -56,10 +76,12 @@ if ($siteLogoUrl === '') {
                     <h3 class="text-xs font-black uppercase tracking-widest mb-4" style="color:var(--c-acc)">Servizi</h3>
                     <ul class="space-y-2.5">
                         <li><a href="/teleassistenza" class="text-sm text-muted hover:text-pri transition-colors">Teleassistenza</a></li>
+                        <li><a href="<?= $isEnglish ? '/en/repairs' : '/riparazioni' ?>" class="text-sm text-muted hover:text-pri transition-colors"><?= $isEnglish ? 'Track a repair' : 'Stato riparazione' ?></a></li>
                         <li><a href="/servizi#assistenza" class="text-sm text-muted hover:text-pri transition-colors">Assistenza PC</a></li>
                         <li><a href="/servizi#connettivita" class="text-sm text-muted hover:text-pri transition-colors">Connettività</a></li>
                         <li><a href="/servizi#connettivita" class="text-sm text-muted hover:text-pri transition-colors">Fonia</a></li>
                         <li><a href="/servizi#energia" class="text-sm text-muted hover:text-pri transition-colors">Energia</a></li>
+                        <li><a href="/servizi#ospitalita" class="text-sm text-muted hover:text-pri transition-colors"><?= $isEnglish ? 'Hospitality' : 'Ospitalità' ?></a></li>
                         <li><a href="/servizi#aziende" class="text-sm text-muted hover:text-pri transition-colors">Business</a></li>
                     </ul>
                 </div>
@@ -83,7 +105,7 @@ if ($siteLogoUrl === '') {
                         <li><button type="button" id="cookie-preferences" aria-controls="cookie-banner" class="text-left text-sm text-muted hover:text-pri" hidden><?= $isEnglish ? 'Cookie preferences' : 'Preferenze cookie' ?></button></li>
                         <li><a href="/legal#condizioni-vendita" class="text-sm text-muted hover:text-pri transition-colors">Condizioni di vendita</a></li>
                         <li><a href="/ritiro" class="text-sm text-muted hover:text-pri transition-colors">Assistenza e ritiro</a></li>
-                        <li><a href="/recesso" class="text-sm text-muted hover:text-pri transition-colors">Esercita recesso</a></li>
+                        <li><a href="/recesso" class="text-sm text-muted hover:text-pri transition-colors"><?= $isEnglish ? 'Request withdrawal' : 'Esercita recesso' ?></a></li>
                         <li><a href="/login" class="text-sm text-muted hover:text-pri transition-colors">Area riservata</a></li>
                     </ul>
                 </div>

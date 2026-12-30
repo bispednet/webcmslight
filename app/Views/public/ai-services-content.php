@@ -23,8 +23,8 @@ $steps = $local ? ($en ? [
         <h1 class="max-w-4xl font-display text-4xl font-black tracking-tight md:text-5xl" style="color:var(--c-acc)"><?= $title ?></h1>
         <p class="mt-6 max-w-3xl text-lg leading-8" style="color:var(--c-muted)"><?= $intro ?></p>
         <div class="mt-6 flex flex-wrap items-center gap-5">
-            <a class="btn-primary" href="/contatti?prodotto=<?= rawurlencode($title) ?>"><?= $en ? 'Request a consultation' : 'Richiedi una consulenza' ?></a>
-            <a class="font-bold underline" href="<?= $local ? '/ai' : '/ai-locale' ?>"><?= $local ? ($en ? 'AI consulting' : 'Consulenza AI') : ($en ? 'Explore local AI' : 'Scopri l’AI locale') ?></a>
+            <a class="btn-primary" href="<?= htmlspecialchars(\App\Services\Commercial\Campaigns::url(($en?'/en/contact':'/contatti').'?topic=AI+Agent&service=AI','AI-SN01'),ENT_QUOTES,'UTF-8') ?>"><?= $en ? 'Request a consultation' : 'Richiedi una consulenza' ?></a>
+            <a class="font-bold underline" href="<?= htmlspecialchars(\App\Services\Commercial\Campaigns::carry($local ? '/ai' : '/ai-locale'),ENT_QUOTES,'UTF-8') ?>"><?= $local ? ($en ? 'AI consulting' : 'Consulenza AI') : ($en ? 'Explore local AI' : 'Scopri l’AI locale') ?></a>
         </div>
     </section>
     <div class="grid gap-5 lg:grid-cols-3">

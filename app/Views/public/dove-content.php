@@ -1,4 +1,9 @@
 <?php
+use App\Core\View;
+use App\Support\I18n;
+
+$en = I18n::currentLocale() === 'en';
+$offers = require __DIR__ . '/partials/service-offers.php';
 /** @var array $settings */
 
 $phone   = '+39 0565 31136';
@@ -9,14 +14,18 @@ $city    = 'Piombino (LI)';
 $cap     = '57025';
 
 // Cache-bust the store photo using filemtime
-$storePhotoPath = dirname(__DIR__, 4) . '/public/media/bisped/fronte_negozio_bisped.png';
+$storePhotoPath = dirname(__DIR__, 3) . '/public/media/bisped/fronte_negozio_bisped.png';
 $storePhotoV    = @filemtime($storePhotoPath) ?: time();
 $storePhotoUrl  = '/media/bisped/fronte_negozio_bisped.png?v=' . $storePhotoV;
 
 // Google Maps embed for Piazza della Costituzione 68, Piombino
 $mapsEmbedSrc   = 'https://maps.google.com/maps?q=Piazza+della+Costituzione+68+Piombino+LI+57025+Italia&output=embed&z=16&hl=it';
 $mapsDirections = 'https://www.google.com/maps/dir/?api=1&destination=Piazza+della+Costituzione+68,+57025+Piombino+LI';
-$mapsLink       = 'https://maps.google.com/?q=bisp%26d+Piombino+Piazza+della+Costituzione+68';
+$mapsLink = is_string($mapsUrl ?? null) && str_starts_with($mapsUrl, 'https://') && filter_var($mapsUrl, FILTER_VALIDATE_URL)
+    ? $mapsUrl
+    : 'https://www.google.com/maps/search/?api=1&query=bisp%26d+Piombino+Piazza+della+Costituzione+68';
+$canReview = is_string($reviewUrl ?? null) && str_starts_with($reviewUrl, 'https://')
+    && filter_var($reviewUrl, FILTER_VALIDATE_URL) && $reviewUrl !== $mapsLink;
 ?>
 
 <div class="space-y-16">
@@ -26,8 +35,7 @@ $mapsLink       = 'https://maps.google.com/?q=bisp%26d+Piombino+Piazza+della+Cos
         <p class="section-label mb-5">Punto vendita</p>
         <h1 class="font-display text-4xl font-black md:text-5xl" style="color:var(--c-acc)">Dove siamo</h1>
         <p class="mt-4 max-w-2xl text-lg" style="color:var(--c-muted)">
-            Vieni a trovarci in negozio a Piombino: vendiamo, ripariamo e consigliamo di persona.
-            Nessun bot, nessun form obbligatorio.
+            <?= $en ? 'Visit our Piombino shop for purchases, repairs and advice. If you have a repair code, you can check the status before you leave.' : 'Vieni a trovarci a Piombino per acquisti, riparazioni e consigli. Se hai un codice di riparazione, puoi controllare lo stato prima di partire.' ?>
         </p>
     </section>
 
@@ -53,7 +61,7 @@ $mapsLink       = 'https://maps.google.com/?q=bisp%26d+Piombino+Piazza+della+Cos
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z"/>
                 </svg>
-                Raggiungi il negozio con Google Maps
+                <?= $en ? 'Get directions with Google Maps' : 'Raggiungi il negozio con Google Maps' ?>
             </a>
         </div>
 
@@ -72,7 +80,7 @@ $mapsLink       = 'https://maps.google.com/?q=bisp%26d+Piombino+Piazza+della+Cos
                             <?= htmlspecialchars($cap . ' — ' . $city, ENT_QUOTES, 'UTF-8') ?>
                             <br>
                             <a href="<?= htmlspecialchars($mapsLink, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener"
-                               class="text-xs font-bold" style="color:var(--bisped-red)">Vedi su Google Maps →</a>
+                               class="text-xs font-bold" style="color:var(--bisped-red)"><?= $en ? 'View on Google Maps' : 'Vedi su Google Maps' ?> →</a>
                         </span>
                     </div>
                     <div class="flex items-center gap-3">
@@ -100,7 +108,7 @@ $mapsLink       = 'https://maps.google.com/?q=bisp%26d+Piombino+Piazza+della+Cos
 
             <!-- Orari -->
             <div class="info-card">
-                <h3 class="font-display text-base font-black mb-4" style="color:var(--c-acc)">Orari di apertura</h3>
+                <h3 class="font-display text-base font-black mb-4" style="color:var(--c-acc)"><?= $en ? 'Shop opening hours' : 'Orari del negozio' ?></h3>
                 <div class="space-y-2 text-sm" style="color:var(--c-muted)">
                     <div class="flex justify-between">
                         <span class="font-bold" style="color:var(--c-txt)">Lun – Ven</span>
@@ -114,12 +122,12 @@ $mapsLink       = 'https://maps.google.com/?q=bisp%26d+Piombino+Piazza+della+Cos
                         <span class="font-bold" style="color:var(--c-txt)">Domenica</span>
                         <span>Chiuso</span>
                     </div>
-                    <p class="text-xs pt-2 border-t" style="border-color:var(--c-border)">Teleassistenza disponibile anche fuori orario su appuntamento.</p>
+                    <p class="text-xs pt-2 border-t" style="border-color:var(--c-border)"><?= $en ? 'For an operator service or a holiday visit, call first to confirm the hours and what to bring.' : 'Per le pratiche con un operatore o nei giorni festivi, chiamaci per confermare orari e documenti da portare.' ?></p>
                 </div>
             </div>
 
             <!-- Google Reviews CTA -->
-            <a href="https://www.google.com/maps/search/bisp%26d+Piombino+Piazza+della+Costituzione" target="_blank" rel="noopener"
+            <a href="<?= htmlspecialchars($mapsLink, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener"
                class="info-card flex items-center gap-4 hover:border-red-500 transition-colors cursor-pointer" style="text-decoration:none;display:flex">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-8 h-8 flex-shrink-0" style="fill:#4285f4">
                     <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" style="fill:#4285f4"/>
@@ -129,80 +137,30 @@ $mapsLink       = 'https://maps.google.com/?q=bisp%26d+Piombino+Piazza+della+Cos
                 </svg>
                 <div>
                     <div class="flex items-center gap-1 mb-1">
-                        <?php for ($i = 0; $i < 5; $i++): ?>
-                        <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="#FBBF24">
-                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 0 0 .95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 0 0-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 0 0-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 0 0-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 0 0 .951-.69l1.07-3.292Z"/>
-                        </svg>
-                        <?php endfor; ?>
-                        <span class="text-xs font-bold ml-1" style="color:var(--c-acc)">Le nostre recensioni Google</span>
+                        <span class="text-xs font-bold ml-1" style="color:var(--c-acc)"><?= $en ? 'Google reviews' : 'Le nostre recensioni Google' ?></span>
                     </div>
-                    <p class="text-xs" style="color:var(--c-muted)">Leggi cosa dicono i nostri clienti →</p>
+                    <p class="text-xs" style="color:var(--c-muted)"><?= $en ? 'Read what customers say' : 'Leggi cosa dicono i nostri clienti' ?> →</p>
                 </div>
             </a>
         </aside>
     </section>
 
-    <!-- Google Reviews section -->
-    <section data-animate>
-        <p class="section-label mb-5">Cosa dicono di noi</p>
+    <!-- In-store options and independent Google review links -->
+    <section id="recensioni" class="scroll-mt-28" data-animate>
+        <h2 class="section-label mb-5"><?= $en ? 'Plan your visit' : 'Prepara la visita' ?></h2>
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-
-            <div class="review-card">
-                <div class="review-card__stars">
-                    <?php for ($i = 0; $i < 5; $i++): ?><svg class="review-card__star" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 0 0 .95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 0 0-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 0 0-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 0 0-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 0 0 .951-.69l1.07-3.292Z"/></svg><?php endfor; ?>
-                </div>
-                <p class="review-card__text">"Professionali, veloci e trasparenti. Ho portato il PC quasi spacciato, l'hanno riparato in 24 ore e mi hanno anche spiegato cosa era successo. Prezzi onesti."</p>
-                <div class="review-card__author">Luca B.</div>
-                <div class="review-card__source">⭐ Google — Piombino</div>
-            </div>
-
-            <div class="review-card">
-                <div class="review-card__stars">
-                    <?php for ($i = 0; $i < 5; $i++): ?><svg class="review-card__star" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 0 0 .95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 0 0-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 0 0-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 0 0-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 0 0 .951-.69l1.07-3.292Z"/></svg><?php endfor; ?>
-                </div>
-                <p class="review-card__text">"Ho acquistato il mio MacBook qui: mi hanno spiegato tutto senza farmi sentire ignorante, configurato al momento e seguito dopo la vendita. Consiglio a tutti."</p>
-                <div class="review-card__author">Federica R.</div>
-                <div class="review-card__source">⭐ Google — Acquisto MacBook</div>
-            </div>
-
-            <div class="review-card">
-                <div class="review-card__stars">
-                    <?php for ($i = 0; $i < 5; $i++): ?><svg class="review-card__star" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 0 0 .95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 0 0-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 0 0-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 0 0-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 0 0 .951-.69l1.07-3.292Z"/></svg><?php endfor; ?>
-                </div>
-                <p class="review-card__text">"Ho chiamato per un problema di rete aziendale a distanza di 30 minuti mi hanno risolto tutto in teleassistenza. Tempestivi e competenti, li userò sempre."</p>
-                <div class="review-card__author">Marco V.</div>
-                <div class="review-card__source">⭐ Google — Teleassistenza</div>
-            </div>
-
-            <div class="review-card">
-                <div class="review-card__stars">
-                    <?php for ($i = 0; $i < 5; $i++): ?><svg class="review-card__star" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 0 0 .95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 0 0-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 0 0-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 0 0-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 0 0 .951-.69l1.07-3.292Z"/></svg><?php endfor; ?>
-                </div>
-                <p class="review-card__text">"Ottimo negozio, personale preparato e gentile. Sempre aggiornati sui nuovi prodotti e mai pressanti. Acquistato smartphone e notebook, entrambe esperienze positive."</p>
-                <div class="review-card__author">Simona T.</div>
-                <div class="review-card__source">⭐ Google — Cliente abituale</div>
-            </div>
-
-            <div class="review-card">
-                <div class="review-card__stars">
-                    <?php for ($i = 0; $i < 5; $i++): ?><svg class="review-card__star" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 0 0 .95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 0 0-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 0 0-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 0 0-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 0 0 .951-.69l1.07-3.292Z"/></svg><?php endfor; ?>
-                </div>
-                <p class="review-card__text">"Finalmente un negozio dove ti ascoltano davvero. Non cercano di venderti il prodotto più costoso ma quello giusto per te. La fibra che hanno configurato funziona perfettamente."</p>
-                <div class="review-card__author">Andrea M.</div>
-                <div class="review-card__source">⭐ Google — Connettività</div>
-            </div>
-
+            <?php View::renderPartial('public/partials/service-steps', ['offers' => $offers, 'codes' => ['NU', 'GM', 'WF', 'EN', 'IT']]); ?>
             <div class="review-card" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center">
-                <div class="text-4xl font-black mb-2" style="color:var(--bisped-red)">★ 4.9</div>
-                <p class="text-sm font-bold mb-3" style="color:var(--c-acc)">su Google Reviews</p>
-                <a href="https://www.google.com/maps/search/bisp%26d+Piombino+Piazza+della+Costituzione"
-                   target="_blank" rel="noopener" class="btn-primary btn-sm">
-                    Leggi tutte le recensioni
+                <h3 class="font-display text-xl font-black mb-2" style="color:var(--c-acc)"><?= $en ? 'Customer reviews' : 'Recensioni dei clienti' ?></h3>
+                <p class="text-sm mb-3" style="color:var(--c-muted)"><?= $en ? 'Read customer feedback on Google Maps.' : 'Consulta le esperienze dei clienti su Google Maps.' ?></p>
+                <a href="<?= htmlspecialchars($mapsLink, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="btn-primary btn-sm">
+                    <?= $en ? 'Read reviews' : 'Leggi le recensioni' ?>
                 </a>
-                <p class="text-xs mt-3" style="color:var(--c-muted)">Anche tu sei stato da noi? <br>
-                    <a href="https://www.google.com/maps/search/bisp%26d+Piombino+Piazza+della+Costituzione"
-                       target="_blank" rel="noopener" style="color:var(--bisped-red)">Lascia la tua recensione →</a>
-                </p>
+                <?php if ($canReview): ?>
+                    <p class="text-sm mt-3" style="color:var(--c-muted)"><?= $en ? 'Have you visited us?' : 'Hai già visitato il negozio?' ?><br>
+                        <a href="<?= htmlspecialchars($reviewUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="font-bold underline" style="color:var(--c-link)"><?= $en ? 'Write a Google review' : 'Scrivi una recensione su Google' ?> →</a>
+                    </p>
+                <?php endif; ?>
             </div>
         </div>
     </section>
@@ -210,20 +168,20 @@ $mapsLink       = 'https://maps.google.com/?q=bisp%26d+Piombino+Piazza+della+Cos
     <!-- Foto negozio + CTA -->
     <section class="grid gap-6 md:grid-cols-2 items-center" data-animate>
         <div>
-            <img src="<?= htmlspecialchars($storePhotoUrl, ENT_QUOTES, 'UTF-8') ?>"
-                 alt="Ingresso negozio bisp&d — Piazza della Costituzione 68, Piombino"
+            <img src="<?= htmlspecialchars($storePhotoUrl, ENT_QUOTES, 'UTF-8') ?>" loading="lazy" width="840" height="525"
+                 alt="<?= $en ? 'Entrance to the bisp&amp;d shop' : 'Ingresso negozio bisp&amp;d' ?> — Piazza della Costituzione 68, Piombino"
                  class="w-full rounded-lg border object-cover"
                  style="border-color:var(--c-border);aspect-ratio:16/10">
         </div>
         <div class="info-card">
-            <h2 class="font-display text-xl font-black mb-3" style="color:var(--c-acc)">Vieni di persona, senza appuntamento</h2>
+            <h2 class="font-display text-xl font-black mb-3" style="color:var(--c-acc)"><?= $en ? 'Drop in without an appointment' : 'Vieni di persona, senza appuntamento' ?></h2>
             <p class="text-sm leading-6 mb-5" style="color:var(--c-muted)">
-                Hai un dispositivo da riparare, un acquisto da valutare o vuoi semplicemente capire cosa ti serve?
-                Il banco è aperto: nessun ticket obbligatorio, nessuna attesa telefonica.
+                <?= $en ? 'For a pickup, bring your receipt and check that your device is ready.' : 'Per il ritiro porta la ricevuta e verifica prima che il dispositivo sia pronto.' ?>
             </p>
             <div class="flex flex-wrap gap-3">
-                <a href="tel:+39056531136" class="btn-primary btn-sm">Chiama: 0565 31136</a>
-                <a href="/contatti" class="btn-outline btn-sm">Scrivi online</a>
+                <a href="tel:+39056531136" class="btn-primary btn-sm"><?= $en ? 'Call +39' : 'Chiama' ?> 0565 31136</a>
+                <a href="/contatti" class="btn-outline btn-sm"><?= $en ? 'Contact us' : 'Scrivi online' ?></a>
+                <a href="<?= $en ? '/en/repairs' : '/riparazioni' ?>" class="btn-outline btn-sm"><?= $en ? 'Track a repair' : 'Stato riparazione' ?></a>
             </div>
         </div>
     </section>

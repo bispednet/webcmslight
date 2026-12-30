@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services\Contact;
 
+use App\Services\Commercial\Campaigns;
 use PDO;
 
 final class Submissions
@@ -11,24 +12,25 @@ final class Submissions
     {
     }
 
-    public function create(string $kind, string $key, string $locale, array $fields): string
+    public function create(string $kind, string $key, string $locale, array $fields, string $campaign = 'ND'): string
     {
-        return Outbox::transaction($this->db, function () use ($kind, $key, $locale, $fields) {
+        return Outbox::transaction($this->db, function () use ($kind, $key, $locale, $fields, $campaign) {
             $lookup = $this->db->prepare('SELECT reference FROM web_submissions WHERE request_key=?');
             $lookup->execute([$key]);
             if ($existing = $lookup->fetchColumn()) {
                 return $existing;
             }
             $reference = strtoupper(bin2hex(random_bytes(8)));
+            $fields['campaign'] = $kind !== 'withdrawal' && isset(Campaigns::all()[$campaign]) ? $campaign : 'ND';
             if ($kind === 'appointment') {
                 $this->db->prepare("INSERT INTO appointment_requests
-                    (name,email,phone,service_type,meeting_type,starts_at,ends_at,notes,status)
-                    VALUES (:name,:email,:phone,:service,:meeting,:starts,:ends,:notes,'pending')")
+                    (name,email,phone,service_type,meeting_type,starts_at,ends_at,notes,status,campaign_code)
+                    VALUES (:name,:email,:phone,:service,:meeting,:starts,:ends,:notes,'pending',:campaign)")
                     ->execute($fields);
             } else {
                 $fields['message'] = "Pratica #{$reference}\n" . $fields['message'];
-                $this->db->prepare("INSERT INTO contact_messages (name,email,message,ip_address,user_agent,status)
-                    VALUES (:name,:email,:message,:ip,:agent,'new')")->execute($fields);
+                $this->db->prepare("INSERT INTO contact_messages (name,email,message,ip_address,user_agent,status,campaign_code)
+                    VALUES (:name,:email,:message,:ip,:agent,'new',:campaign)")->execute($fields);
             }
             $entity = (int)$this->db->lastInsertId();
             $this->db->prepare('INSERT INTO web_submissions

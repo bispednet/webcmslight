@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services\Ai;
 
+use App\Services\Commercial\Campaigns;
 use App\Services\WhatsApp\WhatsAppHandoffBuilder;
 use PDO;
 
@@ -13,7 +14,7 @@ final class ConciergeOrchestrator
     private WhatsAppHandoffBuilder $whatsapp;
     private AgentPersonaRegistry $agents;
 
-    public function __construct(private PDO $db, private array $config)
+    public function __construct(private PDO $db, private array $config, private string $campaign = 'ND')
     {
         $conciergeClient = GeminiClient::fromConfig($config, 'concierge');
         $prompts = new PromptBuilder();
@@ -144,8 +145,8 @@ final class ConciergeOrchestrator
         $sector = (string)($conversation['main_sector'] ?: 'guidance');
         $agent = $this->agents->forSector($sector);
         $lead = $this->db->prepare(
-            'INSERT INTO ai_leads (conversation_id,status,name,phone,email,customer_type,sector,need_summary,urgency,lead_score,assigned_to)
-             VALUES (:conversation_id,"qualified",:name,:phone,:email,:customer_type,:sector,:need,:urgency,:score,:assigned)
+            'INSERT INTO ai_leads (conversation_id,status,name,phone,email,customer_type,sector,need_summary,urgency,lead_score,assigned_to,campaign_code)
+             VALUES (:conversation_id,"qualified",:name,:phone,:email,:customer_type,:sector,:need,:urgency,:score,:assigned,:campaign)
              ON DUPLICATE KEY UPDATE name=VALUES(name),phone=VALUES(phone),email=VALUES(email),sector=VALUES(sector),need_summary=VALUES(need_summary),lead_score=VALUES(lead_score)'
         );
         $lead->execute([
@@ -159,6 +160,7 @@ final class ConciergeOrchestrator
             'urgency' => $conversation['urgency'],
             'score' => (int)$conversation['lead_score'],
             'assigned' => $agent['key'],
+            'campaign' => isset(Campaigns::all()[$this->campaign]) ? $this->campaign : 'ND',
         ]);
     }
 

@@ -1,0 +1,101 @@
+{
+    "PC": {
+        "title": "Il PC si è fermato?",
+        "body": "Ti serve aiuto con un PC Windows? Prima chiamaci e descrivi il problema. Se possiamo intervenire a distanza, ti guidiamo noi su Aiuto PC con Birdesk Lite. Se occorre il banco, concordiamo il passo successivo. Non inviare password o codici in chat.",
+        "cta": "Scopri come chiedere assistenza",
+        "path": "/teleassistenza",
+        "photo": "Riprendi un PC dimostrativo. Mostra il pulsante Aiuto PC e fermati prima della sessione. Nessun identificativo visibile.",
+        "check": "Verifica la disponibilità del tecnico. Distingui sempre la guida su smartphone dal controllo remoto Windows.",
+        "kpi": "Interventi conclusi e minuti effettivi",
+        "ask": "una valutazione per il mio PC Windows",
+        "week": 1
+    },
+    "NU": {
+        "title": "Dal vecchio al nuovo",
+        "body": "Hai un dispositivo nuovo e quello vecchio è ancora nel cassetto? Prima del passaggio facciamo l’elenco di ciò che vuoi ritrovare. Foto, posta e applicazioni richiedono verifiche diverse. Indica i due modelli e chiedi cosa portare in negozio.",
+        "cta": "Chiedi un appuntamento a Piombino",
+        "path": "/appuntamenti?service_type=Assistenza+tecnica",
+        "photo": "Due dispositivi di prova e tre cartoncini con foto, posta e accessi. Gli accessi personali restano al cliente.",
+        "check": "Concorda compatibilità, tempi, copie e costi. Nessuna garanzia di trasferire tutto. Appuntamento soggetto a conferma.",
+        "kpi": "Consegne configurate e margine sul servizio",
+        "ask": "un appuntamento per cambiare dispositivo",
+        "week": 1
+    },
+    "GM": {
+        "title": "Quale PC per il tuo monitor?",
+        "body": "Per scegliere una scheda video, prima guardiamo il monitor. A cosa giochi, a quale risoluzione e con quale budget? Con queste tre risposte possiamo proporti una configurazione e verificare insieme disponibilità e possibilità di aggiornamento.",
+        "cta": "Chiedi un preventivo per il tuo PC",
+        "path": "/contatti?topic=Preventivo+prodotto",
+        "photo": "Filma una build realmente in laboratorio, il monitor e una distinta senza prezzi. Niente benchmark inventati.",
+        "check": "Ricontrolla distinta, ingombri, alimentazione, giacenza e preventivo dopo il ciclo notturno. Niente prezzi fissi nei post.",
+        "kpi": "Preventivi approvati e margine per assemblaggio",
+        "ask": "una configurazione per il mio monitor",
+        "week": 2
+    },
+    "WF": {
+        "title": "Fibra veloce, Wi-Fi lento?",
+        "body": "Vicino al router il video scorre, in fondo al corridoio si blocca. Prima di cambiare contratto, prova lo stesso dispositivo nelle due stanze. Raccontaci cosa cambia. Ti aiutiamo a distinguere copertura interna e linea.",
+        "cta": "Parla con il reparto connettività",
+        "path": "/contatti?topic=Connettivit%C3%A0",
+        "photo": "Disegna una pianta di fantasia. Mostra due punti di prova senza inquadrare reti o indirizzi reali.",
+        "check": "Controlla operatività dello sportello. Per una verifica di copertura chiedi l’indirizzo solo in privato e quando serve.",
+        "kpi": "Verifiche sfociate in interventi o attivazioni concluse",
+        "ask": "un controllo della rete di casa",
+        "week": 2
+    },
+    "BB": {
+        "title": "Wi-Fi pronto per gli ospiti?",
+        "body": "Prima del prossimo arrivo, prova il Wi-Fi anche nella stanza più lontana. Poi chiediti se la rete degli ospiti è separata dai dispositivi di lavoro e come gestiresti un guasto alla linea. A Piombino possiamo partire da una verifica delle esigenze della struttura.",
+        "cta": "Richiedi un confronto per la tua struttura",
+        "path": "/contatti?topic=Soluzioni+aziendali",
+        "photo": "Mostra una reception simulata con due reti su uno schema. Prepara una scheda istruzioni ospiti in italiano e inglese.",
+        "check": "Verifica disponibilità per sopralluoghi e limiti del servizio prima di promuoverlo. Nessuna promessa di continuità assoluta.",
+        "kpi": "Sopralluoghi effettuati e proposte accettate",
+        "ask": "una verifica Wi-Fi per la mia struttura",
+        "week": 3
+    },
+    "EN": {
+        "title": "Da dove si legge la bolletta?",
+        "body": "Due bollette con totali diversi possono coprire periodi e consumi diversi. Prima di confrontarle, cerca giorni fatturati e kWh. Se vuoi leggerle con noi, chiedi un appuntamento e porta i documenti in negozio. Evita di pubblicarli nei commenti.",
+        "cta": "Richiedi un appuntamento per l’energia",
+        "path": "/appuntamenti?service_type=Energia",
+        "photo": "Carosello con dati di fantasia. Evidenzia periodo e consumi. Nessun documento o codice cliente reale.",
+        "check": "Verifica mandati, condizioni vigenti e disponibilità. Nessuna cifra di risparmio promessa.",
+        "kpi": "Appuntamenti svolti ed esiti verificati",
+        "ask": "un appuntamento per capire la mia bolletta",
+        "week": 3
+    },
+    "IT": {
+        "title": "Quando hai riaperto un backup?",
+        "body": "La copia programmata è solo il primo passo. Riesci a recuperare il file che ti serve e a riaprirlo? Scegli un file di prova e verifica il tempo necessario. Possiamo valutare con il tuo studio un piano di controlli e assistenza.",
+        "cta": "Parliamo della continuità del tuo studio",
+        "path": "/contatti?topic=Soluzioni+aziendali",
+        "photo": "Mini video di un ripristino in ambiente di prova. Usa dati fittizi e spiega i limiti del test.",
+        "check": "Concorda perimetro, responsabili, tempi ed esclusioni. Non presentare il servizio come presidio continuo.",
+        "kpi": "Prove di ripristino concluse e contratti ricorrenti",
+        "ask": "un incontro su backup e continuità",
+        "week": 4
+    },
+    "AI": {
+        "title": "Quanto tempo ti costa ricopiare?",
+        "body": "Ogni settimana trascrivi gli stessi dati da documenti diversi? Scegli un passaggio ripetitivo e ricrealo con un esempio inventato. Valutiamo se conviene una regola, un piccolo gestionale o un modello locale, misurando tempi ed errori.",
+        "cta": "Scopri come preparare una prova",
+        "path": "/ai-locale",
+        "photo": "Riprendi un preventivo fittizio prima e dopo l’inserimento assistito. Mostra anche il controllo umano.",
+        "check": "Scegli un processo riproducibile e un tecnico per la demo. Usa esempi privi di dati reali, senza promesse di risparmio.",
+        "kpi": "Dimostrazioni eseguite e progetti commissionati",
+        "ask": "una demo su un processo del mio ufficio",
+        "week": 4
+    },
+    "SA": {
+        "week": 5,
+        "title": "Come segui una riparazione?",
+        "body": "Un ricambio da ordinare, un preventivo da confermare e una consegna da organizzare. SmartAssist aiuta il laboratorio a seguire queste scadenze. Ti mostriamo il flusso su una pratica di esempio, dal banco alla riconsegna.",
+        "path": "/contatti?topic=Soluzioni+aziendali",
+        "cta": "Richiedi una dimostrazione per il tuo laboratorio",
+        "photo": "Usa dati di prova. Mostra gli avvisi di laboratorio senza nomi o codici reali.",
+        "check": "Confermare la disponibilità per una dimostrazione. Evitare promesse sul servizio cloud.",
+        "kpi": "Dimostrazioni effettuate e proposte accettate",
+        "ask": "una dimostrazione di SmartAssist"
+    }
+}

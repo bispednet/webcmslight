@@ -5,6 +5,7 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\Database;
+use App\Services\Commercial\Campaigns;
 use App\Services\Contact\PublicForm;
 use App\Services\Contact\Submissions;
 use App\Services\Security\Csrf;
@@ -36,10 +37,11 @@ final class AppointmentController extends Controller
         foreach (['name','email','phone','service_type','meeting_type','date','time','notes'] as $field) {
             $values[$field] = PublicForm::input($field);
         }
-        $fail = function (string $message) use ($path, $values): void {
+        $campaign = Campaigns::fromUtm($_POST);
+        $fail = function (string $message) use ($path, $values, $campaign): void {
             PublicForm::remember('appointment', array_keys($values));
             Flash::set('appointments.error', $message);
-            $this->redirect($path);
+            $this->redirect(Campaigns::url($path, $campaign));
         };
         if ($error = PublicForm::check($kind)) {
             $fail($error);
@@ -65,7 +67,7 @@ final class AppointmentController extends Controller
                 'name'=>$values['name'], 'email'=>$values['email'], 'phone'=>$values['phone'],
                 'service'=>$values['service_type'], 'meeting'=>$values['meeting_type'], 'notes'=>$values['notes'],
                 'starts'=>$start->format('Y-m-d H:i:s'), 'ends'=>$start->modify("+{$duration} minutes")->format('Y-m-d H:i:s'),
-            ]);
+            ], $campaign);
         } catch (\Throwable $e) {
             $fail(PublicForm::text('Registrazione non confermata. Riprova o chiamaci allo 0565 31136.',
                 'We could not confirm your request. Please try again or call +39 0565 31136.'));

@@ -2,6 +2,32 @@ body {
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
+aside form[action="/auth/logout"] .bg-pri,
+.commercial-board .btn-primary {
+    background-color:#c91d31;
+    color:white;
+}
+.commercial-board {overflow-wrap:anywhere}
+.commercial-board label {min-width:0;max-width:100%}
+.commercial-board :is(.form-input, .form-select) {
+    display:block;
+    max-width:100%;
+    background:#101021;
+    color:#f5f7ff;
+    border:1px solid #676783;
+    border-radius:.55rem;
+    padding:.55rem .65rem;
+    color-scheme:dark;
+}
+.commercial-board :is(.btn-primary,.btn-outline) {
+    display:inline-flex;
+    border:1px solid #77778e;
+    border-radius:.55rem;
+    padding:.55rem .8rem;
+}
+.commercial-board .info-card {padding:1rem;background:#171728;border-radius:1rem}
+@media(max-width:640px){.commercial-board{padding:1rem}}
+
 .card {
     background: rgba(255,255,255,0.04);
     border: 1px solid rgba(255,255,255,0.08);

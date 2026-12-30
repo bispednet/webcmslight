@@ -1,6 +1,11 @@
 <?php
 use App\Services\Contact\PublicForm;
 $draft = PublicForm::draft('appointment');
+[$suggestedType, $serviceHint] = require __DIR__ . '/partials/service-context.php';
+if ($suggestedType === 'Soluzioni aziendali') $suggestedType = 'Soluzioni business';
+if ($suggestedType === 'Connettività') $suggestedType = 'Connettivita';
+$selectedType = $draft['service_type'] ?? (is_string($_GET['service_type'] ?? null) ? $_GET['service_type'] : $suggestedType);
+if ($selectedType !== $suggestedType) $serviceHint = '';
 $old = static fn(string $field): string => PublicForm::escape($draft[$field] ?? '');
 /** @var string $csrfToken */
 /** @var string|null $success */
@@ -13,7 +18,7 @@ $tomorrow = (new DateTimeImmutable('tomorrow', new DateTimeZone('Europe/Rome')))
     <div class="space-y-6" data-animate>
         <p class="section-label">Agenda bisp&amp;d</p>
         <h1 class="font-display text-4xl font-black md:text-5xl" style="color:var(--c-acc)">Prenota una visita o una call.</h1>
-        <p class="text-lg leading-8" style="color:var(--c-muted)">Scegli una fascia indicativa: il team controlla l’agenda Google condivisa e conferma l’appuntamento in negozio, su Google Meet o via WhatsApp Business.</p>
+        <p class="text-lg leading-8" style="color:var(--c-muted)"><?= PublicForm::text('Proponi un orario e scegli se incontrarci in negozio, su Google Meet o via WhatsApp Business. Attendi la conferma prima di partire.', 'Suggest a time and choose an in-store visit, Google Meet or WhatsApp Business. Please wait for confirmation before travelling.') ?></p>
         <div class="info-card info-card--accent">
             <h2 class="font-display text-xl font-black mb-3" style="color:var(--c-acc)">Come funziona</h2>
             <p class="text-sm leading-6" style="color:var(--c-muted)"><?= PublicForm::text('Dopo l’invio ricevi un numero di pratica. Il negozio verifica l’orario e ti ricontatta per confermare la prenotazione.', 'After submitting the form you receive a reference number. Our team checks the time and contacts you to confirm your booking.') ?></p>
@@ -56,19 +61,19 @@ $tomorrow = (new DateTimeImmutable('tomorrow', new DateTimeZone('Europe/Rome')))
                 <label class="block">
                     <span class="form-label">Motivo</span>
                     <select class="form-select" name="service_type" style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)">
-                        <option value="Assistenza tecnica"<?= ($draft['service_type'] ?? '') === 'Assistenza tecnica' ? ' selected' : '' ?>>Assistenza tecnica</option>
-                        <option value="Consulenza acquisto"<?= ($draft['service_type'] ?? '') === 'Consulenza acquisto' ? ' selected' : '' ?>>Consulenza acquisto</option>
-                        <option value="Telefonia"<?= ($draft['service_type'] ?? '') === 'Telefonia' ? ' selected' : '' ?>>Telefonia</option>
-                        <option value="Connettivita"<?= ($draft['service_type'] ?? '') === 'Connettivita' ? ' selected' : '' ?>>Connettivita</option>
-                        <option value="Energia"<?= ($draft['service_type'] ?? '') === 'Energia' ? ' selected' : '' ?>>Energia</option>
-                        <option value="Soluzioni business"<?= ($draft['service_type'] ?? '') === 'Soluzioni business' ? ' selected' : '' ?>>Soluzioni business</option>
+                        <option value="Assistenza tecnica"<?= $selectedType === 'Assistenza tecnica' ? ' selected' : '' ?>>Assistenza tecnica</option>
+                        <option value="Consulenza acquisto"<?= $selectedType === 'Consulenza acquisto' ? ' selected' : '' ?>>Consulenza acquisto</option>
+                        <option value="Telefonia"<?= $selectedType === 'Telefonia' ? ' selected' : '' ?>>Telefonia</option>
+                        <option value="Connettivita"<?= $selectedType === 'Connettivita' ? ' selected' : '' ?>><?= PublicForm::text('Connettività', 'Connectivity') ?></option>
+                        <option value="Energia"<?= $selectedType === 'Energia' ? ' selected' : '' ?>>Energia</option>
+                        <option value="Soluzioni business"<?= $selectedType === 'Soluzioni business' ? ' selected' : '' ?>>Soluzioni business</option>
                     </select>
                 </label>
             </div>
 
             <div class="grid gap-4 md:grid-cols-3">
                 <label class="block">
-                    <span class="form-label">Modalita</span>
+                    <span class="form-label"><?= PublicForm::text('Modalità', 'Meeting type') ?></span>
                     <select class="form-select" name="meeting_type" style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)">
                         <option value="negozio"<?= ($draft['meeting_type'] ?? '') === 'negozio' ? ' selected' : '' ?>>In negozio</option>
                         <option value="meet"<?= ($draft['meeting_type'] ?? '') === 'meet' ? ' selected' : '' ?>>Google Meet</option>
@@ -87,7 +92,11 @@ $tomorrow = (new DateTimeImmutable('tomorrow', new DateTimeZone('Europe/Rome')))
 
             <label class="block">
                 <span class="form-label">Note utili</span>
-                <textarea class="form-textarea" name="notes" maxlength="4000" rows="5" placeholder="Raccontaci modello dispositivo, urgenza, operatore o obiettivo della call." style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)"><?= $old('notes') ?></textarea>
+                <textarea class="form-textarea" name="notes" aria-describedby="notes-guidance" maxlength="4000" rows="5" placeholder="<?= PublicForm::text('Cosa vuoi verificare durante l’incontro?', 'What would you like to cover during the meeting?') ?>" style="background:var(--c-bg);color:var(--c-txt);border-color:var(--c-border)"><?= $old('notes') ?></textarea>
+                <span id="notes-guidance" class="block mt-2 text-sm text-muted">
+                    <?= PublicForm::escape($serviceHint) ?>
+                    <?= PublicForm::text('Evita password e codici di accesso.', 'Leave out passwords and access codes.') ?>
+                </span>
             </label>
 
             <?= \App\Services\Security\SpamGuard::turnstileWidget(); ?>

@@ -8,11 +8,16 @@ use App\Support\AdminMode;
 use App\Support\I18n;
 use App\Support\Media;
 use App\Services\Cms\ContentRepository;
+use App\Services\Marketing\Profiles;
 use App\Services\Security\Csrf;
 use App\Core\Container;
 
 $contentRepository = new ContentRepository();
 $layoutSettings = $contentRepository->getSettings();
+$socialProfiles = Profiles::read($layoutSettings);
+$mapsUrl = $socialProfiles['maps'] ?? '';
+$reviewUrl = $socialProfiles['review'] ?? '';
+unset($socialProfiles['maps'], $socialProfiles['review']);
 $headerNavigation = $contentRepository->getNavigation('header');
 $footerNavigation = $contentRepository->getNavigation('footer');
 
@@ -20,6 +25,12 @@ $config = Container::get('config', []);
 $baseUrl = rtrim((string)($config['app']['url'] ?? ''), '/');
 $ga4MeasurementId = trim((string)($config['analytics']['ga4_measurement_id'] ?? ''));
 $metaPixelId = trim((string)($config['analytics']['meta_pixel_id'] ?? ''));
+if ($ga4MeasurementId === '' && preg_match('/^G-[A-Z0-9]{6,16}$/D', $layoutSettings['marketing_ga4'] ?? '')) {
+    $ga4MeasurementId = $layoutSettings['marketing_ga4'];
+}
+if ($metaPixelId === '' && preg_match('/^\d{6,22}$/D', $layoutSettings['marketing_pixel'] ?? '')) {
+    $metaPixelId = $layoutSettings['marketing_pixel'];
+}
 
 $siteName = $layoutSettings['site_name'] ?? 'Bisped';
 $seoBaseTitle = $layoutSettings['seo_meta_title'] ?? $siteName;
@@ -64,7 +75,6 @@ if ($shareImage === '') {
 }
 $shareImageUrl = $shareImage ? $assetUrl($shareImage) : '';
 $faviconPath = $publicPath($layoutSettings['favicon_path'] ?? '/favicon.ico');
-$currentUrl = $assetUrl($_SERVER['REQUEST_URI'] ?? '/');
 $siteLogoPath = Media::siteLogoUrl($layoutSettings['site_logo'] ?? '');
 
 $isAdmin = AdminMode::isAdmin();
@@ -95,6 +105,9 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
     $jsonLd = json_encode([
         '@context'    => 'https://schema.org',
         '@type'       => 'ElectronicsStore',
+        'hasMap'      => $mapsUrl ?: 'https://maps.google.com/?q=bisp%26d+Piombino+Piazza+della+Costituzione+68',
+        ...($socialProfiles ? ['sameAs'=>array_values(array_unique($socialProfiles))] : []),
+        'openingHours' => ['Mo-Fr 09:00-13:00', 'Mo-Fr 15:30-19:30', 'Sa 09:00-13:00'],
         'name'        => $company['legal_name'] ?? 'Bisped',
         'image'       => $shareImageUrl,
         'url'         => $assetUrl('/'),
@@ -110,7 +123,7 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
         'vatID'       => $companyVat,
         'priceRange'  => '€€',
         'areaServed'  => 'Piombino e Val di Cornia',
-    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE);
 }
 ?>
 <!DOCTYPE html>
@@ -135,7 +148,7 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
     <?php if ($seoSocialDescription !== ''): ?>
         <meta property="og:description" content="<?= htmlspecialchars($seoSocialDescription, ENT_QUOTES, 'UTF-8'); ?>">
     <?php endif; ?>
-    <meta property="og:url" content="<?= htmlspecialchars($articlePage ? $canonicalUrl : $currentUrl, ENT_QUOTES, 'UTF-8'); ?>">
+    <meta property="og:url" content="<?= htmlspecialchars($canonicalUrl, ENT_QUOTES, 'UTF-8'); ?>">
     <?php if ($shareImageUrl !== ''): ?>
         <meta property="og:image" content="<?= htmlspecialchars($shareImageUrl, ENT_QUOTES, 'UTF-8'); ?>">
     <?php endif; ?>
@@ -185,7 +198,7 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
     <link rel="icon" href="<?= htmlspecialchars($faviconPath, ENT_QUOTES, 'UTF-8'); ?>">
     <link rel="apple-touch-icon" href="<?= htmlspecialchars($faviconPath, ENT_QUOTES, 'UTF-8'); ?>">
     <link rel="stylesheet" href="/assets/fonts/public.css?v=1">
-    <link rel="stylesheet" href="/assets/css/utilities.css?v=frontend-2">
+    <link rel="stylesheet" href="/assets/css/utilities.css?v=marketing-1">
     <link rel="stylesheet" href="/assets/css/app.css?v=frontend-2">
     <link rel="stylesheet" href="/assets/css/ai-concierge.css?v=frontend-2">
     <script type="module" src="/assets/js/animate.js?v=frontend-2" defer></script>
@@ -226,11 +239,14 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
         'untranslatedPost' => !empty($untranslatedPost),
     ]); ?>
     <main id="main-content" tabindex="-1" class="container mx-auto max-w-7xl px-4 lg:px-6 pt-20 pb-16 space-y-16">
-        <?php View::renderPartial($contentTemplate, ($contentData ?? []) + ['isEnglish' => $isEnglish, 'companyVat' => $companyVat]); ?>
+        <?php View::renderPartial($contentTemplate, ($contentData ?? []) + compact('isEnglish', 'companyVat', 'reviewUrl', 'mapsUrl', 'socialProfiles')); ?>
     </main>
     <?php View::renderPartial('partials/footer', [
         'siteLogo' => $siteLogoPath,
         'navigation' => $footerNavigation,
+        'socialProfiles' => $socialProfiles,
+        'reviewUrl' => $reviewUrl,
+        'mapsUrl' => $mapsUrl,
         'companyVat' => $companyVat,
         'isEnglish' => $isEnglish,
     ]); ?>
@@ -335,7 +351,7 @@ if ($reqPath === '/' || $reqPath === '/en' || $reqPath === '/en/') {
 
     })();
     </script>
-    <script src="/assets/js/consent.js?v=frontend-2" defer></script>
+    <script src="/assets/js/consent.js?v=marketing-1" defer></script>
 
     <?php if ($isAdmin): ?>
         <script>

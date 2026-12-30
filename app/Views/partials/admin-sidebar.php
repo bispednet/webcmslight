@@ -26,6 +26,9 @@ if ($siteLogoUrl === '') {
                 <span class="text-muted">Dashboard</span>
             </a>
             <a href="/admin/commercial" class="block px-3 py-2 rounded-lg hover:bg-glass">Pratiche commerciali</a>
+            <?php if (in_array($_SESSION['user_role'] ?? '', ['admin', 'commesso'], true)): ?>
+                <a href="/admin/marketing" class="block px-3 py-2 rounded-lg hover:bg-glass">Marketing e social</a>
+            <?php endif; ?>
             <?php if (($_SESSION['user_role'] ?? '') === 'admin'): ?>
                 <a href="/admin/knowledge" class="block px-3 py-2 rounded-lg hover:bg-glass">Fonti AI e offerte</a>
             <?php endif; ?>

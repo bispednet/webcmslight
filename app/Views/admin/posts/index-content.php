@@ -76,6 +76,9 @@ $covers = new EditorialCover(BASE_PATH . '/public');
                             </td>
                             <td class="py-3">
                                 <div class="flex items-center justify-end gap-3">
+                                    <?php if (!empty($post['is_published'])): ?>
+                                        <a class="text-cy hover:underline" href="/admin/marketing?post=<?= (int)$post['id'] ?>">Crea post social</a>
+                                    <?php endif; ?>
                                     <a href="/admin/posts/edit/<?= urlencode((string)$post['id']) ?>" class="text-cy hover:underline">Edit</a>
                                     <form method="post" action="/admin/posts/delete/<?= urlencode((string)$post['id']) ?>" onsubmit="return confirm('Delete this post?');">
                                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">

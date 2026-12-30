@@ -111,6 +111,16 @@ async function interactivity(browser,name,lang) {
     assert.equal(await tagCount(),0);
     await sel('[data-consent="essential"]').click();
     assert.equal(await tagCount(),0);
+    const phoneClicks=()=>p.evaluate(()=>{
+        const a=document.createElement('a');
+        a.href='tel:+3900000000';
+        a.addEventListener('click',e=>e.preventDefault());
+        document.body.append(a);
+        a.click();
+        a.remove();
+        return window.__tags.filter(t=>t[1]==='contact_click' || t[1]==='ContactClick');
+    });
+    assert.deepEqual(await phoneClicks(),[]);
     await sel('#cookie-preferences').focus();
     await p.keyboard.press('Enter');
     assert.equal(await sel('[data-consent="essential"]').evaluate(e=>e===document.activeElement),true);
@@ -118,9 +128,11 @@ async function interactivity(browser,name,lang) {
     assert(await sel('[data-consent="all"]').evaluate(e=>e===document.activeElement));
     await p.keyboard.press('Enter');
     await p.waitForFunction(()=>window.__tags.some(a=>a[0]==='consent' && a[1]==='grant'));
+    assert.deepEqual(await phoneClicks(),[['event','contact_click',{contact_method:'phone'}],['trackCustom','ContactClick',{channel:'phone'}]]);
     await sel('#cookie-preferences').click();
     await sel('[data-consent="essential"]').click();
     assert(await p.evaluate(()=>window.__tags.some(a=>a[0]==='consent' && a[1]==='revoke') && window['ga-disable-G-TEST']===true));
+    assert.equal((await phoneClicks()).length,2);
     assert.equal(await tagCount(),1);
     await sel('[data-toggle-mobile-nav]').click();
     assert.equal(await sel('[data-toggle-mobile-nav]').getAttribute('aria-expanded'),'true');
