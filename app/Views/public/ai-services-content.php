@@ -19,7 +19,7 @@ $steps = $local ? ($en ? [
 ?>
 <div class="space-y-10">
     <section class="tech-grid rounded-lg border p-6 md:p-16" style="border-color:var(--c-border);background:var(--c-surface)">
-        <a class="section-label mb-5" href="/servizi#ai"><?= $en ? 'Services' : 'Servizi' ?> / AI &amp; Software</a>
+        <p class="section-label mb-5"><a href="/servizi#ai" style="display:inline-flex;align-items:center;min-height:28px"><?= $en ? 'Services' : 'Servizi' ?> / AI &amp; Software</a></p>
         <h1 class="max-w-4xl font-display text-4xl font-black tracking-tight md:text-5xl" style="color:var(--c-acc)"><?= $title ?></h1>
         <p class="mt-6 max-w-3xl text-lg leading-8" style="color:var(--c-muted)"><?= $intro ?></p>
         <div class="mt-6 flex flex-wrap items-center gap-5">
