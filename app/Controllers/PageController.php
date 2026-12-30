@@ -374,7 +374,8 @@ final class PageController extends Controller
             AND stock_status IN ('disponibile','instock','in-stock','1','true')
             AND COALESCE(NULLIF(sale_price,0),price,0)>0 ORDER BY id");
         // Preserve the last successful index during a supplier outage.
-        if ($products->rowCount() < 1 && $db->query("SELECT 1 FROM products WHERE supplier_status='active' LIMIT 1")->fetchColumn()) {
+        if ($db->query("SELECT EXISTS(SELECT 1 FROM products WHERE supplier_status='active')
+            AND NOT EXISTS(SELECT 1 FROM products WHERE supplier_status='active' AND $visible)")->fetchColumn()) {
             http_response_code(503);
             header('Retry-After: 1800');
             return;

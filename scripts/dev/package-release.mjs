@@ -9,6 +9,9 @@ if (fs.existsSync(out)) throw new Error('Pacchetto già esistente. Usare un chec
 const files=execFileSync('git',['ls-files','-z','--','.htaccess','app','public','database','scripts'],{encoding:'utf8',maxBuffer:16*1024*1024})
     .split('\0').filter(f=>f && !f.endsWith('/.gitkeep') && !['public/_setup-check.php','public/install.php'].includes(f) && !/^scripts\/(?:dev\/|frontend\/|test-)/.test(f));
 if (!['.htaccess','app/bootstrap.php','public/index.php','public/admin.php','scripts/migrate-release.php','database/schema.sql'].every(f=>files.includes(f))) throw Error('Pacchetto incompleto');
+// Keep legacy directory entries in the FTPS state without ever copying their contents.
+// In particular, storage contains live logs, locks and the server's own working files.
+for (const dir of ['storage','deploy/systemd','docs']) fs.mkdirSync(path.join(out,dir),{recursive:true});
 const manifest=[];
 for (const f of files) {
     if (/(^|\/)(?:\.env[^/]*|\.git[^/]*|node_modules|\.local)(?:\/|$)|\.(?:pem|key|p12|pfx|dump|bak|log|ini|sql\.gz)$/i.test(f) ||

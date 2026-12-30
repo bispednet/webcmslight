@@ -50,6 +50,7 @@ jobs:
           set -euo pipefail
           find app public scripts database/migrations -type f -name '*.php' -print0 | xargs -0 -P 4 -n 1 php8.3 -l >/dev/null
           node scripts/dev/test-runtime-profile.mjs
+          node scripts/dev/package-release.mjs
           php8.3 scripts/migrate-release.php
           php8.3 scripts/migrate-release.php
           for suite in scripts/test-*.php; do php8.3 "$suite"; done
@@ -118,9 +119,6 @@ jobs:
             **/scripts/dev/**
             **/scripts/frontend/**
             **/scripts/test-*.php
-            **/docs/**
-            **/deploy/**
-            **/storage/**
             **/AGENTS.md
             **/_setup-check.php
             **/install.php
