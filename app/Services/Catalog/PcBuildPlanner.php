@@ -957,7 +957,7 @@ final class PcBuildPlanner
         $capacity = (int)($storage['capacity_gb'] ?? ($storage['specs']['capacity_gb'] ?? 0));
         $actualInterface = (string)($storage['interface_type'] ?? ($storage['specs']['interface_type'] ?? ''));
         $name = mb_strtolower((string)($storage['name'] ?? ''), 'UTF-8');
-        if ($capacity < $minGb) {
+        if ($capacity < $minGb || PcComponentSpecExtractor::isMechanicalDisk($name)) {
             return false;
         }
         if ($interface === 'SSD') {
@@ -967,7 +967,7 @@ final class PcBuildPlanner
             return false;
         }
 
-        return !preg_match('/\b(hdd|hard disk|harddisk|meccanico)\b/u', $name);
+        return true;
     }
 
     /**

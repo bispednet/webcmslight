@@ -56,6 +56,45 @@ final class PcComponentSpecExtractor
         return (bool)preg_match('/\b(?:no[\s-]*(?:fan|cooler)|without\s+(?:fan|cooler)|senza\s+(?:ventola|dissipatore))\b/iu', $name);
     }
 
+    /** Reference board power and minimum system PSU in watts. Unknown models require review. */
+    public static function gpuPower(string $name, string $sku = ''): ?array
+    {
+        if (preg_match('/\b(?:laptop|notebook|mobile)\b/i', $name)) return null;
+        // https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9060-xt-8g-m-gddr6
+        // https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9060-xt-16g-gddr6
+        // https://www.sapphiretech.com/en/consumer/nitro-radeon-rx-9060-xt-16g-gddr6
+        if (preg_match('/\bSAPPHIRE\b.*\bRX\s*9060\s*XT\b/i', $name)) {
+            return match (strtoupper(trim($sku))) {
+                '11350-05-20G' => preg_match('/\bPULSE\b.*\b8\s*GB\b/i', $name) ? [150, 450] : null,
+                '11350-03-20G' => preg_match('/\bPULSE\b.*\b16\s*GB\b/i', $name) ? [170, 450] : null,
+                '11350-01-20G' => preg_match('/\bNITRO\b.*\b16\s*GB\b/i', $name) ? [182, 450] : null,
+                default => null,
+            };
+        }
+        // https://www.nvidia.com/en-us/geforce/graphics-cards/compare/
+        if (!preg_match('/\bRTX\s*([45]\d{3})\s*(TI\s*SUPER|TI|SUPER)?\b/i', $name, $match)) return null;
+        return match ($match[1] . strtoupper(preg_replace('/\s+/', '', $match[2] ?? ''))) {
+            '5090' => [575, 1000], '5080' => [360, 850], '5070TI' => [300, 750], '5070' => [250, 650],
+            '5060TI' => [180, 600], '5060' => [145, 550],
+            '4090' => [450, 850], '4080SUPER', '4080' => [320, 750], '4070TISUPER', '4070TI' => [285, 700],
+            '4070SUPER' => [220, 650], '4070' => [200, 650], '4060TI' => [165, 550], '4060' => [115, 550],
+            default => null,
+        };
+    }
+
+    public static function isMechanicalDisk(string $name): bool
+    {
+        return (bool)preg_match('/\b(?:hdd|hard\s*disk|meccanico)\b/i', $name);
+    }
+
+    public static function boardForm(string $name, ?string $stored): ?string
+    {
+        // https://www.msi.com/Motherboard/PRO-H610M-E/Specification
+        if (preg_match('/\bMSI\b.*\bPRO H610M-E\b.*\bDDR5\b/i', $name)
+            || preg_match('/\bmicro[\s-]*atx\b/i', $name)) return 'Micro-ATX';
+        return $stored;
+    }
+
     public static function requiresDiscreteGpu(string $name): bool
     {
         // Includes titles like "INTEL CPU ULTRA 5, 225F" and "i5-14600KF".
@@ -148,9 +187,11 @@ final class PcComponentSpecExtractor
         $chipset = $this->chipset($haystack);
         $memoryType = $this->memoryType($nameHaystack, $descriptionHaystack, $socket, $chipset, $type);
         $formFactor = $this->formFactor($haystack, $type);
-        $wattage = $this->wattage($haystack, $type);
+        $wattage = $type === 'gpu' ? (self::gpuPower($name, (string)($product['sku'] ?? ''))[0] ?? null) : $this->wattage($haystack, $type);
         $capacity = in_array($type, ['ram', 'storage'], true) ? PcMemory::capacity($name, $description, $type === 'ram') : null;
-        $interface = $this->interfaceType($nameHaystack, $type) ?? $this->interfaceType($haystack, $type);
+        $interface = $this->interfaceType($nameHaystack, $type);
+        if ($type === 'storage' && !self::isMechanicalDisk($name)) $interface ??= $this->interfaceType($haystack, $type);
+        if ($type === 'motherboard') $formFactor = self::boardForm($name, $formFactor);
         $platform = $this->platformBrand($haystack, $socket, $chipset);
         $metadata = [
             'extraction_version' => 2,
@@ -315,7 +356,7 @@ final class PcComponentSpecExtractor
             return null;
         }
         if (preg_match('/\b(e-?atx|extended\s+atx)\b/u', $haystack)) return 'E-ATX';
-        if (preg_match('/\b(micro\s*atx|m-atx|matx)\b/u', $haystack)) return 'Micro-ATX';
+        if (preg_match('/\b(micro[\s-]*atx|m-atx|matx)\b/u', $haystack)) return 'Micro-ATX';
         if (preg_match('/\b(mini\s*itx|itx)\b/u', $haystack)) return 'Mini-ITX';
         if (preg_match('/\batx\b/u', $haystack)) return 'ATX';
 
@@ -326,11 +367,6 @@ final class PcComponentSpecExtractor
     {
         if ($type === 'psu' && preg_match('/\b([4-9]\d{2}|1[0-9]{3})\s*w\b/u', $haystack, $m)) {
             return (int)$m[1];
-        }
-        if ($type === 'gpu') {
-            if (preg_match('/\brtx\s*50(90|80|70|60)\b/u', $haystack, $m)) return ['90' => 575, '80' => 360, '70' => 250, '60' => 180][$m[1]];
-            if (preg_match('/\brtx\s*40(90|80|70|60)\b/u', $haystack, $m)) return ['90' => 450, '80' => 320, '70' => 220, '60' => 160][$m[1]];
-            if (preg_match('/\brx\s*9(900|800|700|600)\b/u', $haystack, $m)) return ['900' => 320, '800' => 300, '700' => 220, '600' => 160][$m[1]];
         }
         if ($type === 'cpu') {
             if (str_contains($haystack, 'x3d')) return 140;
@@ -349,7 +385,7 @@ final class PcComponentSpecExtractor
             return null;
         }
         if (str_contains($haystack, 'sata')) return 'SATA';
-        if (str_contains($haystack, 'nvme') || preg_match('/\bm[.,]2\b/u', $haystack)) return 'NVMe M.2';
+        if (str_contains($haystack, 'nvme') || (preg_match('/\bm[.,]2\b/u', $haystack) && preg_match('/\bpci[\s-]*e/u', $haystack))) return 'NVMe M.2';
 
         return null;
     }

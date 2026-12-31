@@ -2,12 +2,13 @@
 /** @var array $post */
 
 use App\Support\I18n;
+use App\Services\Cms\EditorialEvidence;
 
 $locale = I18n::currentLocale();
 $imgUrl = trim((string)($post['image_url'] ?? ''));
 $slug   = htmlspecialchars($post['slug'], ENT_QUOTES, 'UTF-8');
 $rawTitle = $locale === 'en' && trim((string)($post['title_en'] ?? '')) !== '' ? $post['title_en'] : $post['title'];
-$rawSnippet = $locale === 'en' && trim((string)($post['snippet_en'] ?? '')) !== '' ? $post['snippet_en'] : ($post['snippet'] ?? '');
+$rawSnippet = EditorialEvidence::lead($post, $locale === 'en');
 $decodeEntities = static function (string $value): string {
     for ($iteration = 0; $iteration < 3; $iteration++) {
         $decoded = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');

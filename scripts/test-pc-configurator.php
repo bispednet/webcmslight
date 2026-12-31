@@ -44,6 +44,19 @@ try {
     }
     $internal = $infer('WESTERN DIGITAL SSD BLUE INTERNO SA510 1TB M.2 SATA', 'ssd-interni');
     $check($internal['interface_type'] === 'SATA', 'Western Digital interno preservato e SATA distinto da NVMe');
+    $check($infer('WD HDD INTERNO BLUE 6TB', 'hard-disk-interni', 'Disponibili anche SSD M.2 NVMe')['interface_type'] === null
+        && $infer('SSD 1TB M.2', 'ssd-interni')['interface_type'] === null
+        && $infer('SSD M,2 PCIe 4.0 1TB', 'ssd-interni')['interface_type'] === 'NVMe M.2',
+        'Nessun falso NVMe dal solo formato M.2 o dalla descrizione di una famiglia di HDD');
+    $check($infer('SAPPHIRE MB A520M-E Micro-ATX AM4 DDR4', 'mainboard')['form_factor'] === 'Micro-ATX',
+        'Micro-ATX con trattino non diventa ATX');
+    $check(PcComponentSpecExtractor::gpuPower('SAPPHIRE PULSE RX 9060 XT 8GB', '11350-05-20G') === [150,450]
+        && PcComponentSpecExtractor::gpuPower('SAPPHIRE PULSE RX 9060 XT 16GB', '11350-03-20G') === [170,450]
+        && PcComponentSpecExtractor::gpuPower('SAPPHIRE NITRO+ RX 9060 XT 16GB', '11350-01-20G') === [182,450]
+        && PcComponentSpecExtractor::gpuPower('SAPPHIRE PULSE RX 9060 XT 16GB', '11350-05-20G') === null,
+        'RX 9060 XT per modello, memoria e codice verificato senza confondere le varianti');
+    $check(PcComponentSpecExtractor::gpuPower('GeForce RTX 5070 Ti') === [300,750]
+        && PcComponentSpecExtractor::gpuPower('GeForce RTX 5070') === [250,650], 'Consumo e alimentatore distinti per Ti e versione base');
     foreach (['ITEK VENTOLA PER CASE', 'CORSAIR RS120, 120MM FAN, SINGLE PACK', 'LINK BRACCIO DA TAVOLO'] as $nameInvalid) {
         $check($infer($nameInvalid, 'cpu-dissipatori') === null, 'Escluso falso dissipatore ' . $nameInvalid);
     }
@@ -73,6 +86,7 @@ try {
     $check(PcMemory::motherboard('SAPPHIRE AM4 DDR4', 'Dispone di due slot DDR4 per un massimo di 64 GB di RAM')['memory_slots'] === 2, 'Slot espliciti nella descrizione italiana');
     $corrected = $extractor->infer(['name' => 'MSI MB PRO H610M-E DDR5, 2DD54', 'sku' => 'PRO H610M-E', 'subcategory' => 'mainboard']);
     $check(PcMemory::metadata($corrected)['memory_slots'] === 2 && isset(PcMemory::metadata($corrected)['verified_source']), 'Refuso Runner risolto con dato documentato MSI');
+    $check($corrected['form_factor'] === 'Micro-ATX', 'Formato documentato MSI H610M-E');
     $check(PcMemory::motherboard('Scheda ATX AM5', '')['memory_slots'] === null, 'Il formato ATX non viene usato per inventare gli slot');
 
     $add = static function (string $title, string $type, float $price, int $stock = 100, string $description = '') use ($db, $extractor): int {
@@ -134,6 +148,43 @@ try {
         'Revisione del solo profilo scelto con quantità e capacità reali e costo delle periferiche');
     $db->rollBack();
     $new = static fn() => new PcCompatibilityService($db);
+    $db->beginTransaction();
+    $integrated = $selected;
+    unset($integrated['psu']);
+    $integrated['case'] = $add('CASE GAMING ATX PSU 500W', 'case', 50);
+    $high = $add('MSI GEFORCE RTX 5080 16GB', 'schede-video', 1200);
+    $radeon = $add('SAPPHIRE PULSE RX 9060 XT 8GB', 'schede-video', 300);
+    $db->exec("UPDATE products SET sku='11350-05-20G' WHERE id={$radeon}");
+    $unverified = $add('VGA senza dati di alimentazione', 'schede-video', 100);
+    $db->exec("UPDATE pc_component_specs SET wattage=90 WHERE product_id={$unverified}");
+    $apple = $add('APPLE MAGIC KEYBOARD TOUCH ID-ITA', 'tastiere', 190);
+    $generic = $add('TASTIERA MACARON USB', 'tastiere', 45);
+    $cpuF = $add('AMD RYZEN 5 8400F AM5 BOX', 'cpu', 180);
+    $cpuHot = $add('AMD RYZEN 5 7600 AM5 NO FAN', 'cpu', 200);
+    $service = $new();
+    $rx = $service->selectionSummary($integrated + ['gpu'=>$radeon], [], false);
+    $check($rx['valid'] && $rx['recommended_wattage'] === 450, 'Dati verificati RX applicati anche prima della nuova estrazione');
+    $highBuild = $integrated + ['gpu'=>$high];
+    $check(!$service->selectionIsValid($highBuild) && !$service->selectionIsValid($selected + ['gpu'=>$high])
+        && $service->selectionIsValid(array_replace($highBuild, ['psu'=>$add('PSU ATX GOLD 850W', 'alimentatori', 90)])),
+        'Soglia di 850 W applicata a PSU integrato e separato');
+    $check(!$service->selectionIsValid($selected + ['gpu'=>$unverified]), 'GPU sconosciuta respinta anche con vecchie specifiche residue');
+    $options = $new()->optionsForSelection($integrated);
+    $check(array_column($options['gpu'], 'id') === [$radeon] && !in_array($selected['case'], array_column($options['case'], 'id'), true),
+        'Solo GPU alimentabili e case con alimentatore se manca il PSU separato');
+    $check(!array_intersect([$cpuF, $cpuHot], array_column($options['cpu'], 'id'))
+        && !in_array($kitId, array_column($new()->optionsForSelection($integrated, ['ram'=>2])['ram'], 'id'), true),
+        'Cambio CPU e RAM compatibile con grafica, dissipatore e quantità già scelti');
+    $check(array_column($options['keyboard'], 'id') === [$generic] && $service->selectionIsValid($integrated + ['keyboard'=>$apple]),
+        'Periferiche per Mac escluse dalle proposte, distinta esistente preservata');
+    $testPc = $add('PC TEST', 'pc-configurabili', 500);
+    $db->exec("INSERT INTO pc_builds(product_id,profile_key) VALUES ({$testPc},'office-500')");
+    $slug = $db->query("SELECT slug FROM products WHERE id={$testPc}")->fetchColumn();
+    $blocked = false;
+    try { (new \App\Services\Catalog\PcQuoteService($db))->create($slug, $highBuild, [], '1430.00'); }
+    catch (DomainException $e) { $blocked = str_contains($e->getMessage(), 'incompatibile'); }
+    $check($blocked, 'Preventivo bloccato sul server per PSU integrato insufficiente');
+    $db->rollBack();
     // Simulate older inferred rows surviving a category or title change, without running extraction.
     $db->beginTransaction();
     $disk = (int)$selected['storage'];

@@ -125,10 +125,13 @@ final class PcCompatibilityService
                 && ($metadata['validation_version'] ?? null) === 2
                 && ($metadata['selected'] ?? []) == $summary['selected']
                 && array_replace(array_fill_keys(array_keys($summary['selected']), 1), (array)($metadata['quantities'] ?? [])) == $summary['quantities'];
-            // Only replace the generated total. Preserve any other edited HTML.
+            // Only replace the generated total and power guidance. Preserve other edited HTML.
             $price = $available ? 'EUR ' . number_format((float)$summary['total'], 2, ',', '.') : 'da verificare';
             $content = preg_replace('~(Totale componenti attuale: <strong>)(?:EUR [0-9.,]+|da verificare)(</strong>)~',
                 '$1' . $price . '$2', (string)$row['content_html'], 1);
+            $power = $available && $summary['recommended_wattage'] > 0 ? $summary['recommended_wattage'] . 'W o superiore' : 'da verificare';
+            $content = preg_replace('~(?<=Alimentatore consigliato: <strong>)(?:\d+W o superiore|da verificare)(?=</strong>)~',
+                $power, (string)$content, 1);
             $update->execute([
                 'price' => $available ? $summary['total'] : null, 'status' => $available ? 'disponibile' : 'sospeso',
                 'qty' => $available ? $summary['stock']['qty'] : 0, 'id' => $row['id'],
@@ -173,7 +176,7 @@ final class PcCompatibilityService
         foreach (['cpu', 'motherboard', 'ram', 'storage', 'case'] as $required) if (empty($selected[$required])) return false;
         foreach ($quantities as $slot => $qty) if (!isset($selected[$slot]) || !is_int($qty) || ($slot === 'ram' ? !in_array($qty, [1, 2, 4], true) : $qty !== 1)) return false;
         $selectedSpecs = $this->selectedSpecs($selected);
-        if (empty($selectedSpecs['psu']) && !preg_match('/con alimentatore|alimentatore incluso|psu\s*\d+w|\d{3,4}w\s*psu|with psu/iu', (string)($selectedSpecs['case']['name'] ?? ''))) return false;
+        if (!$this->hasEnoughPower($selectedSpecs)) return false;
         if (!in_array((int)($quantities['ram'] ?? 1), PcMemory::allowedQuantities($selectedSpecs['motherboard'] ?? [], $selectedSpecs['ram'] ?? []), true)) return false;
         if (isset($selectedSpecs['cpu']) && empty($selectedSpecs['gpu']) && $this->cpuRequiresDiscreteGpu($selectedSpecs['cpu'])) {
             return false;
@@ -217,7 +220,7 @@ final class PcCompatibilityService
 
         if (!isset($this->optionRows[$type])) {
         $stmt = $this->db->prepare(
-            "SELECT p.id, p.name, p.slug, p.price, p.sale_price, p.stock_status, p.stock_qty, p.image_url, p.category, p.subcategory, p.subcategory_label,
+            "SELECT p.id, p.name, p.sku, p.slug, p.price, p.sale_price, p.stock_status, p.stock_qty, p.image_url, p.category, p.subcategory, p.subcategory_label,
                     CASE WHEN s.component_type='cooler' THEN LEFT(p.description,500) END AS description,
                     s.component_type, s.platform_brand, s.socket, s.chipset, s.memory_type, s.form_factor,
                     s.wattage, s.capacity_gb, s.interface_type, s.metadata_json, s.confidence
@@ -235,16 +238,24 @@ final class PcCompatibilityService
         $stmt->bindValue(':limit', 2000, PDO::PARAM_INT);
         $stmt->execute();
 
-            $this->optionRows[$type] = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            $this->optionRows[$type] = array_map($this->effectiveSpec(...), $stmt->fetchAll(PDO::FETCH_ASSOC));
         }
         $out = [];
         foreach ($this->optionRows[$type] as $row) {
             if ($type === 'ram' && $this->ramLooksUnsuitable((string)($row['name'] ?? ''))) {
                 continue;
             }
-            if ($type === 'ram' && !in_array(1, PcMemory::allowedQuantities($selectedSpecs['motherboard'] ?? [], $row), true)) {
+            // Do not suggest a single-slot change that would invalidate the rest of the build.
+            if ($type === 'ram' && ((int)($quantities['ram'] ?? 1) > (int)$row['stock_qty']
+                || !in_array((int)($quantities['ram'] ?? 1), PcMemory::allowedQuantities($selectedSpecs['motherboard'] ?? [], $row), true))) {
                 continue;
             }
+            if ($type === 'cpu' && ((!isset($selectedSpecs['gpu']) && $this->cpuRequiresDiscreteGpu($row))
+                || (!isset($selectedSpecs['cooler']) && PcComponentSpecExtractor::requiresCooler($row['name']))
+                || (!empty($selectedSpecs['cooler']['socket']) && $selectedSpecs['cooler']['socket'] !== $row['socket']))) continue;
+            // A saved optional accessory may remain selected. Never add it to new plans or alternatives.
+            if (in_array($type, ['keyboard', 'mouse', 'headset'], true)
+                && preg_match('/\b(?:ipad|macbook|touch\s*id|apple\s+magic|(?:per|for)\s+mac)\b/i', $row['name'])) continue;
             if ($type === 'motherboard' && isset($selectedSpecs['ram']) && !in_array((int)($quantities['ram'] ?? 1), PcMemory::allowedQuantities($row, $selectedSpecs['ram']), true)) continue;
             if ($type === 'gpu' && $this->gpuLooksUnsuitable((string)($row['name'] ?? ''))) {
                 continue;
@@ -331,7 +342,7 @@ final class PcCompatibilityService
     {
         if (array_key_exists($productId, $this->specCache)) return $this->specCache[$productId];
         $stmt = $this->db->prepare(
-            "SELECT p.id, p.name, p.slug, p.price, p.sale_price, p.stock_status, p.stock_qty, p.image_url, p.category, p.subcategory, p.subcategory_label,
+            "SELECT p.id, p.name, p.sku, p.slug, p.price, p.sale_price, p.stock_status, p.stock_qty, p.image_url, p.category, p.subcategory, p.subcategory_label,
                     CASE WHEN s.component_type='cooler' THEN LEFT(p.description,500) END AS description,
                     s.component_type, s.platform_brand, s.socket, s.chipset, s.memory_type, s.form_factor,
                     s.wattage, s.capacity_gb, s.interface_type, s.metadata_json, s.confidence
@@ -343,7 +354,32 @@ final class PcCompatibilityService
         $stmt->execute(['id' => $productId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        return $this->specCache[$productId] = ($row ?: null);
+        return $this->specCache[$productId] = ($row ? $this->effectiveSpec($row) : null);
+    }
+
+    // Apply safety corrections immediately, even before the next overnight extraction.
+    private function effectiveSpec(array $row): array
+    {
+        if ($row['component_type'] === 'gpu') {
+            [$row['wattage'], $row['minimum_psu']] = PcComponentSpecExtractor::gpuPower($row['name'], (string)$row['sku']) ?? [null, null];
+        } elseif ($row['component_type'] === 'motherboard') {
+            $row['form_factor'] = PcComponentSpecExtractor::boardForm($row['name'], $row['form_factor']);
+        } elseif ($row['component_type'] === 'storage' && $row['interface_type'] === 'NVMe M.2' && PcComponentSpecExtractor::isMechanicalDisk($row['name'])) {
+            $row['interface_type'] = null;
+        }
+        return $row;
+    }
+
+    private function hasEnoughPower(array $specs): bool
+    {
+        if (isset($specs['gpu']) && empty($specs['gpu']['wattage'])) return false;
+        $supply = (int)($specs['psu']['wattage'] ?? 0);
+        if (!isset($specs['psu'])) {
+            if (!preg_match('/\b(?:psu|alimentatore)\s*(\d{3,4})\s*w\b|\b(\d{3,4})\s*w\s*(?:psu|alimentatore)\b/i',
+                (string)($specs['case']['name'] ?? ''), $matches)) return false;
+            $supply = (int)($matches[1] ?: $matches[2]);
+        }
+        return $supply > 0 && $supply >= $this->recommendedPsuWattage($specs);
     }
 
     /**
@@ -392,12 +428,11 @@ final class PcCompatibilityService
             }
         }
 
-        if ($type === 'psu') {
-            $required = $this->recommendedPsuWattage($selected);
-            $wattage = (int)($candidate['wattage'] ?? 0);
-            if ($required > 0 && $wattage < $required) {
-                return false;
-            }
+        if ($type === 'gpu' && empty($candidate['wattage'])) return false;
+        if (in_array($type, ['cpu','gpu','psu','case'], true)) {
+            $combined = [$type => $candidate] + $selected;
+            // The planner chooses its GPU before the PSU and case.
+            if ((isset($combined['psu']) || isset($combined['case'])) && !$this->hasEnoughPower($combined)) return false;
         }
 
         return true;
@@ -442,12 +477,12 @@ final class PcCompatibilityService
     {
         $cpu = (int)($selectedSpecs['cpu']['wattage'] ?? 0);
         $gpu = (int)($selectedSpecs['gpu']['wattage'] ?? 0);
-        if ($cpu === 0 && $gpu === 0) {
+        if (($cpu === 0 && $gpu === 0) || (isset($selectedSpecs['gpu']) && $gpu === 0)) {
             return 0;
         }
 
         $raw = $cpu + $gpu + 150;
-        return (int)(ceil($raw / 50) * 50);
+        return max((int)(ceil($raw / 50) * 50), (int)($selectedSpecs['gpu']['minimum_psu'] ?? 0));
     }
 
     /**

@@ -23,10 +23,57 @@ function query(sql){
 }
 
 assert.equal(query('SELECT 1')[0][0],1);
+// The daily job and the queue share the 05:00 slot. An occupied lock must
+// be distinguishable from a successful poll without any queued work.
+if (query("SELECT COUNT(*) FROM editorial_runs WHERE state IN ('queued','running')")[0][0] === 0) {
+    const empty = JSON.parse(php(['scripts/auto-update/ingest.php','--queued']));
+    assert.equal(empty.state, 'empty');
+    assert.ok(Date.parse(empty.finished_utc) >= Date.parse(empty.started_utc));
+    const busy = JSON.parse(php(['-r', guard + String.raw`
+        if (!$db->query("SELECT GET_LOCK('bisped-editorial',0)")->fetchColumn()) exit(3);
+        $process = proc_open([PHP_BINARY,'-c','.local/php.ini','scripts/auto-update/ingest.php','--queued'],
+            [1=>['pipe','w']],$pipes);
+        echo stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        exit(proc_close($process));`]));
+    assert.equal(busy.state,'busy');
+    assert.equal(busy.job,'editorial_queue');
+    console.log('OK Coda editoriale vuota e blocco concorrente distinti');
+}
 console.log(php(['scripts/dev/test-editorial-covers.php']).trim());
 php(['-r',String.raw`
     require 'app/Services/Cms/EditorialEvidence.php';
     use App\Services\Cms\EditorialEvidence as E;
+    if (E::excerpt('Già qui. Una seconda frase molto lunga.', 15) !== 'Già qui.'
+        || E::excerpt('Sono già disponibili', 12) !== 'Sono già…'
+        || E::excerpt('iOS 27.3 è pronto.', 10) !== 'iOS 27.3…'
+        || E::excerpt('Un testo breve.') !== 'Un testo breve.'
+        || !E::currentNews('2026-12-01', '2026-12-31')
+        || E::currentNews('2026-11-30', '2026-12-31')
+        || E::currentNews('2027-01-01', '2026-12-31')
+        || E::currentNews(null, '2026-12-31')) {
+        throw new RuntimeException("Estratti o intervallo delle news errati");
+    }
+    $intro = "Prima frase. " . str_repeat("testo di prova ", 20);
+    $old = ['auto_generated'=>1,'snippet'=>mb_substr($intro, 0, 260),'content_html'=>'<p>'.$intro.'</p>'];
+    if (E::lead($old,false) !== "Prima frase."
+        || E::lead(['snippet'=>'Riassunto redazionale'] + $old,false) !== "Riassunto redazionale"
+        || E::lead(['auto_generated'=>0] + $old,false) !== $old['snippet']) {
+        throw new RuntimeException("Estratto aggiornato o manuale alterato");
+    }
+    foreach (['Stop your medication today.', 'Dal nostro laboratorio osserviamo che il modello funziona.',
+              '<p>We often see people in our shop.</p>',
+              'Apnea: raccogliete almeno sette notti consecutive.',
+              'For sleep apnea, start treatment at home.',
+              'I dispositivi sono in preordine e arriveranno ad agosto.',
+              'These devices will hit shelves in August.'] as $unsafe) {
+        if (E::safeDraft($unsafe, '2026-08-12', '2026-12-31')) {
+            throw new RuntimeException("Bozza da riesaminare non scartata");
+        }
+    }
+    if (!E::safeDraft('Il 20 agosto è uscito il telefono. Verifica la compatibilità.', '2026-08-12', '2026-12-31')) {
+        throw new RuntimeException("Respinto un riepilogo storico");
+    }
     if (!E::supported("€19,00","19 euro","€19.00")
         || !E::supported("1.299,90 €","1299,90€","€1,299.90")
         || !E::supported("€0","0 eur","0 EUR")
@@ -94,7 +141,24 @@ function renderViews(slug){
             $_SERVER["REQUEST_URI"]=$prefix.$post["slug"];
             \App\Core\View::renderPartial("public/partials/blog-card",compact("post"));
             \App\Core\View::renderPartial("public/blog-post-content",compact("post"));
-        }`,slug]);
+        }
+        $post['published_at']='2026-12-31';
+        $post['title']=$post['title_en']='Demo &amp; test';
+        $post['content_html']=$post['content_html_en']='<h2><strong>Demo &amp; test</strong></h2><p>Prova.</p><h2>Secondo titolo</h2>';
+        foreach(['/blog/'=>'31 dicembre 2026','/en/blog/'=>'31 December 2026'] as $prefix=>$date){
+            $_SERVER['REQUEST_URI']=$prefix.$post['slug'];
+            ob_start();
+            \App\Core\View::renderPartial('public/blog-post-content',compact('post'));
+            $view=ob_get_clean();
+            if(!str_contains($view,$date)||!str_contains($view,'<h2>Secondo titolo</h2>')||str_contains($view,'<h2><strong>Demo')) {
+                throw new RuntimeException("Titolo iniziale o data errati");
+            }
+        }
+        $post['content_html_en']='<h2>Distinct heading</h2>';
+        ob_start();
+        \App\Core\View::renderPartial('public/blog-post-content',compact('post'));
+        if(!str_contains(ob_get_clean(),'<h2>Distinct heading</h2>')) throw new RuntimeException("Perso un titolo diverso");
+        `,slug]);
 }
 
 function checkMetadata(slug,cover){

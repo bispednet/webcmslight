@@ -17,13 +17,14 @@ if (config('app.env') !== 'production') {
     fwrite(STDERR, "Invio reale disattivato. Per le prove locali usa scripts/test-contact-outbox.php.\n");
     exit(2);
 }
+$startedUtc = gmdate('c');
 try {
     $db = Database::connection();
     $deliver = new Delivery($db, GoogleCalendarClient::configuredClient(), PhpMailTransport::send(...));
     $stats = Outbox::process($db, $deliver);
-    echo json_encode($stats, JSON_THROW_ON_ERROR) . PHP_EOL;
+    echo json_encode($stats + ['started_utc'=>$startedUtc, 'finished_utc'=>gmdate('c')], JSON_THROW_ON_ERROR) . PHP_EOL;
     exit($stats['failed'] || $stats['retry'] ? 2 : 0);
 } catch (Throwable $e) {
-    fwrite(STDERR, "Coda notifiche non disponibile. Controllare servizio e configurazione.\n");
+    fwrite(STDERR, gmdate('c') . " Coda notifiche non disponibile. Controllare servizio e configurazione.\n");
     exit(1);
 }

@@ -6,11 +6,12 @@ use App\Services\Commercial\Campaigns;
 use App\Services\Telephony\ProviderLinks;
 use App\Support\HtmlSanitizer;
 use App\Support\I18n;
+use App\Services\Cms\EditorialEvidence;
 
 $locale = I18n::currentLocale();
 $imgUrl  = trim((string)($post['image_url'] ?? ''));
 $rawTitle = $locale === 'en' && trim((string)($post['title_en'] ?? '')) !== '' ? $post['title_en'] : $post['title'];
-$rawSnippet = $locale === 'en' && trim((string)($post['snippet_en'] ?? '')) !== '' ? $post['snippet_en'] : ($post['snippet'] ?? '');
+$rawSnippet = EditorialEvidence::lead($post, $locale === 'en');
 $rawContent = $locale === 'en' && trim((string)($post['content_html_en'] ?? '')) !== '' ? $post['content_html_en'] : $post['content_html'];
 $decodeEntities = static function (string $value): string {
     for ($iteration = 0; $iteration < 3; $iteration++) {
@@ -21,12 +22,26 @@ $decodeEntities = static function (string $value): string {
     return $value;
 };
 $title   = htmlspecialchars($decodeEntities((string)$rawTitle), ENT_QUOTES, 'UTF-8');
-$date    = htmlspecialchars(date('d F Y', strtotime($post['published_at'])), ENT_QUOTES, 'UTF-8');
+$published = new DateTimeImmutable($post['published_at']);
+$months = [1=>'gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+$date = $locale === 'en' ? $published->format('d F Y')
+    : $published->format('d') . ' ' . $months[(int)$published->format('n')] . ' ' . $published->format('Y');
 $snippet = htmlspecialchars($decodeEntities((string)$rawSnippet), ENT_QUOTES, 'UTF-8');
 $providers = new ProviderLinks($decodeEntities((string)$rawTitle));
 $source = trim($decodeEntities((string)($post['source_url'] ?? '')));
 $publisher = $providers->publisher($source);
 $content = $providers->content(HtmlSanitizer::sanitize($decodeEntities((string)$rawContent)));
+// Remove only exact repeats of the visible heading and lead, preserving the saved copy.
+$plain = static fn(string $text): string => trim((string)preg_replace('/\s+/u', ' ', $decodeEntities(strip_tags($text))));
+if (preg_match('~^\s*<h2\b[^>]*>(.*?)</h2>~isu', $content, $heading)) {
+    if ($plain($heading[1]) === $plain($title)) {
+        $content = substr($content, strlen($heading[0]));
+    }
+}
+if ($snippet !== '' && preg_match('~^\s*<p>([^<]+)</p>(?=\s*<(?:p|h[23])\b)~iu', $content, $lead)
+    && $plain($lead[1]) === $plain($snippet)) {
+    $content = substr($content, strlen($lead[0]));
+}
 $actions = $providers->actions($locale);
 if (!$actions) $actions = [I18n::localizedUrl('/contatti',$locale)=>$locale==='en'?'Ask our Piombino team':'Chiedi al team di Piombino'];
 $blogUrl = $locale === 'en' ? '/en/blog' : '/blog';

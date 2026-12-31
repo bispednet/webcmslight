@@ -6,6 +6,68 @@ namespace App\Services\Cms;
 /** Conservative preflight checks. Human review still covers attribution and meaning. */
 final class EditorialEvidence
 {
+    /** Prefer a complete sentence, then a word boundary. Input is decoded plain text. */
+    public static function excerpt(string $text, int $limit = 260): string
+    {
+        $text = trim((string)preg_replace('/\s+/u', ' ', $text));
+        if (mb_strlen($text, 'UTF-8') <= $limit) {
+            return $text;
+        }
+        $prefix = mb_substr($text, 0, $limit + 1, 'UTF-8');
+        if (preg_match('/^(.+[.!?][»”"]?)(?= )/u', $prefix, $match)) {
+            return $match[1];
+        }
+        $words = rtrim((string)preg_replace('/\S+$/u', '', mb_substr($text, 0, $limit, 'UTF-8')), " ,;:-");
+        return $words === '' ? '' : $words . '…';
+    }
+
+    /** Repair previous 260-character auto-cuts at render time, preserving edited copy. */
+    public static function lead(array $post, bool $english): string
+    {
+        $suffix = $english && trim((string)($post['snippet_en'] ?? '')) !== '' ? '_en' : '';
+        $stored = (string)($post['snippet' . $suffix] ?? '');
+        if (!empty($post['auto_generated']) && mb_strlen($stored, 'UTF-8') === 260
+            && preg_match('~<p\b[^>]*>(.*?)</p>~isu', (string)($post['content_html' . $suffix] ?? ''), $p)) {
+            $intro = html_entity_decode(strip_tags($p[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $intro = trim((string)preg_replace('/\s+/u', ' ', $intro));
+            if (str_starts_with($intro, $stored)) {
+                return self::excerpt($intro);
+            }
+        }
+        return $stored;
+    }
+
+    /** Thirty daily cycles allow for infrequent feeds without reviving old launches. */
+    public static function currentNews(?string $date, string $today): bool
+    {
+        $cutoff = (new \DateTimeImmutable($today))->modify('-30 days')->format('Y-m-d');
+        return $date !== null && $date >= $cutoff && $date <= $today;
+    }
+
+    /** Narrow, bilingual rejection rules. They supplement human review. */
+    public static function safeDraft(string $html, ?string $sourceDate, string $today): bool
+    {
+        $text = html_entity_decode(strip_tags(str_replace('<', ' <', $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = mb_strtolower((string)preg_replace('/\s+/u', ' ', $text), 'UTF-8');
+        $testimony = '~\b(?:abbiamo (?:provato|testato|riscontrato)|(?:vediamo|osserviamo) (?:spesso|ogni giorno|che)|'
+            . 'i nostri clienti (?:ci )?(?:dicono|riferiscono)|we (?:often see|observe|tested|have tested)|our customers (?:tell us|report))\b~u';
+        if (preg_match($testimony, $text)
+            || preg_match('~\b(?:sospendete|iniziate|modificate|interrompete|change|start|stop) (?:la |il |your |a )?(?:terapia|cura|farmaco|treatment|medication)\b~u', $text)) {
+            return false;
+        }
+        if (preg_match('~\b(?:apne[ae]|diagnos\w*|clin[iy]\w*|salute|health|cpap)\b~u', $text)
+            && preg_match('~\b(?:terapi\w*|trattament[io]|treatments?|prescri\w*|post[- ](?:infortunio|injury)|'
+                . 'fragilit[àa]|frailty|cpap|notti consecutive|consecutive nights|monitoraggio continuo|continuous (?:wrist )?monitoring)\b~u', $text)) {
+            return false;
+        }
+        // Old/undated announcements are not evidence of live preorders or future launches.
+        if ($sourceDate === null || $sourceDate < $today) {
+            return !preg_match('~\b(?:pre[- ]?ordin[ei]|pre[- ]?orders?|arriver[àa]|arriveranno|sar[àa] disponibile|'
+                . 'saranno disponibili|will (?:arrive|be available|hit shelves)|(?:on shelves|in uscita) (?:il )?\d)\b~u', $text);
+        }
+        return true;
+    }
+
     public static function relevant(string $text, array $keywords): bool
     {
         if (!$keywords) {
