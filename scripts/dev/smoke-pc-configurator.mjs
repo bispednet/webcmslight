@@ -7,10 +7,17 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const modulePath = path.resolve(process.env.BISPED_PLAYWRIGHT || path.join(root, '.local/browser-test/node_modules/playwright/index.mjs'));
 const {chromium} = await import(pathToFileURL(modulePath).href);
-const php = String.raw`<?php require 'app/bootstrap.php';if(config('app.env')!=='local')throw new RuntimeException('Local only');$d=\App\Core\Database::connection();$out=[];foreach($d->query("SELECT p.id,p.name,p.slug,p.price FROM pc_builds b JOIN products p ON p.id=b.product_id WHERE p.sku LIKE 'BISBUILD-%'")->fetchAll(PDO::FETCH_ASSOC)as$p){$s=(new \App\Services\Catalog\PcCompatibilityService($d))->configuratorForProduct((int)$p['id']);$out[]=$p+['summary'=>$s];}echo json_encode($out);`;
+const php = String.raw`<?php require 'app/bootstrap.php';if(config('app.env')!=='local')throw new RuntimeException('Local only');$d=\App\Core\Database::connection();$out=[];foreach($d->query("SELECT p.id,p.name,p.slug,p.price,p.stock_status,p.stock_qty FROM pc_builds b JOIN products p ON p.id=b.product_id WHERE p.sku LIKE 'BISBUILD-%'")->fetchAll(PDO::FETCH_ASSOC)as$p){$s=(new \App\Services\Catalog\PcCompatibilityService($d))->configuratorForProduct((int)$p['id']);$out[]=$p+['summary'=>$s];}echo json_encode($out);`;
 const result = spawnSync(process.env.BISPED_TEST_PHP || path.join(root, 'runtime/php/php.exe'), ['-c', process.env.BISPED_TEST_INI || path.join(root,'.local/managed/php.ini')], {cwd: root, input: php, encoding: 'utf8', windowsHide: true, maxBuffer: 10*1024*1024});
 assert.equal(result.status, 0);
-const builds = JSON.parse(result.stdout);
+const all = JSON.parse(result.stdout);
+for (const build of all.filter(b => b.stock_status === 'sospeso')) {
+    assert.equal(build.price, null);
+    assert.equal(Number(build.stock_qty), 0);
+    assert.equal(build.summary.stock.available, false);
+    if (!build.summary.valid) assert.equal(build.summary.recommended_wattage, 0);
+}
+const builds = all.filter(b => b.stock_status !== 'sospeso');
 assert.ok(builds.length > 0);
 for (const build of builds) {
     assert.ok(build.summary.valid && build.summary.stock.available, build.name);

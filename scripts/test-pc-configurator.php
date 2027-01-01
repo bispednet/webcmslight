@@ -169,6 +169,9 @@ try {
         && $service->selectionIsValid(array_replace($highBuild, ['psu'=>$add('PSU ATX GOLD 850W', 'alimentatori', 90)])),
         'Soglia di 850 W applicata a PSU integrato e separato');
     $check(!$service->selectionIsValid($selected + ['gpu'=>$unverified]), 'GPU sconosciuta respinta anche con vecchie specifiche residue');
+    $missingGpu = $service->selectionSummary($selected + ['gpu'=>999999999], [], false);
+    $check(!$missingGpu['valid'] && !$missingGpu['stock']['available'] && $missingGpu['recommended_wattage'] === 0,
+        'GPU ritirata dal listino, nessun consiglio di potenza su una distinta incompleta');
     $options = $new()->optionsForSelection($integrated);
     $check(array_column($options['gpu'], 'id') === [$radeon] && !in_array($selected['case'], array_column($options['case'], 'id'), true),
         'Solo GPU alimentabili e case con alimentatore se manca il PSU separato');

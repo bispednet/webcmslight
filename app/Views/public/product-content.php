@@ -467,7 +467,7 @@ window.BISPED_TRACKING_CONTEXT.product = <?= json_encode([
             $hiddenPeripheralSlots = array_values(array_filter($peripheralSlots, static function (string $slot) use ($selected, $options): bool {
                 return !isset($selected[$slot]) && !empty($options[$slot]);
             }));
-            $renderConfigSlot = static function (string $slot, bool $isPeripheral, bool $isHidden = false) use ($slotLabels, $selected, $options, $optionalSlots, $pcConfigurator): void {
+            $renderConfigSlot = static function (string $slot, bool $isPeripheral, bool $isHidden = false) use ($slotLabels, $selected, $options, $optionalSlots, $pcConfigurator, $productEn): void {
                 $slotOptions = $options[$slot] ?? [];
                 $currentId = (int)($selected[$slot] ?? 0);
                 $isOptional = in_array($slot, $optionalSlots, true) || ($slot === 'psu' && empty($selected['psu']));
@@ -501,9 +501,10 @@ window.BISPED_TRACKING_CONTEXT.product = <?= json_encode([
                             <option value="">Nessuno</option>
                         <?php else: ?>
                             <option value="">Seleziona componente</option>
-                            <?php if ($currentId > 0 && !in_array($currentId, array_column($slotOptions, 'id'), true)): ?>
-                            <option value="<?= $currentId ?>" selected>Componente non disponibile: scegli una alternativa</option>
-                            <?php endif; ?>
+                        <?php endif; ?>
+                        <?php // Keep a saved component until the visitor explicitly changes or removes it. ?>
+                        <?php if ($currentId > 0 && !in_array($currentId, array_column($slotOptions, 'id'), true)): ?>
+                            <option value="<?= $currentId ?>" selected><?= $productEn ? 'Unavailable component. Choose an alternative.' : 'Componente non disponibile. Scegli un’alternativa.' ?></option>
                         <?php endif; ?>
                         <?php foreach ($slotOptions as $option): ?>
                             <?php $optionId = (int)($option['id'] ?? 0); ?>
@@ -556,7 +557,7 @@ window.BISPED_TRACKING_CONTEXT.product = <?= json_encode([
                     <div class="rounded-md border px-4 py-3 text-right" style="border-color:var(--c-border);background:var(--c-surface)">
                         <div class="text-xs font-bold uppercase tracking-widest text-muted">Totale configurazione</div>
                         <div class="pc-configurator__total font-display text-2xl font-black" style="color:var(--c-acc)">
-                            € <?= htmlspecialchars(number_format($configTotal, 2, ',', '.'), ENT_QUOTES, 'UTF-8') ?>
+                            <?= ($pcConfigurator['valid'] ?? false) ? '€ ' . htmlspecialchars(number_format($configTotal, 2, ',', '.'), ENT_QUOTES, 'UTF-8') : ($productEn ? 'Check configuration' : 'Da verificare') ?>
                         </div>
                         <?php if ($recommendedWattage > 0): ?>
                             <div class="pc-configurator__watt text-xs text-muted">PSU consigliato: <?= $recommendedWattage ?>W+</div>
@@ -716,7 +717,7 @@ window.BISPED_TRACKING_CONTEXT.product = <?= json_encode([
                     });
                     if (previous && !(options || []).some(option => String(option.id) === previous)) {
                         const unavailable = document.createElement('option'); unavailable.value = previous;
-                        unavailable.textContent = 'Componente non disponibile: scegli una alternativa'; select.appendChild(unavailable);
+                        unavailable.textContent = isEnglish ? 'Unavailable component. Choose an alternative.' : 'Componente non disponibile. Scegli un’alternativa.'; select.appendChild(unavailable);
                     }
                     select.value = previous;
                 }
@@ -742,7 +743,7 @@ window.BISPED_TRACKING_CONTEXT.product = <?= json_encode([
                         return text.includes(q);
                     });
 
-                    trigger.textContent = current ? optionLabel(current, current) : (select.dataset.optional === '1' ? 'Nessuno' : 'Seleziona componente');
+                    trigger.textContent = current ? optionLabel(current, current) : select.selectedOptions[0]?.textContent || '';
                     list.innerHTML = '';
 
                     if (select.dataset.optional === '1') {
@@ -858,6 +859,10 @@ window.BISPED_TRACKING_CONTEXT.product = <?= json_encode([
                     if (!desc) return;
 
                     desc.innerHTML = '';
+                    if (!data.valid) {
+                        desc.textContent = isEnglish ? 'Check the selected components to see the total.' : 'Controlla i componenti selezionati per vedere il totale.';
+                        return;
+                    }
 
                     const intro = document.createElement('p');
                     intro.textContent = 'Configurazione aggiornata in tempo reale dal configuratore: componenti compatibili, prezzo dei componenti e periferiche selezionate.';
@@ -935,9 +940,10 @@ window.BISPED_TRACKING_CONTEXT.product = <?= json_encode([
                     });
 
                     updateAddControls();
-                    if (total) total.textContent = data.valid ? formatPrice(data.total || 0) : 'Da verificare';
+                    const checkLabel = isEnglish ? 'Check configuration' : 'Da verificare';
+                    if (total) total.textContent = data.valid ? formatPrice(data.total || 0) : checkLabel;
                     const headlinePrice = document.querySelector('[data-pc-current-price]');
-                    if (headlinePrice) headlinePrice.textContent = data.valid ? Number(data.total || 0).toLocaleString('it-IT', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : 'Da verificare';
+                    if (headlinePrice) headlinePrice.textContent = data.valid ? Number(data.total || 0).toLocaleString('it-IT', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : checkLabel;
                     if (watt) watt.textContent = data.recommended_wattage ? 'PSU consigliato: ' + data.recommended_wattage + 'W+' : '';
                     if (stockBadge && data.stock) {
                         stockBadge.textContent = data.stock.label || (data.stock.available ? 'Disponibile' : 'Su richiesta');
@@ -945,7 +951,7 @@ window.BISPED_TRACKING_CONTEXT.product = <?= json_encode([
                         stockBadge.classList.toggle('badge-stock--ask', !data.stock.available);
                         stockBadge.classList.remove('badge-stock--out');
                     }
-                    if (status) status.textContent = data.valid ? '' : 'Configurazione da ricontrollare: prova una combinazione diversa.';
+                    if (status) status.textContent = data.valid ? '' : (isEnglish ? 'Check your configuration and try a different combination.' : 'Configurazione da ricontrollare. Prova una combinazione diversa.');
                     updateDescription(data);
                 }
 

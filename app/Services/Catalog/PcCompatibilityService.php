@@ -105,7 +105,8 @@ final class PcCompatibilityService
             'memory' => $memory,
             'options' => $withOptions ? $this->optionsForSelection($selected, $quantities) : [],
             'total' => $valid ? $this->selectionTotal($selected, $quantities) : 0.0,
-            'recommended_wattage' => $this->recommendedPsuWattage($this->selectedSpecs($selected)),
+            // A withdrawn component disappears from selectedSpecs. Never size a PSU on a partial build.
+            'recommended_wattage' => $valid ? $this->recommendedPsuWattage($this->selectedSpecs($selected)) : 0,
             'stock' => $valid ? $this->selectionStock($selected, $quantities) : ['available' => false, 'qty' => 0, 'label' => 'Configurazione da verificare'],
             'valid' => $valid,
         ];

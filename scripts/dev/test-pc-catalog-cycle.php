@@ -126,7 +126,17 @@ try {
             $count++;
             $lines += (int)$parts['n'];
         }
-        $check($count > 0 && $count === count($builds()), "{$count} PC visibili, {$lines} righe verificate per stock, totale, componenti e immagini");
+        // A previous build can be suspended while a part is absent from the new feed.
+        // It must be unpriced, have zero stock and fail live availability checks.
+        $blocked = 0;
+        foreach ($db->query("SELECT p.id,p.price,p.stock_qty FROM products p JOIN pc_builds b ON b.product_id=p.id
+                WHERE p.sku LIKE 'BISBUILD-%' AND p.stock_status='sospeso'") as $row) {
+            $summary = $service->configuratorForProduct((int)$row['id'], false);
+            $check($row['price'] === null && (int)$row['stock_qty'] === 0 && $summary !== null &&
+                !$summary['stock']['available'], 'PC sospeso senza prezzo e senza disponibilità');
+            $blocked++;
+        }
+        $check($count > 0 && $count + $blocked === count($builds()), "{$count} PC visibili, {$blocked} sospesi, {$lines} righe verificate per stock, totale, componenti e immagini");
     };
 
     foreach ($files as $file) {
@@ -180,8 +190,11 @@ try {
     $ids = $builds();
     $run('pc', $flags);
     $check($builds() === $ids, 'Seconda generazione con identità stabili');
+    // Explicit rebuild discards suspended automatic plans that cannot be rebuilt from this feed.
+    $liveSkus = $db->query("SELECT p.sku FROM products p JOIN pc_builds b ON b.product_id=p.id
+        WHERE p.sku LIKE 'BISBUILD-%' AND {$visibility} ORDER BY p.sku")->fetchAll(PDO::FETCH_COLUMN);
     $run('pc', [...$flags, '--rebuild']);
-    $check(array_keys($builds()) === array_keys($ids) && !array_intersect($ids, $builds()), 'Ricostruzione esplicita delle sole build automatiche');
+    $check(array_keys($builds()) === $liveSkus && !array_intersect($ids, $builds()), 'Ricostruzione esplicita delle sole build automatiche disponibili');
     $verifyBuilds();
 
     $run('runner', ['--mode=full', '--limit=1']);

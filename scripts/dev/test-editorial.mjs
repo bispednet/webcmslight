@@ -14,13 +14,43 @@ if(config("app.env")!=="local" || config("database.host")!=="127.0.0.1" || confi
 $db=\App\Core\Database::connection();`;
 
 function php(args,code=0){
-    const p=spawnSync(process.env.BISPED_TEST_PHP || 'php',['-c','.local/php.ini',...args],{encoding:'utf8',windowsHide:true});
+    const p=spawnSync(process.env.BISPED_TEST_PHP || 'php',['-c',process.env.BISPED_TEST_PHP_INI || '.local/php.ini',...args],{encoding:'utf8',windowsHide:true});
     assert.equal(p.status,code,p.stdout+p.stderr);
     return p.stdout;
 }
 function query(sql){
     return JSON.parse(php(['-r',guard+'echo json_encode($db->query($argv[1])->fetchAll(PDO::FETCH_NUM));',sql]));
 }
+
+// Exercise only the pure generation functions with canned responses. Never load the cron or a provider.
+const ingest=fs.readFileSync('scripts/auto-update/ingest.php','utf8');
+const functions=ingest.slice(ingest.indexOf('function clean_text('),ingest.indexOf('function canonical_source_url('))
+    +ingest.slice(ingest.indexOf('function editorial_html_prompt('),ingest.indexOf('function fallback_editorial('));
+assert(functions.includes('function generate_editorial('));
+assert(!/function llm_generate\(|\brequire\b|\$pdo\b|GeminiClient/.test(functions));
+const codes=php(['-r',String.raw`
+    require 'app/Services/Cms/EditorialEvidence.php';
+    require 'app/Support/HtmlSanitizer.php';
+    use App\Services\Cms\EditorialEvidence;
+    use App\Support\HtmlSanitizer;
+    function llm_generate(...$args) {return array_shift($GLOBALS['answers']);}
+    `+functions+String.raw`
+    $item=['title'=>'fixture','summary'=>'test','link'=>'https://example.invalid/private-marker'];
+    $valid='<h2>Fixture</h2>'.str_repeat('<p>'.str_repeat('Sample text. ',30).'</p>',5);
+    $unsafe=$valid.'<p>We often see people in our shop.</p>';
+    $results=[];
+    foreach ([[null],['<h2>private-marker</h2>'],[$unsafe],[$valid,' '],[$valid,'<p>x</p>'],
+              [$valid,$unsafe],[$valid,$valid.'<p>99%</p>'],[$valid,$valid]] as $answers) {
+        $article=generate_editorial($item,'Demo','test',$reason);
+        $results[]=$article ? 'ok' : $reason;
+        if ($answers || ($article && $reason!==null)) throw new RuntimeException('Unexpected generation count or stale code');
+    }
+    echo json_encode($results);
+`]);
+assert.deepEqual(JSON.parse(codes),['missing_response_it','html_rejected_it','editorial_safety_it',
+    'missing_response_en','html_rejected_en','editorial_safety_en','source_evidence_mismatch','ok']);
+console.log('OK sette cause editoriali, risposta valida e nessuna richiesta esterna');
+if(process.argv.includes('--diagnostics-only')) process.exit(0);
 
 assert.equal(query('SELECT 1')[0][0],1);
 // The daily job and the queue share the 05:00 slot. An occupied lock must

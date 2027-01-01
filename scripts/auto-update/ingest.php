@@ -460,18 +460,31 @@ function editorial_snippet(string $html): string
     return EditorialEvidence::excerpt(clean_text($html, 4096));
 }
 
-function generate_editorial(array $item, string $brand, string $category): ?array
+function generate_editorial(array $item, string $brand, string $category, ?string &$rejection): ?array
 {
-    $htmlIt = normalize_editorial_html(llm_generate(editorial_html_prompt($item, $brand, $category), 2800, 'html'));
-    if (!$htmlIt || !EditorialEvidence::safeDraft($htmlIt, $item['source_date'] ?? null, date('Y-m-d'))) {
+    $rejection = null;
+    $rawIt = llm_generate(editorial_html_prompt($item, $brand, $category), 2800, 'html');
+    $htmlIt = normalize_editorial_html($rawIt);
+    if (!$htmlIt) {
+        $rejection = trim((string)$rawIt) === '' ? 'missing_response_it' : 'html_rejected_it';
         return null;
     }
-    $htmlEn = normalize_editorial_html(llm_generate(editorial_translation_prompt($htmlIt), 2800, 'html'));
-    if (!$htmlEn || !EditorialEvidence::safeDraft($htmlEn, $item['source_date'] ?? null, date('Y-m-d'))) {
+    if (!EditorialEvidence::safeDraft($htmlIt, $item['source_date'] ?? null, date('Y-m-d'))) {
+        $rejection = 'editorial_safety_it';
+        return null;
+    }
+    $rawEn = llm_generate(editorial_translation_prompt($htmlIt), 2800, 'html');
+    $htmlEn = normalize_editorial_html($rawEn);
+    if (!$htmlEn) {
+        $rejection = trim((string)$rawEn) === '' ? 'missing_response_en' : 'html_rejected_en';
+        return null;
+    }
+    if (!EditorialEvidence::safeDraft($htmlEn, $item['source_date'] ?? null, date('Y-m-d'))) {
+        $rejection = 'editorial_safety_en';
         return null;
     }
     if (!EditorialEvidence::supported($item['title'] . ' ' . $item['summary'], $htmlIt, $htmlEn)) {
-        if (!empty($GLOBALS['verbose'])) echo "  → Prezzi, percentuali o versioni software non confermati dalla fonte o dalla traduzione.\n";
+        $rejection = 'source_evidence_mismatch';
         return null;
     }
     return [
@@ -654,11 +667,12 @@ foreach ($activeCategories as $category) {
             }
 
             $totalGenerationAttempts++;
-            $article = ($dryRun || $fixture !== null) ? fallback_editorial($item, $brand, $category) : generate_editorial($item, $brand, $category);
+            $rejection = null;
+            $article = ($dryRun || $fixture !== null) ? fallback_editorial($item, $brand, $category) : generate_editorial($item, $brand, $category, $rejection);
             if (!$article) {
                 $errors++;
-                if (!$dryRun) db_log($pdo, 'error', 'editorial', $postSlug, 'Generazione non riuscita o qualità insufficiente.');
-                echo "  → Editorial LLM unavailable or below quality threshold: skipped\n";
+                if (!$dryRun) db_log($pdo, 'error', 'editorial', $postSlug, $rejection ?? 'generation_failed');
+                echo "  → Editorial skipped: " . ($rejection ?? 'generation_failed') . "\n";
                 if ($totalGenerationAttempts >= $limit) {
                     break 3;
                 }
